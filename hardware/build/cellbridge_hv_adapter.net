@@ -1,0 +1,721 @@
+(export 
+  (version "D")
+  (design
+    (source "gen_circuits.py")
+    (date "12/21/2026 09:59 PM")
+    (tool "SKiDL (2.3.0)")
+    (sheet
+      (number 1)
+      (name "/")
+      (tstamps "/")
+      (title_block
+        (title)
+        (company)
+        (rev)
+        (date)
+        (source "../../gen_circuits.py")
+        (comment
+          (number "1")
+          (value ""))
+        (comment
+          (number "2")
+          (value ""))
+        (comment
+          (number "3")
+          (value ""))
+        (comment
+          (number "4")
+          (value ""))
+        (comment
+          (number "5")
+          (value ""))
+        (comment
+          (number "6")
+          (value ""))
+        (comment
+          (number "7")
+          (value ""))
+        (comment
+          (number "8")
+          (value ""))
+        (comment
+          (number "9")
+          (value "")))))
+  (components
+    (comp
+      (ref "C_ADAPT_IN")
+      (value "100nF")
+      (description "")
+      (footprint "Capacitor_SMD:C_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "CL21B104KBCNNNC")
+        (field
+          (name "LCSC") "C49678")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Samsung Electro-Mechanics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Capacitor_SMD:C_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "C_ADAPT_IN")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "C"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "e16a1561-56e0-5f05-a570-d5f5d52c79df"))
+    (comp
+      (ref "D_XGT_TVS")
+      (value "SMBJ36CA")
+      (description "")
+      (footprint "Diode_SMD:D_SMA")
+      (fields
+        (field
+          (name "MPN") "SMBJ36CA")
+        (field
+          (name "LCSC") "C382524")
+        (field
+          (name "JLC_Class") "Extended")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SMA")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "D_XGT_TVS")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "bd3ef0b6-8b1f-5d07-87a1-c2f9a107a4cb"))
+    (comp
+      (ref "J_BATT")
+      (value "BRAND_BLADE_BLOCK")
+      (description "")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Horizontal")
+      (fields
+        (field
+          (name "MPN") "BRAND_BLADES")
+        (field
+          (name "LCSC") "HAND_FIT")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "Custom")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Horizontal")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "J_BATT")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "BATT_BLADES"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "bb246d0a-2ed4-5624-8278-b9318b18d3e6"))
+    (comp
+      (ref "J_BOOST_HV")
+      (value "OPT_BOOST_24_TO_63V")
+      (description "")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical")
+      (fields
+        (field
+          (name "MPN") "PinHeader_1x04_2.54")
+        (field
+          (name "LCSC") "HAND_FIT")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "Generic")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "J_BOOST_HV")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "BOOST_OPT"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "aea77051-f590-57f4-8548-42011a12f4f0"))
+    (comp
+      (ref "J_DOCK_PWR")
+      (value "DOCK_PWR_M")
+      (description "")
+      (footprint "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
+      (fields
+        (field
+          (name "MPN") "XT60PW-M")
+        (field
+          (name "LCSC") "HAND_FIT")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "AMASS")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "J_DOCK_PWR")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "XT60PW_M"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "5e6d3197-728c-519a-a2b6-ec67dba65595"))
+    (comp
+      (ref "J_DOCK_SIG")
+      (value "DOCK_SIG_14P")
+      (description "")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Horizontal")
+      (fields
+        (field
+          (name "MPN") "PinSocket_2x07_2.54")
+        (field
+          (name "LCSC") "HAND_FIT")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "Generic")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Horizontal")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "J_DOCK_SIG")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "DOCK_14P_M"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "f31a111a-adfc-516a-8784-98f41e9b7e4d"))
+    (comp
+      (ref "Q_HV_TX")
+      (value "2N7002")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (fields
+        (field
+          (name "MPN") "2N7002")
+        (field
+          (name "LCSC") "C8545")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Q_HV_TX")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "Q_MOS"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "dc52dc85-086b-5604-be65-8c5cbb406c78"))
+    (comp
+      (ref "R_CART_ID")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_CART_ID")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "8d375f9b-21a2-508b-b2c6-71f68ff7a30c"))
+    (comp
+      (ref "R_HV_TX_PD")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_HV_TX_PD")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "b3936009-9de1-5e76-9db7-3f48bc4ab7ac"))
+    (comp
+      (ref "R_HV_TX_PU")
+      (value "4.7k")
+      (description "")
+      (footprint "Resistor_SMD:R_1206_3216Metric")
+      (fields
+        (field
+          (name "MPN") "1206W4F4701T5E")
+        (field
+          (name "LCSC") "C17958")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_1206_3216Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_HV_TX_PU")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "49aa2801-6704-5020-95e1-b98bf53ea080"))
+    (comp
+      (ref "SW_FV")
+      (value "FLEXVOLT_INTERLOCK")
+      (description "")
+      (footprint "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A")
+      (fields
+        (field
+          (name "MPN") "TS-1187A-B-A-B")
+        (field
+          (name "LCSC") "C318884")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "XKB")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "SW_FV")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "SW_FLEXVOLT"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "1edb02a6-ce2e-5609-9078-b4e87b000971"))
+    (comp
+      (ref "U_ID")
+      (value "DS28E07P+")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:SOT-23-6")
+      (fields
+        (field
+          (name "MPN") "DS28E07P+T")
+        (field
+          (name "LCSC") "C132312")
+        (field
+          (name "JLC_Class") "Extended")
+        (field
+          (name "Manufacturer") "Analog Devices")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23-6")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "U_ID")
+        (field
+          (name "SKiDL Line") "circuit_base.py:37"))
+      (libsource
+        (lib "NO_LIB")
+        (part "DS28E07"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "b3269418-020a-5fd3-866e-32d43f20d03d")))
+  (nets
+    (net
+      (code 1)
+      (name "ADAPT_ID")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_CART_ID")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U_ID")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 2)
+      (name "ADAPT_VBUS_IN")
+      (class "Default")
+      (node
+        (ref "C_ADAPT_IN")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BOOST_HV")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_HV_TX_PU")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 3)
+      (name "BAL_C1")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "9")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 4)
+      (name "BAL_C1_1")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "7")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 5)
+      (name "BAL_C2")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "10")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 6)
+      (name "BAL_C2_1")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "8")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 7)
+      (name "BAL_C3")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "11")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 8)
+      (name "BAL_C3_1")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "9")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 9)
+      (name "BAL_C4")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "12")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 10)
+      (name "BAL_C4_1")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "10")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 11)
+      (name "BAL_C5")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "13")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 12)
+      (name "BAL_C5_1")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "11")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 13)
+      (name "BATT_HV_COM_B")
+      (class "Default")
+      (node
+        (ref "D_XGT_TVS")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BATT")
+        (pin "4")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q_HV_TX")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_HV_TX_PU")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 14)
+      (name "COM_A")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "3")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 15)
+      (name "COM_B")
+      (class "Default")
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "4")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q_HV_TX")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_HV_TX_PD")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 16)
+      (name "COM_C")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "12")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "5")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "SW_FV")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 17)
+      (name "COM_D")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "13")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BOOST_HV")
+        (pin "4")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "6")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 18)
+      (name "GND")
+      (class "Default")
+      (node
+        (ref "C_ADAPT_IN")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "D_XGT_TVS")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BATT")
+        (pin "14")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BOOST_HV")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "14")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q_HV_TX")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_CART_ID")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_HV_TX_PD")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "SW_FV")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U_ID")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 19)
+      (name "ID_RES_SENSE")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "6")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "8")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 20)
+      (name "NTC_SENSE")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "5")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_SIG")
+        (pin "7")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 21)
+      (name "PACK_NEG")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_PWR")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 22)
+      (name "PACK_POS")
+      (class "Default")
+      (node
+        (ref "J_BATT")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_BOOST_HV")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J_DOCK_PWR")
+        (pin "2")
+        (pintype "UNSPECIFIED")))))

@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Build, CP-SAT place, FastRoute, pour, clean silkscreen, and DRC-verify CellBridge Rev A 4-layer PCB."""
+
+from __future__ import annotations
+
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import pcbnew
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+EDA_DIR = Path(__file__).resolve().parent
+BUILD = ROOT / "hardware" / "build"
+sys.path.insert(0, str(EDA_DIR))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import place_cpsat  # noqa: E402
+import schematic_erc_audit as erc  # noqa: E402
+import track_joints  # noqa: E402
+
+FP_ROOT = Path("/usr/share/kicad/footprints")
+NET_PATH = BUILD / "cellbridge_base.net"
+PCB_PATH = BUILD / "cellbridge_base.kicad_pcb"
+DRU_PATH = EDA_DIR / "cellbridge.kicad_dru"
+ZONES_PATH = EDA_DIR / "layout_zones.yaml"
+
+POWER_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_NEG", "PACK_LOAD_DRAIN", "PACK_WAKE_SRC", "VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS", "P5V_MAIN", "P3V3_MAIN", "P3V3_ESP", "ADAPT_VBUS_OUT"}
+HV_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_WAKE_SRC", "PACK_LOAD_DRAIN"}
+
+
+def _add_rounded_outline(board: pcbnew.BOARD, w: float, h: float, r: float) -> None:
+    """Emit exact polygonal rounded-corner outline (100% Specctra DSN fidelity — zero arc bbox leaks!)."""
+    hx, hy = w / 2.0, h / 2.0
+    pts: list[tuple[float, float]] = []
+    # Top-right, bottom-right, bottom-left, top-left quarter-circles approximated with 5 segments each
+    quads = [
+        (hx - r, -hy + r, -math.pi / 2, 0.0),
+        (hx - r,  hy - r,  0.0, math.pi / 2),
+        (-hx + r, hy - r,  math.pi / 2, math.pi),
+        (-hx + r, -hy + r, math.pi, 3 * math.pi / 2),
+    ]
+    steps = 5
+    for cx, cy, a0, a1 in quads:
+        for i in range(steps + 1):
+            a = a0 + (a1 - a0) * i / steps
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    for i in range(len(pts)):
+        p0, p1 = pts[i], pts[(i + 1) % len(pts)]
+        if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 1e-4:
+            continue
+        seg = pcbnew.PCB_SHAPE(board)
+        seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        seg.SetLayer(pcbnew.Edge_Cuts)
+        seg.SetWidth(pcbnew.FromMM(0.15))
+        seg.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(p0[0]), pcbnew.FromMM(p0[1])))
+        seg.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(p1[0]), pcbnew.FromMM(p1[1])))
+        board.Add(seg)
+
+
+def _add_gnd_zone(board: pcbnew.BOARD, w: float, h: float, layer: int) -> None:
+    gnd_net = board.FindNet("GND")
+    zone = pcbnew.ZONE(board)
+    zone.SetNet(gnd_net)
+    zone.SetLayer(layer)
+    zone.SetMinThickness(pcbnew.FromMM(0.20))
+    zone.SetLocalClearance(pcbnew.FromMM(0.20))
+    zone.SetThermalReliefGap(pcbnew.FromMM(0.25))
+    zone.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.30))
+    poly = zone.Outline()
+    poly.NewOutline()
+    inset = 0.50
+    for x, y in [(-w / 2 + inset, -h / 2 + inset), (w / 2 - inset, -h / 2 + inset),
+                 (w / 2 - inset, h / 2 - inset), (-w / 2 + inset, h / 2 - inset)]:
+        poly.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
+    board.Add(zone)
+
+
+def _add_antenna_keepout(board: pcbnew.BOARD, u2_fp: pcbnew.FOOTPRINT) -> None:
+    """Add copper keepout zone under ESP32-S3-MINI-1 PCB antenna area."""
+    pos = u2_fp.GetPosition()
+    cx, cy = pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y)
+    zone = pcbnew.ZONE(board)
+    zone.SetIsRuleArea(True)
+    for meth in ("SetDoNotAllowCopperPour", "SetDoNotAllowPour", "SetDoNotAllowCopperPours"):
+        if hasattr(zone, meth):
+            getattr(zone, meth)(True)
+    zone.SetDoNotAllowTracks(True)
+    zone.SetDoNotAllowVias(True)
+    lset = pcbnew.LSET()
+    for lyr in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+        lset.AddLayer(lyr)
+    zone.SetLayerSet(lset)
+    poly = zone.Outline()
+    poly.NewOutline()
+    # Antenna sits at top (-Y) 5.5 mm of ESP32-S3-MINI-1 module
+    for x, y in [(cx - 7.8, cy - 10.5), (cx + 7.8, cy - 10.5), (cx + 7.8, cy - 4.8), (cx - 7.8, cy - 4.8)]:
+        poly.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
+    board.Add(zone)
+
+
+def _apply_klc_silkscreen_hygiene(board: pcbnew.BOARD, bw: float, bh: float) -> None:
+    """Enforce zero silk_over_copper, zero silk_edge_clearance, zero silk_overlap (KLC F5.1/F5.2)."""
+    hx, hy = bw / 2.0 - 0.60, bh / 2.0 - 0.60
+
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        is_major = ref.startswith(("U", "K", "J", "SW", "LED", "BZ", "Y", "F", "L")) or ref in {"Q1", "Q_LOAD", "D1", "D4"}
+        ref_txt = fp.Reference()
+        val_txt = fp.Value()
+        val_txt.SetVisible(False)
+        # Keep passive RefDes cleanly on F.Fab / B.Fab (zero dense silk overlap!)
+        if not is_major:
+            ref_txt.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
+            ref_txt.SetVisible(False)
+        else:
+            ref_txt.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
+            ref_txt.SetVisible(True)
+            ref_txt.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.70), pcbnew.FromMM(0.70)))
+            ref_txt.SetTextThickness(pcbnew.FromMM(0.12))
+
+        # Move any footprint silkscreen graphics that touch pads or board edge onto Fab layer
+        for item in list(fp.GraphicalItems()):
+            lyr = item.GetLayer()
+            if lyr not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+                continue
+            item.SetLayer(pcbnew.B_Fab if lyr == pcbnew.B_SilkS else pcbnew.F_Fab)
+
+    # Add clean board title on F.SilkS in open corner away from copper
+    title = pcbnew.PCB_TEXT(board)
+    title.SetText("CellBridge RevA 0-75V")
+    title.SetLayer(pcbnew.F_SilkS)
+    title.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(-36.0), pcbnew.FromMM(-27.0)))
+    title.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.85), pcbnew.FromMM(0.85)))
+    title.SetTextThickness(pcbnew.FromMM(0.13))
+    board.Add(title)
+
+
+def _run_drc(pcb_path: Path) -> tuple[int, int, dict]:
+    rpt_path = BUILD / "drc_report.json"
+    subprocess.run(
+        ["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", str(rpt_path), str(pcb_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    data = json.loads(rpt_path.read_text())
+    errors = [v for v in data.get("violations", []) if v.get("severity") == "error"]
+    unconn = data.get("unconnected_items", [])
+    return len(errors), len(unconn), data
+
+
+def build_pcb() -> int:
+    if not NET_PATH.exists():
+        subprocess.run([sys.executable, str(EDA_DIR / "gen_circuits.py")], check=True)
+
+    zones_cfg = yaml.safe_load(ZONES_PATH.read_text())
+    bw = float(zones_cfg["board"]["width_mm"])
+    bh = float(zones_cfg["board"]["height_mm"])
+    brad = float(zones_cfg["board"]["corner_radius_mm"])
+
+    comps, nets = erc.parse_kicad_netlist(NET_PATH)
+
+    board = pcbnew.NewBoard(str(PCB_PATH))
+    board.SetCopperLayerCount(4)
+
+    # Configure JLCPCB 4-layer design settings
+    ds = board.GetDesignSettings()
+    ds.SetCopperLayerCount(4)
+    ds.m_TrackMinWidth = pcbnew.FromMM(0.127)
+    ds.m_ViasMinSize = pcbnew.FromMM(0.45)
+    ds.m_ViasMinDrill = pcbnew.FromMM(0.25)
+    ds.m_MinClearance = pcbnew.FromMM(0.15)
+    ds.m_CopperEdgeClearance = pcbnew.FromMM(0.50)
+    ds.m_HoleClearance = pcbnew.FromMM(0.25)
+    ds.m_HoleToHoleMin = pcbnew.FromMM(0.30)
+
+    # Configure Default, VIN_28V, and HV_75V netclasses (strictly above .kicad_dru 0.127/0.25/0.38mm mins!)
+    ns = ds.m_NetSettings
+    nc_def = ns.GetDefaultNetclass()
+    nc_def.SetTrackWidth(pcbnew.FromMM(0.14))
+    nc_def.SetViaDiameter(pcbnew.FromMM(0.45))
+    nc_def.SetViaDrill(pcbnew.FromMM(0.25))
+    nc_def.SetClearance(pcbnew.FromMM(0.135))
+
+    nc_vin = pcbnew.NETCLASS("VIN_28V")
+    nc_vin.SetTrackWidth(pcbnew.FromMM(0.35))
+    nc_vin.SetViaDiameter(pcbnew.FromMM(0.55))
+    nc_vin.SetViaDrill(pcbnew.FromMM(0.30))
+    nc_vin.SetClearance(pcbnew.FromMM(0.28))
+    ns.SetNetclass("VIN_28V", nc_vin)
+
+    nc_hv = pcbnew.NETCLASS("HV_75V")
+    nc_hv.SetTrackWidth(pcbnew.FromMM(0.40))
+    nc_hv.SetViaDiameter(pcbnew.FromMM(0.60))
+    nc_hv.SetViaDrill(pcbnew.FromMM(0.30))
+    nc_hv.SetClearance(pcbnew.FromMM(0.52))
+    ns.SetNetclass("HV_75V", nc_hv)
+
+    _add_rounded_outline(board, bw, bh, brad)
+
+    # Register all nets and bind explicit netclass assignments
+    vin_28v_nets = {"VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS"}
+    net_objs: dict[str, pcbnew.NETINFO_ITEM] = {}
+    for idx, nname in enumerate(sorted(nets.keys()), start=1):
+        ni = pcbnew.NETINFO_ITEM(board, nname, idx)
+        board.Add(ni)
+        net_objs[nname] = ni
+        if nname in HV_NETS:
+            ns.SetNetclassPatternAssignment(nname, "HV_75V")
+        elif nname in vin_28v_nets:
+            ns.SetNetclassPatternAssignment(nname, "VIN_28V")
+
+    # Build reverse pin->net map
+    pin_to_net: dict[tuple[str, str], str] = {}
+    for nname, nodes in nets.items():
+        for ref, pin in nodes:
+            pin_to_net[(ref, pin)] = nname
+
+    # Instantiate every stock KiCad 10 footprint
+    for ref, cinfo in sorted(comps.items()):
+        fp_spec = cinfo.footprint
+        lib_name, fp_name = fp_spec.split(":", 1)
+        lib_path = FP_ROOT / f"{lib_name}.pretty"
+        fp = pcbnew.FootprintLoad(str(lib_path), fp_name)
+        assert fp is not None, f"Missing KiCad stock footprint: {fp_spec}"
+        fp.SetReference(ref)
+        fp.SetValue(cinfo.value)
+        # Ensure stock footprint local overrides inherit board/netclass rules cleanly
+        if fp.GetLocalClearance() is not None and fp.GetLocalClearance() > pcbnew.FromMM(0.15):
+            fp.SetLocalClearance(None)
+        for pad in fp.Pads():
+            pnum = pad.GetNumber()
+            if (ref, pnum) in pin_to_net:
+                pad.SetNet(net_objs[pin_to_net[(ref, pnum)]])
+        board.Add(fp)
+
+    # Run deterministic 2-stage Google OR-Tools CP-SAT placement
+    placed = place_cpsat.place_board_cpsat(board, zones_cfg)
+    print(f"CP-SAT placed {len(placed)} footprints cleanly across F.Cu & B.Cu.")
+
+    # Note: stock RF_Module:ESP32-S2-MINI-1 already embeds its own official 'Antenna' keepout zone!
+    # Copy strict .kicad_dru next to PCB so kicad-cli DRC enforces it automatically
+    (BUILD / "cellbridge_base.kicad_dru").write_text(DRU_PATH.read_text())
+
+    # Save pre-route PCB & export Specctra DSN (NO unfilled GND pours in DSN!)
+    board.Save(str(PCB_PATH))
+    dsn_path = BUILD / "cellbridge_base.dsn"
+    ses_path = BUILD / "cellbridge_base.ses"
+    pcbnew.ExportSpecctraDSN(board, str(dsn_path))
+
+    # Multi-attempt native FastRoute (arm64/amd64)
+    best_ses: bytes | None = None
+    best_score = (999999, 999999)
+    for attempt in range(1, 3):
+        ses_try = BUILD / f"try_{attempt}.ses"
+        if ses_try.exists():
+            ses_try.unlink()
+        subprocess.run(
+            [
+                "fastroute",
+                "-de", str(dsn_path),
+                "-do", str(ses_try),
+                "--max-time=120",
+                "--multi-start=4",
+                "--router.autorouter.max_passes=100",
+                "--router.fanout.enabled=false",
+                "--router.min_trace_width_um=127",
+                "--router.neck_width_um=127",
+                "--router.copper_to_edge_clearance_um=550",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if not ses_try.exists():
+            continue
+        b_try = pcbnew.LoadBoard(str(PCB_PATH))
+        pcbnew.ImportSpecctraSES(b_try, str(ses_try))
+        _add_gnd_zone(b_try, bw, bh, pcbnew.In1_Cu)
+        pcbnew.ZONE_FILLER(b_try).Fill(b_try.Zones())
+        track_joints.clean_zero_and_dead_ends(b_try)
+        _apply_klc_silkscreen_hygiene(b_try, bw, bh)
+        try_pcb = BUILD / f"try_{attempt}.kicad_pcb"
+        (BUILD / f"try_{attempt}.kicad_dru").write_text(DRU_PATH.read_text())
+        b_try.Save(str(try_pcb))
+        n_err, n_unc, _ = _run_drc(try_pcb)
+        print(f"  FastRoute attempt {attempt}: DRC errors={n_err}, unrouted={n_unc}")
+        if (n_unc, n_err) < best_score:
+            best_score = (n_unc, n_err)
+            best_ses = ses_try.read_bytes()
+        if n_err == 0 and n_unc == 0:
+            break
+
+    assert best_ses is not None, "FastRoute failed to emit any SES solution"
+    ses_path.write_bytes(best_ses)
+
+    # Apply best SES to final board + fill In1.Cu GND pour + copper hygiene + KLC silkscreen
+    final_board = pcbnew.LoadBoard(str(PCB_PATH))
+    pcbnew.ImportSpecctraSES(final_board, str(ses_path))
+    _add_gnd_zone(final_board, bw, bh, pcbnew.In1_Cu)
+    pcbnew.ZONE_FILLER(final_board).Fill(final_board.Zones())
+    pruned = 0
+    z_rm, s_rm = track_joints.clean_zero_and_dead_ends(final_board)
+    _apply_klc_silkscreen_hygiene(final_board, bw, bh)
+    final_board.Save(str(PCB_PATH))
+
+    n_err, n_unc, drc_data = _run_drc(PCB_PATH)
+    stats = track_joints.track_stats(final_board)
+    print(
+        f"FINAL PCB: DRC errors={n_err}, unrouted={n_unc}, "
+        f"traces={stats['traces']}, vias={stats['vias']}, len={stats['total_length_mm']} mm "
+        f"(pruned_gnd={pruned}, zero={z_rm}, stubs={s_rm})"
+    )
+    if n_err > 0 or n_unc > 0:
+        for v in drc_data.get("violations", [])[:15]:
+            if v.get("severity") == "error":
+                print(f"  DRC ERR [{v.get('type')}]: {v.get('description')}")
+        for u in drc_data.get("unconnected_items", [])[:10]:
+            print(f"  UNROUTED: {u.get('description')}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(build_pcb())

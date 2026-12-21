@@ -1,0 +1,15 @@
+vendor_id: makita_xgt_40v
+display_name: "Makita 40V max XGT (BL4025-BL4080F)"
+nominal_voltage_v: 36.0
+max_voltage_v: 42.5
+series_cells: 10
+adapter_boost_required: true
+bus: uart_9600_8e1_half_duplex
+capabilities:
+  digital_telemetry: true
+  external_balancing: false
+  soft_lockout_reset: false
+  hv_60v_plus: true
+  flexvolt_interlock: false
+  read_only_legal_guard: false
+notes: "HV-clamped TR half-duplex UART protects base MCU from 33V clone lines; local 24V->42V boost inside adapter."

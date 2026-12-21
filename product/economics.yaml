@@ -1,0 +1,81 @@
+currency: "EUR"
+last_updated: "2026-12-21"
+pricing_status: "PROVISIONAL_ESTIMATE"
+retail_price_note: "Updated post pre-EVT Gate Review: 229.00 EUR ex-VAT Base-Only, 249.00 EUR ex-VAT Base + 1 Adapter, 329.00 EUR Workshop Kit (Base + 4 core adapters + internal balance clip); spare adapters 29.00-39.00 EUR ex-VAT (est.)."
+target_retail_ex_vat_eur: 229.00
+sku_pricing_ex_vat_eur:
+  base_only_eur: 229.00
+  base_plus_1_adapter_eur: 249.00
+  workshop_kit_4_adapters_eur: 329.00
+  spare_adapter_cartridge_eur: 34.00
+
+margin_guardrails:
+  dtc_min_gross_margin_pct: 55.0
+  distributor_min_gross_margin_pct: 65.0
+  commercial_fail_below_pct: 45.0
+
+nre_estimates_eur:
+  evt_proto_base_and_adapters_est: 1450.0
+  dead_battery_bench_test_pool_est: 250.0
+  injection_mold_soft_tooling_base_est: 5500.0
+  eu_ce_emc_safety_gpsr_precompliance_and_lab_est: 18500.0
+  per_brand_adapter_fto_search_4_brands_est: 16000.0
+
+bom_highlights_verified_eur_500u_est:
+  stm32h723vgt6_c730142_est: 8.80
+  esp32_s3_mini_1_n8_c2913206_est: 3.10
+  g6k_2f_y_dc5_hv_mux_relays_x4_c2982926_est: 2.65
+  tja1462at_canfd_transceiver_c3234095_est: 0.66
+  ina226_precision_shunt_monitor_est: 1.40
+  w25q128jvsiq_16mb_snapshot_vault_basic_c97521_est: 0.92
+  tps54360b_60v_buck_c524806_est: 0.40
+  sy8089aaac_2a_3v3_buck_c78988_est: 0.35
+  oled_1_3_inch_sh1106_i2c_module_est: 2.60
+  pulse_load_100v_mosfet_shunt_and_5ch_balance_fets_est: 4.80
+  hv_tvs_80v_fuses_xt60_dock_usbc_basic_0805_passives_est: 6.90
+
+tiers:
+  qty_5:
+    label: "EVT Prototype (5 Universal Base units + 5 reference adapter sets, est.)"
+    bare_pcb_eur: 14.50
+    smt_parts_eur: 58.00
+    jlc_setup_and_extended_eur: 84.00
+    hand_fit_parts_eur: 14.50
+    enclosure_eur: 24.00
+    fasteners_packaging_eur: 5.50
+    assembly_test_labor_eur: 18.00
+    yield_scrap_eur: 16.00
+    inbound_freight_duties_eur: 14.00
+    landed_cogs_eur: 248.50
+    gross_margin_pct: -8.5
+    notes: "EVT NRE prototype (not sellable): 4-layer 104x64 mm PCBA (243 parts / ~28 Extended SKUs ~84 EUR/order feeders) + hand-fit XT60/Dock/OLED + MJF PA12-FR shell (est.)"
+
+  qty_50:
+    label: "DVT Pilot Batch (50 Universal Base units, est.)"
+    bare_pcb_eur: 4.60
+    smt_parts_eur: 37.50
+    jlc_setup_and_extended_eur: 5.20
+    hand_fit_parts_eur: 8.80
+    enclosure_eur: 11.50
+    fasteners_packaging_eur: 4.20
+    assembly_test_labor_eur: 14.00
+    yield_scrap_eur: 6.20
+    inbound_freight_duties_eur: 5.50
+    landed_cogs_eur: 97.50
+    gross_margin_pct: 57.4
+    notes: "Meets >=55% DTC gross margin guardrail at 229 EUR ex-VAT (est.). Swappable brand adapters add ~14.50 EUR COGS / 29-39 EUR retail (~55-63% GM)."
+
+  qty_500:
+    label: "PVT Initial Production (500 Universal Base units, est.)"
+    bare_pcb_eur: 2.10
+    smt_parts_eur: 32.80
+    jlc_setup_and_extended_eur: 0.90
+    hand_fit_parts_eur: 6.40
+    enclosure_eur: 4.20
+    fasteners_packaging_eur: 3.50
+    assembly_test_labor_eur: 5.50
+    yield_scrap_eur: 3.10
+    inbound_freight_duties_eur: 3.20
+    landed_cogs_eur: 61.70
+    gross_margin_pct: 73.1
+    notes: "Injection-molded PC/ABS UL94-V0 rugged housing; exceeds both >=55% DTC and >=65% distributor guardrails at 229 EUR ex-VAT (est.)."

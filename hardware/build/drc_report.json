@@ -1,0 +1,176 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-21T22:02:18",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "cellbridge_base.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "NPTH pad of J3",
+                    "pos": {
+                        "x": -40.54,
+                        "y": -27.0
+                    },
+                    "uuid": "bcb8696a-453c-4049-9401-c48b1ce0db7b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "Pad 1 [P3V3_MCU] of J3 on F.Cu",
+                    "pos": {
+                        "x": -39.27,
+                        "y": -26.365
+                    },
+                    "uuid": "d5e80173-1208-4eed-a287-3bf3330d2f12"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "Pad 2 [SWDIO] of J3 on F.Cu",
+                    "pos": {
+                        "x": -39.27,
+                        "y": -27.635
+                    },
+                    "uuid": "186174bf-4291-477d-85e2-21e5b99be885"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "Pad 3 [MCU_NRST] of J3 on F.Cu",
+                    "pos": {
+                        "x": -38.0,
+                        "y": -26.365
+                    },
+                    "uuid": "f071ec5a-872f-422e-89a6-1ff252cc6641"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "Pad 4 [SWCLK] of J3 on F.Cu",
+                    "pos": {
+                        "x": -38.0,
+                        "y": -27.635
+                    },
+                    "uuid": "06cb6111-6b03-4224-ab52-d40b4bd796d5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'CellBridge RevA 0-75V' on F.Silkscreen",
+                    "pos": {
+                        "x": -36.0,
+                        "y": -27.0
+                    },
+                    "uuid": "3415b0a5-8da6-4b8b-881a-0b314961bda6"
+                },
+                {
+                    "description": "Pad 1 [PACK_V_SW] of R_PACK_DIV1 on F.Cu",
+                    "pos": {
+                        "x": -28.0575,
+                        "y": -27.245
+                    },
+                    "uuid": "f45b1205-761d-4ae7-a7b2-29d3d770bdd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

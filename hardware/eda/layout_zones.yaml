@@ -1,0 +1,43 @@
+# CellBridge Rev A — Mechanical Anchors & Functional Zones (Synced 1:1 with spec.yaml & enclosure.py)
+# Coordinates in mm relative to PCB center (104.0 x 64.0 mm; x in [-52, +52], y in [-32, +32], KiCad Y-down).
+
+board:
+  width_mm: 104.0
+  height_mm: 64.0
+  corner_radius_mm: 3.0
+  edge_margin_mm: 1.5
+
+anchors:
+  # 4x M3 Corner Mounting Holes (96.0 x 56.0 mm pitch)
+  MH1:    {x: -48.0, y: -28.0, rot: 0.0,   side: "F"}
+  MH2:    {x:  48.0, y: -28.0, rot: 0.0,   side: "F"}
+  MH3:    {x: -48.0, y:  28.0, rot: 0.0,   side: "F"}
+  MH4:    {x:  48.0, y:  28.0, rot: 0.0,   side: "F"}
+
+  # Left Edge — Dual Power & USB-C Data (J2 mouth faces -X edge, shield PTH cleanly >=1.0mm inside Edge.Cuts!)
+  J2:     {x: -48.8, y: -12.0, rot: 270.0, side: "F"}
+  J5:     {x: -41.5, y:  11.0, rot: 90.0,  side: "F"}
+
+  # Right Edge — Keyed Universal 0-75V Battery Dock
+  J1_PWR: {x:  41.5, y: -10.5, rot: 270.0, side: "F"}
+  J1_SIG: {x:  45.5, y:   3.0, rot: 0.0,   side: "F"}
+
+  # Top Face — Recessed 1.3" OLED, Tag-Connect SWD, Buzzer, RGB Lightbar, 3x Living-Hinge Buttons
+  J4:     {x: -21.0, y: -27.5, rot: 90.0,  side: "F"}
+  J3:     {x: -38.0, y: -27.0, rot: 0.0,   side: "F"}
+  BZ1:    {x: -33.0, y:  25.0, rot: 0.0,   side: "F"}
+  LED1:   {x: -16.0, y:  27.5, rot: 0.0,   side: "F"}
+  LED2:   {x:  -9.0, y:  27.5, rot: 0.0,   side: "F"}
+  LED3:   {x:  -2.0, y:  27.5, rot: 0.0,   side: "F"}
+  SW1:    {x:   9.0, y:  26.5, rot: 0.0,   side: "F"}
+  SW2:    {x:  20.0, y:  26.5, rot: 0.0,   side: "F"}
+  SW3:    {x:  31.0, y:  26.5, rot: 0.0,   side: "F"}
+
+  # Key RF antenna keepout anchor: ESP32-S3-MINI-1 at top-center-right edge (antenna facing -Y edge)
+  U2:     {x:  15.0, y: -18.0, rot: 0.0,   side: "F"}
+
+# Soft functional zone attraction centers for OR-Tools CP-SAT Stage 1 [x_min, y_min, x_max, y_max]
+zones:
+  power_input:   {box: [-42.0, -18.0, -20.0,  16.0], refs: ["D1", "F2", "Q1", "D2", "D3", "U3", "L1", "U4", "L2", "U5", "U14", "U15"]}
+  mcu_core:      {box: [-22.0, -14.0,   4.0,  16.0], refs: ["U1", "Y1", "U10"]}
+  hv_dock_stage: {box: [  6.0,  -4.0,  36.0,  18.0], refs: ["F1", "D4", "R_SHUNT", "U7", "Q_LOAD", "R_LD1", "R_LD2", "R_LD3", "R_LD4", "R_WAKE_LIM", "K1", "K2", "K3", "K4", "U6", "U8", "F3", "F_B1", "F_B2", "F_B3", "F_B4", "F_B5"]}

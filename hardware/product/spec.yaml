@@ -1,0 +1,432 @@
+schema_version: "1.0"
+product:
+  name: "CellBridge"
+  revision: "RevA"
+  date: "2026-12-21"
+  form_factor: "rugged_garage_universal_battery_bridge"
+
+mechanical:
+  enclosure_mm:
+    length: 122.0
+    width: 78.0
+    height: 30.0
+    wall_thickness: 2.6
+    floor_thickness: 2.0
+    lid_thickness: 2.2
+    pcb_clearance_per_side: 0.30
+    material: "3-Part Rugged Garage Exo-Armor: Night Graphite Base (PA12-FR/PETG-CF) + Matte White RGB Diffuser Insert (0.45 mm optical skin) + Signal Orange (#F05A1A) Drop Bumper Frame; unbranded EVT shells"
+    pcb_mounting_hole_dia: 3.2
+    pcb_mounting_pitch_x: 96.0
+    pcb_mounting_pitch_y: 56.0
+    oled_module_mm: {width: 35.5, height: 33.5, active_w: 29.4, active_h: 14.7, center_x: -18.0, center_y: -4.0}
+  pcb_mm:
+    width: 104.0
+    height: 64.0
+    thickness: 1.6
+    layers: 4
+    copper_outer_oz: 1.0
+    copper_inner_oz: 1.0
+    surface_finish: "ENIG-RoHS (mandatory for LGA ESP32-S3-MINI-1, LQFP-100 STM32H723, 0.5 mm USB-C)"
+    conformal_coating: "Acrylic conformal coat recommended for PVT workshop dust protection"
+    max_component_height_top_mm: 10.0
+    max_component_height_bot_mm: 3.5
+
+# Locked 1:1 PCB <-> Enclosure UI & Connector Anchors (mm relative to PCB center, KiCad Y-down)
+ui_anchors_mm:
+  J2_USBC:     {x: -48.8, y: -12.0, rot: 270.0, side: "top", role: "Flush 5V USB-C (5.1k Rd) + Web-UI CDC-NCM / STM32 DFU"}
+  J5_DC_IN:    {x: -41.5, y:  11.0, rot: 90.0,  side: "top", role: "External 12-24V DC XT60PW-M / 5.08mm input"}
+  J1_PWR:      {x:  41.5, y: -10.5, rot: 270.0, side: "top", role: "Universal Dock High-Current 75V/60A Power Bay"}
+  J1_SIG:      {x:  45.5, y:   3.0, rot: 0.0,   side: "top", role: "Universal Dock Keyed 14-Pin Signal/Balance/Auto-ID"}
+  J4_OLED:     {x: -21.0, y: -27.5, rot: 90.0,  side: "top", role: "Recessed 1.3-inch SH1106/SSD1306 I2C OLED header"}
+  J3_SWD:      {x: -38.0, y: -27.0, rot: 0.0,   side: "top", role: "Tag-Connect TC2030-NL SWD debug pads"}
+  BZ1_BUZZER:  {x: -33.0, y:  25.0, rot: 0.0,   side: "top", role: "4 kHz workshop alert buzzer under 0.85 mm blind diaphragm"}
+  LED1_RGB:    {x: -16.0, y:  27.5, rot: 0.0,   side: "top", role: "Status RGB LED 1 (Power / Adapter ID)"}
+  LED2_RGB:    {x:  -9.0, y:  27.5, rot: 0.0,   side: "top", role: "Status RGB LED 2 (Health Verdict Green/Yellow/Red)"}
+  LED3_RGB:    {x:  -2.0, y:  27.5, rot: 0.0,   side: "top", role: "Status RGB LED 3 (Safety Write-Arm / Active Load)"}
+  SW1_NAV:     {x:   9.0, y:  26.5, rot: 0.0,   side: "top", role: "Living-hinge Nav button"}
+  SW2_OK:      {x:  20.0, y:  26.5, rot: 0.0,   side: "top", role: "Living-hinge Select / Run Test button"}
+  SW3_ARM:     {x:  31.0, y:  26.5, rot: 0.0,   side: "top", role: "Living-hinge Physical Safety Write-Arm Interlock"}
+
+safety_contracts:
+  pack_voltage_sense_max_v: 75.0
+  pack_tvs_standoff_v: 70.0
+  min_cell_voltage_revive_v: 2.50
+  hard_copper_dendrite_floor_v: 2.00
+  max_blind_wake_delta_v: 0.50
+  safe_temp_min_c: 5.0
+  safe_temp_max_c: 45.0
+  pulse_ir_load_max_a: 10.0
+  pulse_ir_max_duration_ms: 50
+  safe_wake_current_min_ma: 50
+  safe_wake_current_max_ma: 2000
+  external_input_min_v: 5.0
+  external_input_max_v: 28.0
+  adapter_id_required_before_relay_close: true
+
+power_rails:
+  VIN_EXT: "External 12-24V XT60 input post SP60P11P8 reverse-polarity P-MOSFET + 5.0SMDJ24CA TVS"
+  VBUS_USB: "USB-C 5V input (5.1k Rd pull-downs; no 20V PD) OR-ed cleanly via SS56 Schottky (never back-feeds VIN_EXT or PACK_POS)"
+  VIN_BUS: "OR-ed DC input bus (5-24V) feeding TPS54360B + TPS7A1633 + controlled wake stage"
+  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, relays K1-K4, CAN/UART PHYs, RGB LEDs)"
+  P3V3_AON: "Always-on 60 V ultra-low-Iq LDO (TPS7A1633) feeding P3V3_MCU in low-power standby"
+  P3V3_MCU: "Always-coherent MCU domain (AO3401A ideal-OR from P3V3_MAIN + B5819W from P3V3_AON)"
+  P3V3_MAIN: "Switched 3.33 V 2 A synchronous buck (SY8089AAAC) for peripherals, Snapshot Vault, OLED"
+  P3V3_ESP: "High-side load-switched 3.3 V rail for ESP32-S3-MINI-1 (22uF+100nF local decoupling)"
+  PACK_POS: "0-75 V battery pack positive rail (15A fused, 70V TVS protected, isolated by K1 & high-side sense FET)"
+  ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V auxiliary supply exported to swappable cartridges for vendor-local HV step-up"
+
+critical_bom:
+  U1:
+    role: "Real-Time Safety Supervisor, ADC & Multi-Protocol MCU (550 MHz Cortex-M7, 1MB Flash, 80 I/O LDO-only LQFP-100)"
+    mpn: "STM32H723VGT6"
+    manufacturer: "STMicroelectronics"
+    lcsc: "C730142"
+    jlc_class: "Extended"
+    dual_source: "STM32H733VGT6 (C730160) | DigiKey 497-STM32H723VGT6-ND | Mouser 511-STM32H723VGT6"
+    package: "LQFP-100_14x14mm_P0.5mm"
+    height_mm: 1.60
+    datasheet_ref: "ST DS13313 Rev 5 (LDO-only LQFP-100)"
+  U2:
+    role: "Zero-App Web-UI, Wi-Fi 4 + BLE 5.0 (Festool/Parkside Passive Scanner), Direct USB-C CDC-NCM Host Module"
+    mpn: "ESP32-S3-MINI-1-N8"
+    manufacturer: "Espressif Systems"
+    lcsc: "C2913206"
+    jlc_class: "Extended"
+    dual_source: "ESP32-S3-MINI-1-N4R2 (C3013941) | Mouser 356-ESP32-S3-MINI-1N8"
+    package: "ESP32-S3-MINI-1_15.4x20.5mm"
+    height_mm: 2.40
+    datasheet_ref: "Espressif ESP32-S3-MINI-1 Datasheet v1.7 (65-pad LGA)"
+  U3:
+    role: "Primary 60 V Buck Converter (VIN_BUS -> P5V_MAIN, 3.5 A)"
+    mpn: "TPS54360BDDAR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C524806"
+    jlc_class: "Extended"
+    dual_source: "TI TPS54260DGQR (C51800) | DigiKey 296-TPS54360BDDARCT-ND"
+    package: "HSOIC-8-1EP_3.9x4.9mm_P1.27mm"
+    height_mm: 1.70
+    datasheet_ref: "TI SNVSB93"
+  U4:
+    role: "Switched 3.33 V 2 A Synchronous Buck (P5V_MAIN -> P3V3_MAIN, 1 MHz)"
+    mpn: "SY8089AAAC"
+    manufacturer: "Silergy Corp"
+    lcsc: "C78988"
+    jlc_class: "Extended"
+    dual_source: "Silergy SY8089AAC (C78989) | TI TPS62162"
+    package: "SOT-23-5"
+    height_mm: 1.45
+    datasheet_ref: "Silergy AN_SY8089 Rev 0.9A"
+  U5:
+    role: "Always-On 60 V Ultra-Low-Iq LDO (VIN_BUS -> P3V3_AON, 5 uA Iq)"
+    mpn: "TPS7A1633DGNR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C181239"
+    jlc_class: "Extended"
+    dual_source: "Mouser 595-TPS7A1633DGNR | DigiKey 296-37846-1-ND"
+    package: "MSOP-8-1EP_3x3mm_P0.65mm"
+    height_mm: 1.10
+    datasheet_ref: "TI SBVS171"
+  U6:
+    role: "CAN-FD SIC Transceiver (Metabo CAS CAN 10k, Passive Hilti Nuron CAN-FD, Future 60V+ CAN Packs)"
+    mpn: "TJA1462AT/0Z"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C3234095"
+    jlc_class: "Extended"
+    dual_source: "TI TCAN1462VDRQ1 | Mouser 771-TJA1462AT/0Z"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1462 Rev 3.0"
+  U7:
+    role: "16-Bit Precision Low-Side Current & Power Monitor (10 mOhm Kelvin Shunt on PACK_NEG -> PGND; safe for 0-75 V packs!)"
+    mpn: "INA226AIDGSR"
+    manufacturer: "Texas Instruments"
+    lcsc: "C48980"
+    jlc_class: "Extended"
+    dual_source: "TI INA226AIDGST | DigiKey 296-34848-1-ND"
+    package: "MSOP-10_3x3mm_P0.5mm"
+    height_mm: 1.10
+    datasheet_ref: "TI SBOS547A (Low-side shunt keeps Vcm < 0.2 V even at 75 V pack voltage)"
+  U8:
+    role: "HV Single-Wire Open-Drain Transceiver (Milwaukee M18 12V J2 TX / Makita XGT Half-Duplex UART)"
+    mpn: "TJA1027T/20/1J"
+    manufacturer: "NXP Semiconductors"
+    lcsc: "C194371"
+    jlc_class: "Extended"
+    dual_source: "TI TLIN1027DRQ1 (C2870086) | Mouser 771-TJA1027T/20/1J"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "NXP TJA1027 Rev 3 (No dominant timeout)"
+  U10:
+    role: "Onboard Anti-Brick 16 MB SPI NOR Snapshot Vault (Mandatory Pre-Write EEPROM Backup)"
+    mpn: "W25Q128JVSIQ"
+    manufacturer: "Winbond Electronics"
+    lcsc: "C97521"
+    jlc_class: "Basic"
+    dual_source: "DigiKey W25Q128JVSIQ-ND | GigaDevice GD25Q128ESIG"
+    package: "SOIC-8_5.3x5.3mm_P1.27mm"
+    height_mm: 2.16
+    datasheet_ref: "Winbond W25Q128JV Rev J (JLCPCB Basic C97521)"
+  U14:
+    role: "USB-C ESD Protection Array"
+    mpn: "USBLC6-2SC6"
+    manufacturer: "STMicroelectronics"
+    lcsc: "C7519"
+    jlc_class: "Basic"
+    dual_source: "TI TPD2E2U06 | Mouser 511-USBLC6-2SC6"
+    package: "SOT-23-6"
+    height_mm: 1.45
+    datasheet_ref: "ST DS5006"
+  U15:
+    role: "USB 2.0 480 Mbps 2:1 Switch (SEL=0 -> ESP32-S3 CDC-NCM Web-UI; SEL=1 -> STM32H723 USB DFU/CLI)"
+    mpn: "FSUSB42MUX"
+    manufacturer: "onsemi"
+    lcsc: "C11355"
+    jlc_class: "Extended"
+    dual_source: "TI TS3USB221ARSER (C128396) | WCH CH442E (C150097)"
+    package: "MSOP-10_3x3mm_P0.5mm"
+    height_mm: 1.10
+    datasheet_ref: "onsemi FSUSB42/D Rev 3"
+  K1:
+    role: "HV Isolation Relay: Safe CC Wake / Trickle Source <-> PACK_POS (open until ADAPT_ID + SafetyHealthGate pass)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y 2500V isolation)"
+  K2:
+    role: "Protocol Mux Relay: COM_A/COM_B -> NC=Multi-Protocol Bus / NO=CAN-FD U6 (Metabo CAS / Hilti passive)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y)"
+  K3:
+    role: "Protocol Mux Relay: Multi-Protocol Bus -> NC=1-Wire/I2C/SMBus (Makita LXT/HiKOKI) / NO=HV UART U8 (M18 J2/XGT)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y)"
+  K4:
+    role: "NTC Reference Relay: NC=GND-Referenced Thermistor (Makita/Bosch/M12/Parkside) / NO=PACK_POS-Referenced (DeWalt TH)"
+    mpn: "G6K-2F-Y DC5"
+    manufacturer: "Omron Electronics"
+    lcsc: "C2982926"
+    jlc_class: "Extended"
+    dual_source: "Mouser 653-G6K-2F-Y-DC5 | DigiKey Z2673CT-ND"
+    package: "Omron_G6K-2F-Y_10.0x6.5mm"
+    height_mm: 5.20
+    datasheet_ref: "Omron G6K (-Y)"
+  Q1:
+    role: "Reverse-Polarity Protection P-MOSFET for External 12-24V Input (-60 V, -12 A, 11.5 mOhm)"
+    mpn: "SP60P11P8"
+    manufacturer: "Siliup"
+    lcsc: "C41355205"
+    jlc_class: "Extended"
+    dual_source: "Vishay SQJ461EP-T1_GE3 | TPM6060PD56"
+    package: "SOIC-8_3.9x4.9mm_P1.27mm"
+    height_mm: 1.75
+    datasheet_ref: "Siliup SP60P11P8"
+  Q_LOAD:
+    role: "100 V / 30 A Short-Pulse IR Electronic Load N-MOSFET (TO-252 DPAK, hardware 50 ms RC/pull-down safe)"
+    mpn: "AOD2910E"
+    manufacturer: "Alpha & Omega Semiconductor"
+    lcsc: "C20917"
+    jlc_class: "Extended"
+    dual_source: "Infineon IRLR3110ZTRPBF | NCE Power NCE01H10D"
+    package: "TO-252-2"
+    height_mm: 2.38
+    datasheet_ref: "AOS AOD2910E (100 V Vds, 16 mOhm, 30 A pulsed)"
+  D1:
+    role: "External 12-24V Input Bidirectional TVS (5.0 kW, 24 Vrwm, SMC)"
+    mpn: "5.0SMDJ24CA"
+    manufacturer: "DOWO / Littelfuse"
+    lcsc: "C284111"
+    jlc_class: "Extended"
+    dual_source: "Littelfuse 5.0SMDJ24CA (C3720939)"
+    package: "D_SMC"
+    height_mm: 2.62
+    datasheet_ref: "5.0SMDJ24CA SMC DO-214AB"
+  D4:
+    role: "75 V Battery Port Bidirectional Transient Clamp TVS (70 Vrwm, 113 Vcl, SMC)"
+    mpn: "SMCJ70CA"
+    manufacturer: "Littelfuse / BrightKing"
+    lcsc: "C128833"
+    jlc_class: "Extended"
+    dual_source: "Littelfuse SMCJ70CA | Bourns SMCJ70CA"
+    package: "D_SMC"
+    height_mm: 2.62
+    datasheet_ref: "SMCJ70CA 1.5 kW 70 Vrwm Bidirectional SMC"
+  J2:
+    role: "Flush USB-C 16-Pin Receptacle (5-20 V PD + Zero-App Web-UI CDC-NCM / STM32 DFU)"
+    mpn: "TYPE-C-31-M-12"
+    manufacturer: "Korean Hroparts Elec"
+    lcsc: "C165948"
+    jlc_class: "Basic"
+    dual_source: "GCT USB4105-GF-A | Molex 2169900001"
+    package: "USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+    height_mm: 3.26
+    datasheet_ref: "HRO TYPE-C-31-M-12"
+  J1_PWR:
+    role: "Universal Battery Dock High-Current 2-Pin 75V/60A Power Bay (XT60PW-F)"
+    mpn: "XT60PW-F"
+    manufacturer: "AMASS"
+    lcsc: "HAND_FIT"
+    jlc_class: "HandFit"
+    dual_source: "AMASS XT60PW-F | Mouser / TME / LCSC C386832"
+    package: "AMASS_XT60PW_2P"
+    height_mm: 8.40
+    datasheet_ref: "AMASS XT60PW-F Right-Angle PCB 60A/500V"
+  J1_SIG:
+    role: "Universal Battery Dock Keyed 14-Pin (2x7 2.54 mm) Shrouded Gold Signal/Balance/Auto-ID Header"
+    mpn: "DC3-14P-2.54-RA"
+    manufacturer: "BOOMELE / Wurth"
+    lcsc: "HAND_FIT"
+    jlc_class: "HandFit"
+    dual_source: "Wurth 61201421721 | Amphenol 75867-131LF"
+    package: "PinHeader_2x07_P2.54mm_Horizontal"
+    height_mm: 8.80
+    datasheet_ref: "2x7 2.54 mm Polarized Shrouded Box Header"
+  J5:
+    role: "External 12-24V DC Workshop Power Input (XT60PW-M)"
+    mpn: "XT60PW-M"
+    manufacturer: "AMASS"
+    lcsc: "HAND_FIT"
+    jlc_class: "HandFit"
+    dual_source: "AMASS XT60PW-M | LCSC C386831"
+    package: "AMASS_XT60PW_2P"
+    height_mm: 8.40
+    datasheet_ref: "AMASS XT60PW-M Right-Angle PCB"
+  J4:
+    role: "Recessed 1.3-inch SH1106/SSD1306 I2C OLED Module Header (4-Pin 2.54 mm)"
+    mpn: "PinHeader_1x04_P2.54mm"
+    manufacturer: "Generic / Wurth"
+    lcsc: "HAND_FIT"
+    jlc_class: "HandFit"
+    dual_source: "1.3-inch 128x64 SH1106 I2C OLED Module (35.5x33.5 mm)"
+    package: "PinHeader_1x04_P2.54mm_Vertical"
+    height_mm: 8.50
+    datasheet_ref: "Standard 4-pin GND/VDD/SCL/SDA 1.3in OLED"
+
+derived:
+  mcu_part: "STM32H723VGT6"
+  mcu_package: "LQFP-100"
+  # Authoritative zero-conflict pinout verified 1:1 against ST DS13313 Rev 5 (LDO-only LQFP-100)
+  mcu_pins:
+    # SPI4 — Onboard 16 MB Snapshot Vault (W25Q128JVSIQ Basic)
+    1:  {port: "PE2",   net: "FLASH_SCK",        af: "AF5_SPI4_SCK",      dir: "OUT"}
+    2:  {port: "PE3",   net: "ESP_SPI_NSS",      af: "GPIO_OUT",          dir: "OUT"}
+    3:  {port: "PE4",   net: "FLASH_NCS",        af: "GPIO_OUT",          dir: "OUT"}
+    4:  {port: "PE5",   net: "FLASH_MISO",       af: "AF5_SPI4_MISO",     dir: "IN"}
+    5:  {port: "PE6",   net: "FLASH_MOSI",       af: "AF5_SPI4_MOSI",     dir: "OUT"}
+    6:  {port: "VBAT",  net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}
+    7:  {port: "PC13",  net: "BTN_ARM_N",        af: "GPIO_WKUP",         dir: "IN"}
+    8:  {port: "PC14",  net: "BTN_NAV_N",        af: "GPIO_IN",           dir: "IN"}
+    9:  {port: "PC15",  net: "BTN_OK_N",         af: "GPIO_IN",           dir: "IN"}
+    10: {port: "VSS",   net: "GND",              af: "GND",               dir: "PWR"}
+    11: {port: "VDD",   net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}
+    12: {port: "PH0",   net: "HSE_25M_IN",       af: "HSE",               dir: "IN"}
+    13: {port: "PH1",   net: "HSE_25M_OUT",      af: "HSE",               dir: "OUT"}
+    14: {port: "NRST",  net: "MCU_NRST",         af: "RESET",             dir: "IN"}
+    15: {port: "PC0",   net: "ESP_PWR_EN",       af: "GPIO_OUT",          dir: "OUT"}
+    16: {port: "PC1",   net: "HV_DIV_EN",        af: "GPIO_OUT",          dir: "OUT"}
+    17: {port: "PC2_C", net: "ADAPT_VBUS_EN",    af: "GPIO_OUT",          dir: "OUT"}
+    18: {port: "PC3_C", net: "WAKE_CC_EN",       af: "GPIO_OUT",          dir: "OUT"}
+    19: {port: "VSSA",  net: "GND",              af: "GND",               dir: "PWR"}
+    20: {port: "VREF+", net: "P3V3_MCU_A",       af: "PWR_ANA",           dir: "PWR"}
+    21: {port: "VDDA",  net: "P3V3_MCU_A",       af: "PWR_ANA",           dir: "PWR"}
+    # Precision Analog Sense Bank (0-75 V Pack, 5S/6S Cell Taps, NTC, ID Resistor, Adapt ID)
+    22: {port: "PA0",   net: "ADC_PACK_V",       af: "ADC1_INP16",        dir: "ANA"}
+    23: {port: "PA1",   net: "ADC_BAL_C1",       af: "ADC1_INP17",        dir: "ANA"}
+    24: {port: "PA2",   net: "ADC_BAL_C2",       af: "ADC1_INP14",        dir: "ANA"}
+    25: {port: "PA3",   net: "ADC_BAL_C3",       af: "ADC1_INP15",        dir: "ANA"}
+    26: {port: "VSS",   net: "GND",              af: "GND",               dir: "PWR"}
+    27: {port: "VDD",   net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}
+    28: {port: "PA4",   net: "ADC_BAL_C4",       af: "ADC1_INP18",        dir: "ANA"}
+    29: {port: "PA5",   net: "ADC_BAL_C5",       af: "ADC1_INP19",        dir: "ANA"}
+    30: {port: "PA6",   net: "ADC_NTC_SENSE",    af: "ADC1_INP3",         dir: "ANA"}
+    31: {port: "PA7",   net: "ADC_ID_RES",       af: "ADC1_INP7",         dir: "ANA"}
+    32: {port: "PC4",   net: "ADC_ADAPT_ID",     af: "ADC1_INP4",         dir: "ANA"}
+    33: {port: "PC5",   net: "ADC_VIN_BUS",      af: "ADC1_INP8",         dir: "ANA"}
+    # Balance Bleed Channels + ESP32 Control + RGB LEDs + Pulse IR Load
+    34: {port: "PB0",   net: "BAL_BLEED_1",      af: "GPIO_OUT",          dir: "OUT"}
+    35: {port: "PB1",   net: "BAL_BLEED_2",      af: "GPIO_OUT",          dir: "OUT"}
+    36: {port: "PB2",   net: "BOOT1_GND",        af: "GPIO_IN",           dir: "IN"}
+    37: {port: "PE7",   net: "ESP_EN",           af: "GPIO_OUT",          dir: "OUT"}
+    38: {port: "PE8",   net: "ESP_IRQ",          af: "GPIO_IN",           dir: "IN"}
+    39: {port: "PE9",   net: "BAL_BLEED_3",      af: "GPIO_OUT",          dir: "OUT"}
+    40: {port: "PE10",  net: "ESP_BOOT_N",       af: "GPIO_OUT",          dir: "OUT"}
+    41: {port: "PE11",  net: "BAL_BLEED_4",      af: "GPIO_OUT",          dir: "OUT"}
+    42: {port: "PE12",  net: "BAL_BLEED_5",      af: "GPIO_OUT",          dir: "OUT"}
+    43: {port: "PE13",  net: "LED_RGB_DIN",      af: "AF1_TIM1_CH3",      dir: "OUT"}
+    44: {port: "PE14",  net: "USB_VBUS_SENSE",   af: "GPIO_IN",           dir: "IN"}
+    45: {port: "PE15",  net: "ESP_HANDSHAKE",    af: "GPIO_BI",           dir: "BI"}
+    # Buzzer + Pulse Load + SPI2 to ESP32-S3
+    46: {port: "PB10",  net: "BUZZER_PWM",       af: "AF1_TIM2_CH3",      dir: "OUT"}
+    47: {port: "PB11",  net: "PULSE_LOAD_EN",    af: "AF1_TIM2_CH4",      dir: "OUT"}
+    48: {port: "VCAP",  net: "MCU_VCAP1",        af: "PWR_CAP",           dir: "PWR"}
+    49: {port: "VSS",   net: "GND",              af: "GND",               dir: "PWR"}
+    50: {port: "VDD",   net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}
+    51: {port: "PB12",  net: "WAKE_PWM_DAC",     af: "GPIO_OUT",          dir: "OUT"}
+    52: {port: "PB13",  net: "ADAPT_1W_IO",      af: "GPIO_OD",           dir: "BI"}
+    53: {port: "PB14",  net: "ESP_SPI_MISO",     af: "AF5_SPI2_MISO",     dir: "IN"}
+    54: {port: "PB15",  net: "ESP_SPI_MOSI",     af: "AF5_SPI2_MOSI",     dir: "OUT"}
+    # 4x Relay Matrix + Multi-Protocol Auxiliary Lines (COM_C / COM_D / 1-Wire Pull-Up Select)
+    55: {port: "PD8",   net: "RLY_K1_WAKE",      af: "GPIO_OUT",          dir: "OUT"}
+    56: {port: "PD9",   net: "RLY_K2_CAN",       af: "GPIO_OUT",          dir: "OUT"}
+    57: {port: "PD10",  net: "RLY_K3_HVUART",    af: "GPIO_OUT",          dir: "OUT"}
+    58: {port: "PD11",  net: "RLY_K4_NTC_REF",   af: "GPIO_OUT",          dir: "OUT"}
+    59: {port: "PD12",  net: "COM_C_IO",         af: "GPIO_BI",           dir: "BI"}
+    60: {port: "PD13",  net: "COM_D_IO",         af: "GPIO_BI",           dir: "BI"}
+    61: {port: "PD14",  net: "ONEWIRE_STRONG_PU",af: "GPIO_OUT",          dir: "OUT"}
+    62: {port: "PD15",  net: "CAN1_STB",         af: "GPIO_OUT",          dir: "OUT"}
+    # Multi-Protocol Open-Drain 1-Wire/UART + ESP32 UART + USB-C FS + SWD
+    63: {port: "PC6",   net: "OW_1W_TX",         af: "AF7_USART6_TX",     dir: "OUT"}
+    64: {port: "PC7",   net: "OW_1W_RX",         af: "AF7_USART6_RX",     dir: "IN"}
+    65: {port: "PC8",   net: "OW_EN_PIN",        af: "GPIO_OUT",          dir: "OUT"}
+    66: {port: "PC9",   net: "HVUART_SLP_N",     af: "GPIO_OUT",          dir: "OUT"}
+    67: {port: "PA8",   net: "INA_ALERT_N",      af: "GPIO_IN",           dir: "IN"}
+    68: {port: "PA9",   net: "ESP_UART_TX",      af: "AF7_USART1_TX",     dir: "OUT"}
+    69: {port: "PA10",  net: "ESP_UART_RX",      af: "AF7_USART1_RX",     dir: "IN"}
+    70: {port: "PA11",  net: "USB_FS_DM",        af: "AF10_OTG_HS_DM",    dir: "BI"}
+    71: {port: "PA12",  net: "USB_FS_DP",        af: "AF10_OTG_HS_DP",    dir: "BI"}
+    72: {port: "PA13",  net: "SWDIO",            af: "AF0_SWDIO",         dir: "BI"}
+    73: {port: "VCAP",  net: "MCU_VCAP2",        af: "PWR_CAP",           dir: "PWR"}
+    74: {port: "VSS",   net: "GND",              af: "GND",               dir: "PWR"}
+    75: {port: "VDD",   net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}
+    76: {port: "PA14",  net: "SWCLK",            af: "AF0_SWCLK",         dir: "IN"}
+    77: {port: "PA15",  net: "SMBUS_I2C_EN",     af: "GPIO_OUT",          dir: "OUT"}
+    # Power Control + FDCAN1 + SPI2 SCK + HV UART USART2
+    78: {port: "PC10",  net: "OLED_I2C_RST",     af: "GPIO_OUT",          dir: "OUT"}
+    79: {port: "PC11",  net: "CAN_TERM_120_EN",  af: "GPIO_OUT",          dir: "OUT"}
+    80: {port: "PC12",  net: "MAIN_5V_BUCK_EN",  af: "GPIO_OUT",          dir: "OUT"}
+    81: {port: "PD0",   net: "FDCAN1_RX",        af: "AF9_FDCAN1_RX",     dir: "IN"}
+    82: {port: "PD1",   net: "FDCAN1_TX",        af: "AF9_FDCAN1_TX",     dir: "OUT"}
+    83: {port: "PD2",   net: "INTERLOCK_FAULT",  af: "GPIO_IN",           dir: "IN"}
+    84: {port: "PD3",   net: "ESP_SPI_SCK",      af: "AF5_SPI2_SCK",      dir: "OUT"}
+    85: {port: "PD4",   net: "BATT_SMBUS_SCL",   af: "GPIO_OD",           dir: "BI"}
+    86: {port: "PD5",   net: "HVUART_TX",        af: "AF7_USART2_TX",     dir: "OUT"}
+    87: {port: "PD6",   net: "HVUART_RX",        af: "AF7_USART2_RX",     dir: "IN"}
+    88: {port: "PD7",   net: "P3V3_MAIN_EN",     af: "GPIO_OUT",          dir: "OUT"}
+    # SWO + Flash Protect + I2C1 (OLED + INA226) + USB Mux
+    89: {port: "PB3",   net: "SWO",              af: "AF0_SWO",           dir: "OUT"}
+    90: {port: "PB4",   net: "FLASH_WP_N",       af: "GPIO_OUT",          dir: "OUT"}
+    91: {port: "PB5",   net: "BATT_SMBUS_SDA",   af: "GPIO_OD",           dir: "BI"}
+    92: {port: "PB6",   net: "I2C1_SCL",         af: "AF4_I2C1_SCL",      dir: "BI"}
+    93: {port: "PB7",   net: "I2C1_SDA",         af: "AF4_I2C1_SDA",      dir: "BI"}
+    94: {port: "BOOT0", net: "MCU_BOOT0",        af: "BOOT",              dir: "IN"}
+    95: {port: "PB8",   net: "STAT_HEARTBEAT",   af: "GPIO_OUT",          dir: "OUT"}
+    96: {port: "PB9",   net: "HW_WDT_FEED",      af: "GPIO_OUT",          dir: "OUT"}
+    97: {port: "PE0",   net: "FLASH_HOLD_N",     af: "GPIO_OUT",          dir: "OUT"}
+    98: {port: "PE1",   net: "USB_MUX_SEL",      af: "GPIO_OUT",          dir: "OUT"}
+    99: {port: "VSS",   net: "GND",              af: "GND",               dir: "PWR"}
+    100: {port: "VDD",  net: "P3V3_MCU",         af: "PWR",               dir: "PWR"}

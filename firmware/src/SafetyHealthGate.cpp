@@ -1,0 +1,82 @@
+#include "cellbridge/SafetyHealthGate.hpp"
+
+namespace cellbridge {
+
+namespace {
+
+SafetyGateDecision checkCommonElectricalBounds(const PackTelemetry& telemetry,
+                                               const AdapterDescriptor& adapter,
+                                               const ProtocolCapabilities& caps,
+                                               bool hw_fault_latched) noexcept {
+    if (hw_fault_latched) {
+        return {false, SafetyDenialReason::HardwareComparatorTripped, "HW fault comparator latched"};
+    }
+    if (adapter.vendor == VendorId::Unknown || adapter.vendor != telemetry.vendor) {
+        return {false, SafetyDenialReason::AdapterMismatchOrMissing, "Adapter ID missing or mismatch"};
+    }
+    if (telemetry.blown_physical_fuse) {
+        return {false, SafetyDenialReason::BlownPhysicalFuse, "Physical chemical/pyro fuse blown"};
+    }
+    if (telemetry.pack_voltage > SafetyHealthGate::kMaxRevAPackVoltage ||
+        telemetry.pack_voltage > adapter.max_voltage) {
+        return {false, SafetyDenialReason::PackOvervoltageEnvelope, "Pack voltage exceeds 75V/adapter envelope"};
+    }
+    if (caps.requires_flexvolt_interlock && !adapter.flexvolt_interlock_engaged) {
+        return {false, SafetyDenialReason::FlexVoltInterlockNotEngaged, "FlexVolt slide-switch interlock open"};
+    }
+    if (telemetry.cell_count == 0 || telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage) {
+        return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Cell <2.5V: copper-dendrite fire block"};
+    }
+    if (telemetry.maxCell() > SafetyHealthGate::kMaxSafeCellVoltage) {
+        return {false, SafetyDenialReason::CellOvervoltageHazard, "Cell >4.25V overvoltage block"};
+    }
+    if (telemetry.temp.value < SafetyHealthGate::kMinSafeTemp.value ||
+        telemetry.temp.value > SafetyHealthGate::kMaxSafeTemp.value) {
+        return {false, SafetyDenialReason::ThermalOutOfRange, "Pack temperature outside 5-45C window"};
+    }
+    return {true, SafetyDenialReason::Allowed, "Health gate passed"};
+}
+
+}  // namespace
+
+SafetyGateDecision SafetyHealthGate::evaluateReset(const PackTelemetry& telemetry,
+                                                   const AdapterDescriptor& adapter,
+                                                   const ProtocolCapabilities& caps,
+                                                   bool hw_fault_latched) const noexcept {
+    if (caps.read_only_legal_guard || !caps.supports_soft_lockout_reset || telemetry.read_only_mcu_revision) {
+        return {false, SafetyDenialReason::ProtocolReadOnlyOrLegalBlock, "Read-only MCU or legal block"};
+    }
+    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, hw_fault_latched);
+    if (!base.allowed) {
+        return base;
+    }
+    if (telemetry.cellSpread() > kMaxResetImbalanceMv) {
+        return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Cell imbalance >350mV: balance first"};
+    }
+    return {true, SafetyDenialReason::Allowed, "Health-gated soft reset allowed"};
+}
+
+SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& telemetry,
+                                                           const AdapterDescriptor& adapter,
+                                                           const ProtocolCapabilities& caps,
+                                                           bool external_24v_present,
+                                                           bool ina226_alert_latched,
+                                                           int32_t dv_dt_mv_per_sec) const noexcept {
+    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, ina226_alert_latched);
+    if (!base.allowed) {
+        return base;
+    }
+    if (dv_dt_mv_per_sec > kMaxSafeDvDtMvPerSec || dv_dt_mv_per_sec < -kMaxSafeDvDtMvPerSec) {
+        return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Abnormal dV/dt: shorted cell abort"};
+    }
+    // USB-C 5V NEVER back-feeds battery packs; >24V or HV wake requires external 12-24V supply!
+    if ((telemetry.pack_voltage.value > 24000 || caps.supports_hv_60v_plus) && !external_24v_present) {
+        return {false, SafetyDenialReason::ExternalPowerRequiredForHv, "External 12-24V supply required for HV"};
+    }
+    if (!caps.supports_external_balancing || !adapter.has_cell_balance_taps) {
+        return {false, SafetyDenialReason::ProtocolReadOnlyOrLegalBlock, "Pack exposes no external balance taps"};
+    }
+    return {true, SafetyDenialReason::Allowed, "Safe external balance permitted"};
+}
+
+}  // namespace cellbridge

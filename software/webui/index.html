@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CellBridge Rev A — Offline Garage Battery Workbench</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--fg:#f8fafc;--muted:#94a3b8;--accent:#f05a1a;--ok:#22c55e;--warn:#eab308;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);color:var(--fg);padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--accent);padding-bottom:10px;margin-bottom:16px}
+h1{margin:0;font-size:1.2rem;letter-spacing:.04em}
+.badge{background:var(--accent);color:#fff;padding:3px 8px;border-radius:4px;font-size:.75rem;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid #334155;border-radius:8px;padding:14px}
+.verdict{font-size:1.1rem;font-weight:700;padding:8px;border-radius:6px;text-align:center;margin:8px 0}
+.GREEN{background:#14532d;color:#86efac}.YELLOW{background:#713f12;color:#fde047}.RED{background:#7f1d1d;color:#fca5a5}
+.bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.85rem}
+.bar{flex:1;height:12px;background:#0f172a;border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--ok)}
+button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:10px 14px;font-family:inherit;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+button:disabled{opacity:.4;cursor:not-allowed}
+select{width:100%;padding:8px;background:#0f172a;color:var(--fg);border:1px solid #475569;border-radius:6px;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>CELLBRIDGE REV A // 0-75V BATTERY BENCH</h1>
+  <span class="badge">OFFLINE AP + USB-C</span>
+</header>
+<div class="grid">
+  <div class="card">
+    <h3>1. KEYED ADAPTER &amp; PACK</h3>
+    <select id="vendor" onchange="render()">
+      <option value="makita">Makita 18V LXT (Healthy Soft-Lock)</option>
+      <option value="milwaukee">Milwaukee M18 12.0 HO (Imbalanced)</option>
+      <option value="hikoki">HiKOKI 36V MultiVolt (Soft-Lock)</option>
+      <option value="flexvolt">DeWalt 60V FlexVolt (15S Interlock OK)</option>
+      <option value="dyson">Dyson V10 6S (32-Red-Blink Drift)</option>
+      <option value="nuron">Hilti Nuron B22 (Passive RO Guard)</option>
+      <option value="dendrite">FAULT DEMO: 1.9V Cell (Fire Block)</option>
+    </select>
+    <div id="verdict" class="verdict GREEN">GREEN: PACK HEALTHY</div>
+    <p id="action" style="color:var(--muted);font-size:.82rem"></p>
+  </div>
+  <div class="card">
+    <h3>2. CELL GROUPS &amp; SAFETY GATE</h3>
+    <div id="cells"></div>
+    <button id="btnReset" onclick="alert('Snapshot CRC-32 saved -> Health-Gated Reset OK')">HEALTH-GATED RESET</button>
+    <button id="btnBal" onclick="alert('External 5S/6S Balance Bleed Engaged')">EXTERNAL BALANCE</button>
+  </div>
+</div>
+<script>
+const SCENARIOS={
+  makita:{v:"YELLOW",t:"SOFT LOCKED — SAFE RESET",a:"Snapshot EEPROM to Vault, then clear HC908/STM32 lockout.",c:[3850,3860,3855,3845,3850],r:true,b:false},
+  milwaukee:{v:"YELLOW",t:"CELL IMBALANCE (420 mV)",a:"No external taps. Plug Workshop Internal Balance Clip to fix 12.0 HO drift.",c:[4100,4090,3680,4080,4095],r:false,b:false},
+  hikoki:{v:"YELLOW",t:"BSL36A18 LOCKOUT RESETTABLE",a:"Local 24V->42V boost active. Verified lockout-byte reset ready.",c:[3910,3905,3915,3900,3910],r:true,b:false},
+  flexvolt:{v:"YELLOW",t:"60V FLEXVOLT — BALANCE READY",a:"Mechanical slide-switch interlock CLOSED. External C1-C4 balancing active.",c:[4040,3920,4035,3910,4030],r:false,b:true},
+  dyson:{v:"YELLOW",t:"DYSON 6S — 300 mV DRIFT",a:"Single-cell standby drain detected. Engage 6S external balance probe.",c:[3650,3955,3950,3960,3945,3950],r:false,b:true},
+  nuron:{v:"YELLOW",t:"READ-ONLY LEGAL MODE",a:"Passive CAN-FD + NFC telemetry & IR test only. Fleet lockouts never bypassed.",c:[3900,3900,3900,3900,3900,3900],r:false,b:false},
+  dendrite:{v:"RED",t:"RED: CELL <2.5V FIRE BLOCK",a:"NON-BYPASSABLE COPPER-DENDRITE GUARD: Do not charge or reset.",c:[3820,3810,1900,3805,3815],r:false,b:false}
+};
+function render(){
+  const s=SCENARIOS[document.getElementById("vendor").value];
+  const vd=document.getElementById("verdict");vd.className="verdict "+s.v;vd.textContent=s.t;
+  document.getElementById("action").textContent=s.a;
+  document.getElementById("cells").innerHTML=s.c.map((mv,i)=>{
+    const pct=Math.max(5,Math.min(100,((mv-2500)/1700)*100));
+    const col=mv<2500?"var(--bad)":(mv<3700?"var(--warn)":"var(--ok)");
+    return `<div class="bar-row"><span>C${i+1}</span><div class="bar"><div class="fill" style="width:${pct}%;background:${col}"></div></div><span>${mv} mV</span></div>`;
+  }).join("");
+  document.getElementById("btnReset").disabled=!s.r;
+  document.getElementById("btnBal").disabled=!s.b;
+}
+render();
+</script>
+</body>
+</html>

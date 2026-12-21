@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+firmware/build-*/
+firmware/build_*/
+gen_circuits.erc
+gen_circuits.log
+gen_circuits_sklib.py
+hardware/build/*.dsn
+hardware/build/*.ses
+hardware/build/*.log
+*.kicad_pcb-bak
+*.lck

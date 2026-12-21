@@ -1,0 +1,15 @@
+vendor_id: dyson_v6_v15
+display_name: "Dyson V6 / V7 / V8 / V10-V15"
+nominal_voltage_v: 21.6
+max_voltage_v: 29.5
+series_cells: 6
+adapter_boost_required: true
+bus: one_wire_and_6s_balance_probe
+capabilities:
+  digital_telemetry: true
+  external_balancing: true
+  soft_lockout_reset: false
+  hv_60v_plus: false
+  flexvolt_interlock: false
+  read_only_legal_guard: false
+notes: "Diagnoses 32-red-blink single-cell standby drain drift; supports 6S external balance probe & guides FW-Dyson-BMS service."

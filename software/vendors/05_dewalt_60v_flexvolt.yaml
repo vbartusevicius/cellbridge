@@ -1,0 +1,15 @@
+vendor_id: dewalt_60v_flexvolt
+display_name: "DeWalt 60V FlexVolt (DCB606-DCB615)"
+nominal_voltage_v: 60.0
+max_voltage_v: 63.5
+series_cells: 15
+adapter_boost_required: true
+bus: analog_c1_c4_interlock
+capabilities:
+  digital_telemetry: false
+  external_balancing: true
+  soft_lockout_reset: false
+  hv_60v_plus: true
+  flexvolt_interlock: true
+  read_only_legal_guard: false
+notes: "Hardware mechanical slide-switch interlock boss depresses mode switch BEFORE C1-C3 mate; local 24V->63V boost in adapter."

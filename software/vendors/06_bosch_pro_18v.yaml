@@ -1,0 +1,15 @@
+vendor_id: bosch_pro_18v
+display_name: "Bosch 18V Professional / Classic & ProCORE"
+nominal_voltage_v: 18.0
+max_voltage_v: 21.5
+series_cells: 5
+adapter_boost_required: false
+bus: analog_c1_c4_ntc
+capabilities:
+  digital_telemetry: false
+  external_balancing: true
+  soft_lockout_reset: false
+  hv_60v_plus: false
+  flexvolt_interlock: false
+  read_only_legal_guard: false
+notes: "Classic GBA18V packs expose C1-C4 cell taps for hands-off external balancing; ProCORE latched UV reported honestly."
