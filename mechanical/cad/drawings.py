@@ -1,224 +1,392 @@
 #!/usr/bin/env python3
-"""Generate crisp, RIGHT-SIDE-UP, HIGH-CONTRAST light-paper HLR SVG engineering sheets & Exploded STEP.
+"""Generate TRUE 3D SHADED Studio Renders + Exploded STEP + Standalone SVGs for CellBridge:
 
-Outputs written to BOTH mechanical/drawings/, docs/assets/, AND hardware/releases/evt-reva/enclosure/:
-  1. cellbridge_stack_assembly.svg      : TOP-DOWN Exploded Vertical Stack (Base Console on TOP -> Adapter -> Battery)
-                                          + Locked Stack + Side Elevation
-  2. cellbridge_enclosure_sheet.svg     : Top Console Plan (2.8" LCD + Hidden LEDs + 3x C-Buttons) + Underside Dock + Tray
-  3. cellbridge_adapters_sheet.svg      : All 5 Keyed Vertical-Stack Swappable Brand Adapter Cartridges
-  4. cellbridge_exploded_with_adapter.step : Full 3D Exploded STEP (Lid + PCB + Tray + Bumper + Makita Adapter + Battery)
+  1. cellbridge_stack_assembly.png/.svg  — TRUE 3D Shaded TOP-DOWN Exploded & Locked
+     Straight-Down (-Z) Vertical Drop-In Stack:
+       [TOP]    2.8" IPS LCD Console Lid + Hidden LEDs + C-Buttons
+       [MID-1]  Signal Orange Drop Bumper + 4L Base PCB (w/ downward 2x12 gold pins!)
+       [MID-2]  Base Tray (4 corner guide sockets + dual +/-X snap latches)
+       [MID-3]  Brand Adapter Cartridge (4 guide pins + upward 2x12 socket + Adapter PCB)
+       [BOTTOM] Cordless Battery Pack sitting flat on the bench
+  2. cellbridge_adapters_sheet.png/.svg  — TRUE 3D Shaded Studio Gallery of ALL 5
+     Brand Adapters FLIPPED VENDOR-SIDE UP (vendor-specific slide rails, brass blades,
+     DeWalt FlexVolt orange interlock boss & Dyson pistol cradle clearly ON TOP!), plus
+     a 6th tile showing the Universal Straight-Down (+Z) 2x12 Blind-Mate Dock Side!
+  3. cellbridge_enclosure_sheet.png/.svg — TRUE 3D Shaded 2x2 Sheet of Base Enclosure
+     parts (Top Console Lid, Base Tray underside drop-in bay, Orange Bumper, Assembled Base).
+  4. cellbridge_exploded_with_adapter.step — Full 3D Exploded STEP assembly with Makita Adapter.
+
+Publishes all renders into mechanical/drawings/, docs/assets/, AND hardware/releases/evt-reva/enclosure/!
 """
 
 from __future__ import annotations
 
-import html
-import re
 import shutil
-import xml.etree.ElementTree as ET
+import sys
 from pathlib import Path
 
 import cadquery as cq
-
-from adapters import ADAPTER_SPECS, build_adapter, build_reference_battery_pack
-from enclosure import build_base_parts
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-DRAW_DIR = ROOT / "mechanical" / "drawings"
-ASSETS_DIR = ROOT / "docs" / "assets"
+sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
+
+from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter  # noqa: E402
+from enclosure import (  # noqa: E402
+    LCD_ACTIVE_H,
+    LCD_ACTIVE_W,
+    LCD_CX,
+    LCD_CY,
+    build_base_parts,
+    load_spec,
+)
+from render_3d import RenderItem, _load_font, render_shaded_3d, wrap_png_as_svg  # noqa: E402
+
+DRAWINGS_DIR = ROOT / "mechanical" / "drawings"
+DOCS_ASSETS = ROOT / "docs" / "assets"
 REL_ENC_DIR = ROOT / "hardware" / "releases" / "evt-reva" / "enclosure"
 
+# Industrial CMF Color Palette (RGB)
+COL_GRAPHITE = (56, 65, 78)       # Matte Night Graphite Base Lid/Tray
+COL_TRAY = (72, 82, 98)           # Slightly lighter graphite tray for contrast
+COL_ORANGE = (240, 92, 26)        # Signal Orange TPU Drop Bumper & FlexVolt Boss
+COL_PCB_GREEN = (26, 118, 62)     # ENIG Green Soldermask PCB
+COL_GOLD = (232, 186, 56)         # Gold / Brass Pins & Vendor Terminal Blades
+COL_LCD_SCREEN = (16, 165, 224)   # Glowing 2.8" IPS TFT LCD Screen
+COL_ADAPTER = (32, 108, 178)      # Precision Cobalt Blue Brand Adapter Shell
+COL_BATTERY = (38, 44, 52)        # Heavy Charcoal Cordless Battery Pack
+COL_BATT_TEAL = (18, 148, 152)    # Makita Teal Pack Accent
 
-def _shape_to_hlr_group(
-    wp: cq.Workplane,
-    proj_dir: tuple[float, float, float],
-    width: int = 340,
-    height: int = 260,
-    stroke_rgb: tuple[int, int, int] = (15, 23, 42),
-    stroke_w: float = 0.90,
-    flip_vertical: bool = False,
-) -> str:
-    tmp = DRAW_DIR / "_tmp_hlr.svg"
-    cq.exporters.export(
-        wp,
-        str(tmp),
-        exportType="SVG",
-        opt={
-            "width": width,
-            "height": height,
-            "marginLeft": 12,
-            "marginTop": 12,
-            "showAxes": False,
-            "projectionDir": proj_dir,
-            "strokeWidth": stroke_w,
-            "strokeColor": stroke_rgb,
-            "hiddenColor": (180, 192, 208),
-            "showHidden": False,
-        },
+
+def _mock_battery_pack(z_top: float = -29.0) -> tuple[cq.Workplane, cq.Workplane]:
+    """Reference 18V/5.0Ah cordless tool battery pack + accent band for scale & stack clarity."""
+    main = (
+        cq.Workplane("XY")
+        .workplane(offset=z_top - 42.0)
+        .center(0.0, 0.0)
+        .box(112.0, 74.0, 42.0, centered=(True, True, False))
+        .edges("|Z").fillet(5.0)
     )
-    txt = tmp.read_text(encoding="utf-8")
-    tmp.unlink(missing_ok=True)
-    txt = re.sub(r'\sxmlns="[^"]+"', "", txt)
-    root = ET.fromstring(txt)
-    inner = "\n".join(ET.tostring(elem, encoding="unicode") for elem in root)
-    if flip_vertical:
-        # Rotate 180 deg around card center so +Z (Top Console LCD) sits proudly at the TOP of the SVG!
-        return f'<g transform="rotate(180 {width / 2:.1f} {height / 2:.1f})">{inner}</g>'
-    return inner
+    accent = (
+        cq.Workplane("XY")
+        .workplane(offset=z_top - 12.0)
+        .center(0.0, 0.0)
+        .box(113.0, 75.0, 6.0, centered=(True, True, False))
+        .edges("|Z").fillet(5.0)
+    )
+    return main, accent
 
 
-def _publish(filename: str, content: str) -> Path:
-    p_draw = DRAW_DIR / filename
-    p_draw.write_text(content, encoding="utf-8")
-    (ASSETS_DIR / filename).write_text(content, encoding="utf-8")
-    (REL_ENC_DIR / filename).write_text(content, encoding="utf-8")
-    return p_draw
+def _lcd_screen_solid(H: float) -> cq.Workplane:
+    return (
+        cq.Workplane("XY")
+        .workplane(offset=H - 1.35)
+        .center(LCD_CX, LCD_CY)
+        .box(LCD_ACTIVE_W, LCD_ACTIVE_H, 0.8, centered=(True, True, False))
+    )
+
+
+def _dock24_header_solid(z_base: float, downward: bool = True) -> tuple[cq.Workplane, cq.Workplane]:
+    """Visual 2x12 (24P) blind-mate shroud + gold pin array for unambiguous 3D mating clarity."""
+    if downward:
+        shroud = cq.Workplane("XY").workplane(offset=z_base - 4.2).center(0.0, 0.0).box(31.5, 6.6, 4.2, centered=(True, True, False))
+        pins = cq.Workplane("XY").workplane(offset=z_base - 6.8).center(0.0, 0.0).box(29.0, 3.6, 3.2, centered=(True, True, False))
+    else:
+        shroud = cq.Workplane("XY").workplane(offset=z_base).center(0.0, 0.0).box(31.5, 7.2, 5.2, centered=(True, True, False))
+        pins = cq.Workplane("XY").workplane(offset=z_base + 4.4).center(0.0, 0.0).box(29.0, 3.8, 1.4, centered=(True, True, False))
+    return shroud, pins
+
+
+def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
+    """Visual Order-Elsewhere brass vendor terminal blades protruding cleanly in the blade slot."""
+    n_blades = 3 if "makita" in spec.slug else (8 if "dewalt" in spec.slug else (4 if "dyson" in spec.slug else 5))
+    pitch = (spec.terminal_slot_w_mm - 5.0) / max(n_blades - 1, 1)
+    y0 = -(n_blades - 1) * pitch / 2.0
+    blades = None
+    for i in range(n_blades):
+        b = (
+            cq.Workplane("XY")
+            .workplane(offset=z_bot - 5.2)
+            .center(-18.0, y0 + i * pitch)
+            .box(7.5, 1.4, 7.5, centered=(True, True, False))
+        )
+        blades = b if blades is None else blades.union(b)
+    return blades
+
+
+def _adapter_pcb_solid(z_mid: float) -> cq.Workplane:
+    return (
+        cq.Workplane("XY")
+        .workplane(offset=z_mid)
+        .center(0.0, 0.0)
+        .box(68.0, 42.0, 1.6, centered=(True, True, False))
+    )
+
+
+def _publish(img: Image.Image, stem: str, title: str) -> None:
+    """Write crisp PNG + standalone SVG wrapper into drawings/, docs/assets/, and evt-reva/enclosure/."""
+    for d in (DRAWINGS_DIR, DOCS_ASSETS, REL_ENC_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+    png_main = DRAWINGS_DIR / f"{stem}.png"
+    img.save(png_main, format="PNG", optimize=True)
+    for d in (DOCS_ASSETS, REL_ENC_DIR):
+        shutil.copy2(png_main, d / f"{stem}.png")
+    for d in (DRAWINGS_DIR, DOCS_ASSETS, REL_ENC_DIR):
+        wrap_png_as_svg(png_main, d / f"{stem}.svg", title)
+
+
+def _draw_header(canvas: Image.Image, title: str, subtitle: str) -> None:
+    draw = ImageDraw.Draw(canvas)
+    w, _ = canvas.size
+    draw.rectangle([0, 0, w, 72], fill=(15, 23, 42))
+    draw.text((28, 12), title, fill=(248, 250, 252), font=_load_font(22, bold=True))
+    draw.text((28, 43), subtitle, fill=(148, 163, 184), font=_load_font(14, bold=False))
+
+
+def generate_stack_assembly_sheet() -> None:
+    spec = load_spec()
+    H = float(spec["mechanical"]["enclosure_mm"]["height"])
+    parts = build_base_parts(spec)
+    makita = build_adapter(ADAPTER_SPECS[0])
+    batt_body, batt_teal = _mock_battery_pack(z_top=-29.0)
+    lcd_scr = _lcd_screen_solid(H)
+    base_shroud, base_pins = _dock24_header_solid(9.0, downward=True)
+    adp_pcb = _adapter_pcb_solid(-14.5)
+    adp_shroud, adp_pins = _dock24_header_solid(-13.0, downward=False)
+    mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.25)
+
+    # Export real 3D Exploded STEP assembly with Sample Makita Adapter into hardware/releases/evt-reva/enclosure/!
+    REL_ENC_DIR.mkdir(parents=True, exist_ok=True)
+    exploded_assy = cq.Assembly(name="CellBridge_Vertical_DropIn_Exploded_With_Makita_Adapter")
+    exploded_assy.add(parts["cellbridge_base_lid"].translate((0, 0, 56)), name="01_Base_Top_Console_Lid_2_8in_LCD")
+    exploded_assy.add(parts["cellbridge_bumper_frame"].translate((0, 0, 38)), name="02_Drop_Bumper_ExoArmor")
+    exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x12_Vertical_Dock")
+    exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
+    exploded_assy.add(makita.translate((0, 0, -18)), name="05_Makita_LXT_Adapter_Cartridge")
+    exploded_assy.add(adp_pcb.translate((0, 0, -18)), name="06_Makita_Adapter_2L_PCB")
+    exploded_assy.add(batt_body.translate((0, 0, -42)), name="07_Cordless_Battery_Pack_Ref")
+    exploded_assy.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
+
+    # LEFT PANEL: True 3D Shaded Exploded Straight-Down (-Z) Vertical Stack!
+    exploded_items = [
+        RenderItem(parts["cellbridge_base_lid"].translate((0, 0, 62)), COL_GRAPHITE, spec=0.28),
+        RenderItem(lcd_scr.translate((0, 0, 62)), COL_LCD_SCREEN, spec=0.45, ambient=0.42),
+        RenderItem(parts["cellbridge_bumper_frame"].translate((0, 0, 44)), COL_ORANGE, spec=0.20),
+        RenderItem(parts["cellbridge_pcb_ref"].translate((0, 0, 33)), COL_PCB_GREEN, spec=0.25),
+        RenderItem(base_shroud.translate((0, 0, 33)), (30, 34, 40), spec=0.20),
+        RenderItem(base_pins.translate((0, 0, 33)), COL_GOLD, spec=0.55),
+        RenderItem(parts["cellbridge_base_tray"].translate((0, 0, 14)), COL_TRAY, spec=0.25),
+        RenderItem(makita.translate((0, 0, -22)), COL_ADAPTER, spec=0.28),
+        RenderItem(adp_pcb.translate((0, 0, -22)), COL_PCB_GREEN, spec=0.22),
+        RenderItem(adp_shroud.translate((0, 0, -22)), (30, 34, 40), spec=0.20),
+        RenderItem(adp_pins.translate((0, 0, -22)), COL_GOLD, spec=0.55),
+        RenderItem(mak_blades.translate((0, 0, -22)), COL_GOLD, spec=0.55),
+        RenderItem(batt_body.translate((0, 0, -48)), COL_BATTERY, spec=0.18),
+        RenderItem(batt_teal.translate((0, 0, -48)), COL_BATT_TEAL, spec=0.25),
+    ]
+    img_exp = render_shaded_3d(exploded_items, 540, 790, azim_deg=-52.0, elev_deg=26.0, bg_rgb=(248, 250, 252))
+
+    # RIGHT PANEL: True 3D Shaded Assembled & Locked Working Stack!
+    locked_items = [
+        RenderItem(parts["cellbridge_base_lid"], COL_GRAPHITE, spec=0.28),
+        RenderItem(lcd_scr, COL_LCD_SCREEN, spec=0.45, ambient=0.42),
+        RenderItem(parts["cellbridge_bumper_frame"], COL_ORANGE, spec=0.20),
+        RenderItem(parts["cellbridge_base_tray"], COL_TRAY, spec=0.25),
+        RenderItem(makita, COL_ADAPTER, spec=0.28),
+        RenderItem(mak_blades, COL_GOLD, spec=0.55),
+        RenderItem(batt_body, COL_BATTERY, spec=0.18),
+        RenderItem(batt_teal, COL_BATT_TEAL, spec=0.25),
+    ]
+    img_lck = render_shaded_3d(locked_items, 580, 620, azim_deg=-48.0, elev_deg=30.0, bg_rgb=(248, 250, 252))
+
+    canvas = Image.new("RGB", (1520, 960), (241, 245, 249))
+    _draw_header(
+        canvas,
+        "CellBridge Rev A.2 — True 3D Shaded Straight-Down (-Z) Vertical Drop-In Stack",
+        "ZERO horizontal sliding across pins! 4 tapered corner guide posts align +/-0.15mm before 2x12 (24P) gold pins engage -> dual +/-X snap latches CLICK locked.",
+    )
+    draw = ImageDraw.Draw(canvas)
+
+    # Left card: clean 2-column layout (Callout legend left, Exploded 3D right -> ZERO overlap!)
+    draw.rounded_rectangle([24, 92, 876, 936], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+    draw.text((44, 106), "A. EXPLODED STRAIGHT-DOWN (-Z) STACK (WITH SAMPLE MAKITA LXT ADAPTER)", fill=(15, 23, 42), font=_load_font(15, bold=True))
+    canvas.paste(img_exp, (330, 134))
+    callouts = [
+        (210, "1. Top Console Lid", "2.8\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
+        (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x12 Gold Dock Pins", COL_PCB_GREEN, 370),
+        (465, "3. Base Tray", "Straight-Down Drop Bay + USB-C + DC Jack", COL_TRAY, 485),
+        (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Snap-Latches + 2L PCB", COL_ADAPTER, 615),
+        (755, "5. Cordless Battery Pack", "Heavy Weighted Base Flat on Bench", COL_BATTERY, 770),
+    ]
+    for cy, heading, sub, rgb, target_y in callouts:
+        draw.rounded_rectangle([40, cy, 326, cy + 52], radius=8, fill=(255, 255, 255), outline=rgb, width=2)
+        draw.ellipse([50, cy + 10, 62, cy + 22], fill=rgb)
+        draw.text((68, cy + 8), heading, fill=(15, 23, 42), font=_load_font(13, bold=True))
+        draw.text((68, cy + 28), sub, fill=(71, 85, 105), font=_load_font(11, bold=False))
+        draw.line([(326, cy + 26), (395, target_y)], fill=rgb, width=2)
+        draw.ellipse([391, target_y - 4, 399, target_y + 4], fill=rgb)
+
+    # Right card
+    draw.rounded_rectangle([896, 92, 1496, 936], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+    draw.text((916, 106), "B. LOCKED WORKING STACK (TOP-DOWN VIEW)", fill=(15, 23, 42), font=_load_font(15, bold=True))
+    canvas.paste(img_lck, (906, 140))
+    # Mating mechanism summary box
+    draw.rounded_rectangle([916, 772, 1476, 916], radius=10, fill=(241, 245, 249), outline=(148, 163, 184), width=1)
+    lines = [
+        "HOW THE PINNED CONNECTOR MATES SAFELY:",
+        "  • Motion is 100% straight-down (-Z) — ZERO lateral pin shear!",
+        "  • 4 corner guide posts engage 3 mm BEFORE the 24 pins touch.",
+        "  • Compact 2x12 (24P) gold header: 4x PACK+ (12A) | 2x NC 5.08mm",
+        "    HV Guard | 4x PACK- (12A) | 14x Signal/Balance/Auto-ID.",
+        "  • Squeeze both +/-X release tabs to swap adapters in 1 second.",
+    ]
+    for idx, ln in enumerate(lines):
+        draw.text((930, 782 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))
+
+    _publish(canvas, "cellbridge_stack_assembly", "CellBridge True 3D Shaded Vertical Drop-In Stack")
+
+
+def generate_adapters_sheet() -> None:
+    """Render ALL 5 Brand Adapters FLIPPED VENDOR-SIDE UP (vendor blades & rails AT THE TOP!) + 6th Dock-Side Tile."""
+    canvas = Image.new("RGB", (1560, 1060), (241, 245, 249))
+    _draw_header(
+        canvas,
+        "CellBridge Swappable Brand Adapters — True 3D Renders (Vendor-Specific Connection AT THE TOP)",
+        "Tiles 1-5 flipped VENDOR-SIDE UP to clearly inspect brand rails, Order-Elsewhere brass blades & DeWalt 60V FlexVolt boss | Tile 6 shows Universal +Z Dock Side.",
+    )
+    draw = ImageDraw.Draw(canvas)
+
+    order_mpns = {
+        "adapter_makita_lxt": "Order-Elsewhere: Makita 643852-2 (3-blade)",
+        "adapter_milwaukee_m18": "Order-Elsewhere: Milwaukee 4931465347 (5-blade)",
+        "adapter_hikoki_multivolt": "Order-Elsewhere: HiKOKI 339383 (5-blade + 42V C+)",
+        "adapter_dewalt_20v_60v": "Order-Elsewhere: DeWalt N438683 (8-blade + 60V Boss)",
+        "adapter_dyson_v6_v15": "Order-Elsewhere: Dyson 967834-02 (4-blade Cradle)",
+    }
+
+    tile_w, tile_h = 488, 456
+    for idx, aspec in enumerate(ADAPTER_SPECS):
+        row, col = divmod(idx, 3)
+        x0 = 28 + col * (tile_w + 20)
+        y0 = 96 + row * (tile_h + 22)
+
+        # Flip 180 deg around X so the VENDOR-SPECIFIC BATTERY CONNECTION IS AT THE TOP (+Z)!!
+        adp_wp = build_adapter(aspec).rotate((0, 0, 0), (1, 0, 0), 180.0)
+        blades_wp = _vendor_blades_solid(aspec, -22.25).rotate((0, 0, 0), (1, 0, 0), 180.0)
+        items = [
+            RenderItem(adp_wp, COL_ADAPTER, spec=0.28),
+            RenderItem(blades_wp, COL_GOLD, spec=0.58),
+        ]
+        if aspec.has_flexvolt_interlock:
+            # Highlight the DeWalt 60V FlexVolt mechanical slide-switch interlock boss in Signal Orange!
+            fv_boss = (
+                cq.Workplane("XY")
+                .workplane(offset=-22.25 - 6.0)
+                .center(18.0, 0.0)
+                .box(10.0, 6.0, 6.5, centered=(True, True, False))
+                .rotate((0, 0, 0), (1, 0, 0), 180.0)
+            )
+            items.append(RenderItem(fv_boss, COL_ORANGE, spec=0.25))
+
+        img = render_shaded_3d(items, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=34.0, bg_rgb=(248, 250, 252))
+        draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+        draw.text((x0 + 16, y0 + 12), f"{idx + 1}. {aspec.vendor} (VENDOR SIDE UP)", fill=(15, 23, 42), font=_load_font(15, bold=True))
+        draw.text((x0 + 16, y0 + 34), order_mpns[aspec.slug], fill=(180, 83, 9), font=_load_font(12, bold=True))
+        canvas.paste(img, (x0 + 12, y0 + 58))
+        draw.text((x0 + 16, y0 + tile_h - 24), f"Dedicated 2L PCB: hardware/releases/evt-reva/adapters/{aspec.slug.replace('adapter_', '')}/", fill=(71, 85, 105), font=_load_font(11))
+
+    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Dual Snap Latches + 2x12 Gold Socket!
+    x0 = 28 + 2 * (tile_w + 20)
+    y0 = 96 + 1 * (tile_h + 22)
+    makita_up = build_adapter(ADAPTER_SPECS[0])
+    adp_pcb = _adapter_pcb_solid(-14.5)
+    adp_shroud, adp_pins = _dock24_header_solid(-13.0, downward=False)
+    items6 = [
+        RenderItem(makita_up, COL_ADAPTER, spec=0.28),
+        RenderItem(adp_pcb, COL_PCB_GREEN, spec=0.24),
+        RenderItem(adp_shroud, (30, 34, 40), spec=0.20),
+        RenderItem(adp_pins, COL_GOLD, spec=0.58),
+    ]
+    img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
+    draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)
+    draw.text((x0 + 16, y0 + 12), "6. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
+    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Dual Latches + 2x12 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
+    canvas.paste(img6, (x0 + 12, y0 + 58))
+    draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on ALL 5 brand adapters!", fill=(2, 132, 199), font=_load_font(11, bold=True))
+
+    _publish(canvas, "cellbridge_adapters_sheet", "CellBridge True 3D Brand Adapters Sheet (Vendor Side Up)")
+
+
+def generate_enclosure_sheet() -> None:
+    """True 3D Shaded 2x2 Sheet of the CellBridge Base Instrument Enclosure."""
+    spec = load_spec()
+    H = float(spec["mechanical"]["enclosure_mm"]["height"])
+    parts = build_base_parts(spec)
+    lcd_scr = _lcd_screen_solid(H)
+
+    canvas = Image.new("RGB", (1440, 1020), (241, 245, 249))
+    _draw_header(
+        canvas,
+        "CellBridge Base Console Enclosure — True 3D Shaded Studio Renders",
+        "2.8\" IPS LCD + 3x Hidden 0.40mm Through-Plastic LEDs + 3x C-Buttons | Underside Straight-Down (-Z) Drop-In Bay w/ Compact 2x12 Dock.",
+    )
+    draw = ImageDraw.Draw(canvas)
+
+    panels = [
+        (
+            "1. TOP CONSOLE LID (2.8\" LCD + Hidden LEDs + C-Buttons)",
+            [RenderItem(parts["cellbridge_base_lid"], COL_GRAPHITE, spec=0.28), RenderItem(lcd_scr, COL_LCD_SCREEN, spec=0.45, ambient=0.42)],
+            -46.0, 38.0,
+        ),
+        (
+            "2. BASE TRAY UNDERSIDE (Flipped: Drop-In Bay + 4 Guide Sockets + 2x12 Port)",
+            [RenderItem(parts["cellbridge_base_tray"].rotate((0, 0, 0), (1, 0, 0), 180.0), COL_TRAY, spec=0.28)],
+            -46.0, 36.0,
+        ),
+        (
+            "3. SIGNAL ORANGE TPU DROP BUMPER (Garage Exo-Armor)",
+            [RenderItem(parts["cellbridge_bumper_frame"], COL_ORANGE, spec=0.22)],
+            -46.0, 34.0,
+        ),
+        (
+            "4. ASSEMBLED BASE CONSOLE (Left Edge: USB-C + 5.5mm DC Jack)",
+            [
+                RenderItem(parts["cellbridge_base_lid"], COL_GRAPHITE, spec=0.28),
+                RenderItem(lcd_scr, COL_LCD_SCREEN, spec=0.45, ambient=0.42),
+                RenderItem(parts["cellbridge_bumper_frame"], COL_ORANGE, spec=0.20),
+                RenderItem(parts["cellbridge_base_tray"], COL_TRAY, spec=0.25),
+            ],
+            -132.0, 30.0,
+        ),
+    ]
+    tw, th = 682, 436
+    for idx, (ptitle, pitems, az, el) in enumerate(panels):
+        row, col = divmod(idx, 2)
+        x0 = 28 + col * (tw + 20)
+        y0 = 96 + row * (th + 22)
+        img = render_shaded_3d(pitems, tw - 24, th - 64, azim_deg=az, elev_deg=el, bg_rgb=(248, 250, 252))
+        draw.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+        draw.text((x0 + 16, y0 + 12), ptitle, fill=(15, 23, 42), font=_load_font(14, bold=True))
+        canvas.paste(img, (x0 + 12, y0 + 42))
+
+    _publish(canvas, "cellbridge_enclosure_sheet", "CellBridge True 3D Shaded Base Enclosure Sheet")
 
 
 def generate_drawings() -> list[Path]:
-    DRAW_DIR.mkdir(parents=True, exist_ok=True)
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    REL_ENC_DIR.mkdir(parents=True, exist_ok=True)
-
-    base = build_base_parts()
-    base_asm = (
-        base["cellbridge_base_tray"]
-        .union(base["cellbridge_base_lid"])
-        .union(base["cellbridge_bumper_frame"])
-    )
-    makita_adapter = build_adapter(ADAPTER_SPECS[0])
-    ref_pack = build_reference_battery_pack()
-
-    # Export full 3D Exploded STEP with Sample Adapter directly into hardware/releases/evt-reva/enclosure/!
-    exploded_step_asm = (
-        cq.Assembly(name="CellBridge_Vertical_Stack_Exploded")
-        .add(base["cellbridge_base_lid"].translate((0, 0, 56.0)), name="1_Top_Console_Lid_2p8_LCD")
-        .add(base["cellbridge_pcb_ref"].translate((0, 0, 42.0)), name="2_Main_4L_PCB_Vertical_Dock")
-        .add(base["cellbridge_base_tray"].translate((0, 0, 26.0)), name="3_Base_Tray_Underside_Dovetail")
-        .add(base["cellbridge_bumper_frame"].translate((0, 0, 26.0)), name="4_Garage_Drop_Bumper")
-        .add(makita_adapter.translate((0, 0, -4.0)), name="5_Sample_Adapter_Makita_LXT")
-        .add(ref_pack.translate((0, 0, -34.0)), name="6_Reference_Battery_Pack")
-    )
-    exploded_step_asm.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
-
-    # Copy 2.8" LCD UI console mockup into hardware/releases/evt-reva/enclosure/ as well
-    lcd_ui = ASSETS_DIR / "cellbridge_lcd_2_8in_ui.svg"
-    if lcd_ui.exists():
-        shutil.copyfile(lcd_ui, REL_ENC_DIR / lcd_ui.name)
-
-    # =========================================================================
-    # SHEET 1: RIGHT-SIDE-UP VERTICAL STACK ASSEMBLY (LCD ON TOP -> ADAPTER -> BATTERY!)
-    # =========================================================================
-    exploded_stack = (
-        base["cellbridge_base_lid"].translate((0, 0, 62.0))
-        .union(base["cellbridge_pcb_ref"].translate((0, 0, 44.0)))
-        .union(base["cellbridge_base_tray"].translate((0, 0, 26.0)))
-        .union(base["cellbridge_bumper_frame"].translate((0, 0, 26.0)))
-        .union(makita_adapter.translate((0, 0, -6.0)))
-        .union(ref_pack.translate((0, 0, -38.0)))
-    )
-    assembled_stack = base_asm.union(makita_adapter).union(ref_pack)
-
-    # CadQuery HLR with +Z projection renders inverted in SVG Y -> flip_vertical=True puts LCD Console on TOP!
-    exp_svg = _shape_to_hlr_group(exploded_stack, (-1.1, 1.25, 0.72), width=350, height=370, stroke_w=0.90, flip_vertical=True)
-    asm_svg = _shape_to_hlr_group(assembled_stack, (-1.1, 1.25, 0.72), width=350, height=370, stroke_w=0.95, flip_vertical=True)
-    side_svg = _shape_to_hlr_group(assembled_stack, (0.0, 1.0, 0.0), width=350, height=370, stroke_w=0.95, flip_vertical=True)
-
-    sheet_stack = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" width="1200" height="590">
-  <rect width="1200" height="590" fill="#F8FAFC"/>
-  <rect x="0" y="0" width="1200" height="72" fill="#0F172A"/>
-  <text x="28" y="34" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="20" font-weight="bold" fill="#FFFFFF">CellBridge Rev A.1 — Vertical-Stack Exploded &amp; Locked Assembly (TOP: LCD Console -&gt; MID: Adapter -&gt; BOT: Battery)</text>
-  <text x="28" y="56" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" fill="#CBD5E1">PCB vertical bottom-mount XT60 + 14P Dock plug straight DOWN (-Z) through Base Tray dovetail bay into Keyed Brand Cartridge &amp; Battery</text>
-
-  <rect x="20" y="90" width="374" height="410" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="36" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#EA580C">1. EXPLODED STACK w/ SAMPLE ADAPTER</text>
-  <g transform="translate(46, 120) scale(0.90)">{exp_svg}</g>
-  <text x="36" y="486" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">TOP: Lid + PCB + Tray | MID: Makita Adapter | BOT: Battery</text>
-
-  <rect x="413" y="90" width="374" height="410" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="429" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0284C7">2. ASSEMBLED LOCKED STACK (TOP ISO)</text>
-  <g transform="translate(439, 120) scale(0.90)">{asm_svg}</g>
-  <text x="429" y="486" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">2.8&quot; IPS LCD faces straight UP; heavy battery stabilizes bench</text>
-
-  <rect x="806" y="90" width="374" height="410" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="822" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#15803D">3. FRONT ELEVATION STACK PROFILE</text>
-  <g transform="translate(832, 120) scale(0.90)">{side_svg}</g>
-  <text x="822" y="486" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Zero side-dangling battery wires; vertical blind-mate lock</text>
-
-  <rect x="20" y="514" width="1160" height="62" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="38" y="538" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E3A8A">VERTICAL MECHANICAL &amp; ELECTRICAL LOAD PATH:</text>
-  <text x="38" y="560" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#1E40AF">12 mm slide-in dovetail locks Z-axis | Asym 4mm/6mm keys block reversal | PCB B.Cu Vertical XT60 (-16,0) &amp; 14P (+14,0) mate straight down into Adapter</text>
-</svg>
-"""
-    p_stack = _publish("cellbridge_stack_assembly.svg", sheet_stack)
-
-    # =========================================================================
-    # SHEET 2: BASE CONSOLE ENCLOSURE (Top UI Plan + Underside Dock + Interior Tray)
-    # =========================================================================
-    top_plan_svg = _shape_to_hlr_group(base["cellbridge_base_lid"], (0.0, 0.0, 1.0), width=350, height=270, stroke_w=0.95)
-    under_dock_svg = _shape_to_hlr_group(base["cellbridge_base_tray"], (0.0, 0.0, -1.0), width=350, height=270, stroke_rgb=(2, 100, 160), stroke_w=0.95)
-    tray_iso_svg = _shape_to_hlr_group(base["cellbridge_base_tray"], (-1.0, 1.1, 0.9), width=350, height=270, stroke_rgb=(21, 100, 50), stroke_w=0.90, flip_vertical=True)
-
-    sheet_enc = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520">
-  <rect width="1200" height="520" fill="#F8FAFC"/>
-  <rect x="0" y="0" width="1200" height="72" fill="#0F172A"/>
-  <text x="28" y="34" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="21" font-weight="bold" fill="#FFFFFF">CellBridge Rev A.1 — Base Console Enclosure (122 x 78 x 30 mm, 2.8&quot; IPS LCD + Hidden LEDs + C-Buttons)</text>
-  <text x="28" y="56" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" fill="#CBD5E1">Aligned Industrial Console Face | 0.40 mm Continuous Shine-Through Plastic LED Skin | True C-Shaped Living-Hinge Buttons | Underside Dovetail Dock</text>
-
-  <rect x="20" y="90" width="374" height="330" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="36" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#EA580C">1. TOP CONSOLE FACE (PLAN VIEW)</text>
-  <g transform="translate(32, 126)">{top_plan_svg}</g>
-  <text x="36" y="406" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">2.8&quot; LCD (Left) | 3x Hidden LEDs + 3x C-Buttons (Right)</text>
-
-  <rect x="413" y="90" width="374" height="330" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="429" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0284C7">2. UNDERSIDE DOVETAIL DOCK (BOTTOM)</text>
-  <g transform="translate(425, 126)">{under_dock_svg}</g>
-  <text x="429" y="406" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Dovetail Wings + Asym 4/6mm Key + Vertical XT60 &amp; 14P</text>
-
-  <rect x="806" y="90" width="374" height="330" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="822" y="116" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#15803D">3. BASE TRAY &amp; 4x M3 BOSSES (TOP ISO)</text>
-  <g transform="translate(818, 126)">{tray_iso_svg}</g>
-  <text x="822" y="406" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Left: USB-C + 24V XT60 | Center: Vertical Dock Deck</text>
-
-  <rect x="20" y="436" width="1160" height="68" rx="8" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.2"/>
-  <text x="38" y="460" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#166534">VERIFIED MECHANICAL INVARIANTS (cad_audit.py PASS):</text>
-  <text x="38" y="482" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#15803D">Solids=1 per part | 0.0 mm3 interference | 0.40 mm continuous roof over LED baffles | C-button strain &lt;=2.0% | 0.90 mm blind buzzer skin</text>
-</svg>
-"""
-    p_enc = _publish("cellbridge_enclosure_sheet.svg", sheet_enc)
-
-    # =========================================================================
-    # SHEET 3: ALL 5 SWAPPABLE VERTICAL-STACK BRAND ADAPTER CARTRIDGES (RIGHT-SIDE-UP!)
-    # =========================================================================
-    cards = []
-    title_cols = ["#0284C7", "#DC2626", "#15803D", "#CA8A04", "#7C3AED"]
-    for idx, (spec, col) in enumerate(zip(ADAPTER_SPECS, title_cols)):
-        wp = build_adapter(spec)
-        svg_p = _shape_to_hlr_group(wp, (-1.05, 1.15, 0.80), width=330, height=205, stroke_w=0.90, flip_vertical=True)
-        gx = 20 + (idx % 3) * 393
-        gy = 90 + (idx // 3) * 265
-        extra = (
-            "60V Slide-Switch Interlock Boss"
-            if spec.has_flexvolt_interlock
-            else ("Pistol Cradle + 6S Probe Slot" if spec.is_pistol_cradle else f"Bottom Rail Span {spec.rail_span_mm:.0f} mm")
-        )
-        cards.append(f"""
-  <rect x="{gx}" y="{gy}" width="373" height="248" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
-  <text x="{gx + 16}" y="{gy + 26}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="{col}">{idx+1}. {html.escape(spec.vendor)}</text>
-  <g transform="translate({gx + 22}, {gy + 32}) scale(0.92)">{svg_p}</g>
-  <text x="{gx + 16}" y="{gy + 234}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">{html.escape(extra)} | Top Dovetail + Vertical XT60/14P</text>""")
-
-    sheet_adapt = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
-  <rect width="1200" height="630" fill="#F8FAFC"/>
-  <rect x="0" y="0" width="1200" height="72" fill="#0F172A"/>
-  <text x="28" y="34" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="21" font-weight="bold" fill="#FFFFFF">CellBridge Rev A.1 — Vertical-Stack Keyed Swappable Brand Cartridges (0-75V)</text>
-  <text x="28" y="56" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="12" fill="#CBD5E1">Top Face: Common Dovetail Slide-Lock + Asym 4/6mm Key + Vertical XT60/14P | Bottom Face: Brand Battery Rails | Local &gt;24V Boost Inside</text>
-  {''.join(cards)}
-</svg>
-"""
-    p_adapt = _publish("cellbridge_adapters_sheet.svg", sheet_adapt)
-    print(f"Published right-side-up HLR SVGs & exploded STEP to {DRAW_DIR}, {ASSETS_DIR} & {REL_ENC_DIR}")
-    return [p_stack, p_enc, p_adapt]
+    generate_stack_assembly_sheet()
+    generate_adapters_sheet()
+    generate_enclosure_sheet()
+    # Keep 2.8" LCD UI mockup synced in release folder too
+    ui_src = DOCS_ASSETS / "cellbridge_lcd_2_8in_ui.svg"
+    if ui_src.is_file():
+        shutil.copy2(ui_src, REL_ENC_DIR / "cellbridge_lcd_2_8in_ui.svg")
+    return [
+        DRAWINGS_DIR / "cellbridge_stack_assembly.svg",
+        DRAWINGS_DIR / "cellbridge_adapters_sheet.svg",
+        DRAWINGS_DIR / "cellbridge_enclosure_sheet.svg",
+    ]
 
 
 if __name__ == "__main__":
-    generate_drawings()
+    out = generate_drawings()
+    print(f"Generated {len(out)} True 3D Shaded studio render sheets + exploded STEP.")

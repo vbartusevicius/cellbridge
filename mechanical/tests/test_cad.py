@@ -66,9 +66,10 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     assert lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 0.55)), "Buzzer roof skin must remain sealed!"
     assert not lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 1.60)), "Buzzer internal thinning pocket missing!"
 
-    # 3. Verify Base Tray underside vertical XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0) pass cleanly through deck!
-    assert not tray.isInside(cq.Vector(-16.0, 0.0, 5.0)), "Base underside vertical XT60 dock bay blocked!"
-    assert not tray.isInside(cq.Vector(14.0, 0.0, 5.0)), "Base underside vertical 14P signal bay blocked!"
+    # 3. Verify Base Tray underside UNIFIED 2x12 (24P) vertical dock aperture at (X=0, Y=0) passes cleanly through deck!
+    assert not tray.isInside(cq.Vector(0.0, 0.0, 5.0)), "Base underside vertical 2x12 dock bay blocked!"
+    assert not tray.isInside(cq.Vector(-12.0, 0.0, 5.0)), "Base underside 2x12 PACK+ pins blocked!"
+    assert not tray.isInside(cq.Vector(12.0, 0.0, 5.0)), "Base underside 2x12 signal pins blocked!"
 
     # 4. Verify M3 standoff continuous load path
     mx = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_x"]) / 2.0
@@ -84,13 +85,14 @@ def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -
         solids = solid.Solids()
         assert len(solids) == 1, f"{aspec.slug} must be Solids=1, got {len(solids)}"
         assert solid.Volume() > 15000.0
-        # Verify unobstructed vertical XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0) channels straight into Base!
-        assert not solid.isInside(cq.Vector(-16.0, 0.0, 0.0)), f"{aspec.slug} vertical XT60 dock channel blocked!"
-        assert not solid.isInside(cq.Vector(14.0, 0.0, 0.0)), f"{aspec.slug} vertical 14P dock channel blocked!"
-        # Verify 0.0 mm3 interference when locked into Base Tray's underside dovetail bay!
+        # Verify unobstructed vertical 2x12 (24P) blind-mate dock channel at (X=0, Y=0) straight into Base!
+        assert not solid.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 dock channel blocked!"
+        assert not solid.isInside(cq.Vector(-12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 PACK+ channel blocked!"
+        assert not solid.isInside(cq.Vector(12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 signal channel blocked!"
+        # Verify 0.0 mm3 interference when locked straight-down (-Z) into Base Tray's drop-in bay!
         inter = solid.intersect(base_tray)
         vol = inter.Volume() if inter is not None else 0.0
-        assert vol < 1e-3, f"3D interference between {aspec.slug} and Base Tray dovetail bay: {vol:.3f} mm3"
+        assert vol < 1e-3, f"3D interference between {aspec.slug} and Base Tray vertical drop-in bay: {vol:.3f} mm3"
 
 
 def test_cad_audit_script_on_steps_and_svgs() -> None:

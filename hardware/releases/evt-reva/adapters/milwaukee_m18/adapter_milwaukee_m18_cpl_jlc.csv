@@ -1,0 +1,4 @@
+Designator,Val,Package,Mid X,Mid Y,Rotation,Layer
+U_ID,DS28E07,SOT-23-6,-20.000mm,13.500mm,0.0,top
+R_ID,22k,R_0805_2012Metric,-11.000mm,13.500mm,0.0,top
+D_ESD,SMF24A,D_SOD-123,-2.000mm,13.500mm,0.0,top

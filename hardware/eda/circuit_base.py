@@ -271,18 +271,20 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
     _cap(c, "C_HSE1", "18pF", net("HSE_25M_IN"), gnd, lcsc="C1804", mpn="CL21C180JBANNNC")
     _cap(c, "C_HSE2", "18pF", net("HSE_25M_OUT"), gnd, lcsc="C1804", mpn="CL21C180JBANNNC")
 
-    # J3 — Tag-Connect TC2030-NL SWD Debug Header
-    j3 = _make_part(
-        c, "TC2030", "J", "J3", "SWD_TC2030", "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical",
-        [("1", "VDD"), ("2", "SWDIO"), ("3", "NRST"), ("4", "SWCLK"), ("5", "GND"), ("6", "SWO")],
-        mpn="TC2030-IDC-NL", lcsc="DNP", jlc_class="HandFit", manufacturer="Tag-Connect",
-    )
-    j3["1"] += p3v3
-    j3["2"] += net("SWDIO")
-    j3["3"] += net("MCU_NRST")
-    j3["4"] += net("SWCLK")
-    j3["5"] += gnd
-    j3["6"] += net("SWO")
+    # ESP32-S3 -> STM32H723 Integrated Programmer & Debugger Bridge (ZERO J3 connector needed!)
+    # ESP32 drives MCU_BOOT0 (via 1k series), MCU_NRST (open-drain 2N7002), USART1 (AN3155 ROM bootloader),
+    # AND SWDIO/SWCLK (direct CMSIS-DAP SWD flashing over native USB-C or Wi-Fi!).
+    _res(c, "R_STM_BOOT_SER", "1k", net("ESP_STM_BOOT0"), net("MCU_BOOT0"), lcsc="C17513", mpn="0805W8F1001T5E")
+    _sot23_fet(c, "Q_STM_RST", "2N7002", net("ESP_STM_NRST"), gnd, net("MCU_NRST"))
+    _res(c, "R_STM_RST_PD", "10k", net("ESP_STM_NRST"), gnd)
+
+    # Flush 1.0 mm B.Cu factory pogo test pads (zero-cost DNP, zero connector!)
+    for tp_ref, tp_net in (("TP1", "SWDIO"), ("TP2", "SWCLK")):
+        tp = _make_part(
+            c, "TP_1MM", "TP", tp_ref, tp_net, "TestPoint:TestPoint_Pad_D1.0mm",
+            [("1", tp_net)], mpn="TP_1MM", lcsc="DNP", jlc_class="HandFit", manufacturer="TestPad",
+        )
+        tp["1"] += net(tp_net)
 
     # =========================================================================
     # 2. U2 — ESP32-S3-MINI-1-N8 (Native USB-C, Wi-Fi/BLE Web-UI, Direct P3V3_MAIN)
@@ -312,9 +314,13 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
     u2["17"] += net("ESP_SPI_MISO")
     u2["18"] += net("ESP_IRQ")
     u2["19"] += net("ESP_HANDSHAKE")
+    u2["22"] += net("ESP_STM_BOOT0")
     u2["23"] += net("USB_CONN_DM")
     u2["24"] += net("USB_CONN_DP")
+    u2["25"] += net("ESP_STM_NRST")
     u2["27"] += net("ESP_BOOT_N")
+    u2["28"] += net("SWDIO")
+    u2["29"] += net("SWCLK")
     u2["36"] += net("ESP_UART_TX")
     u2["37"] += net("ESP_UART_RX")
 
@@ -327,12 +333,14 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
     # =========================================================================
     # 3. DUAL POWER INPUT (5V USB-C + External 12-24V XT60) & CLEAN 2-RAIL BUCKS
     # =========================================================================
+    # J5 — Compact 5.5x2.1 mm DC Barrel Jack (External 12-24V 3A Workshop Brick — replaces giant XT60!)
     j5 = _make_part(
-        c, "XT60PW_M", "J", "J5", "DC_IN_12_24V", "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal",
-        [("1", "NEG"), ("2", "POS")], mpn="XT60PW-M", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="AMASS",
+        c, "DC_JACK_12_24V", "J", "J5", "DC_IN_12_24V", "Connector_BarrelJack:BarrelJack_Horizontal",
+        [("1", "POS"), ("2", "NEG"), ("3", "SW")], mpn="DC-005-5.5x2.1", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="Generic",
     )
-    j5["1"] += gnd
-    j5["2"] += vin_raw
+    j5["1"] += vin_raw
+    j5["2"] += gnd
+    j5["3"] += gnd
 
     _diode_2pin(c, "D1", "5.0SMDJ24CA", gnd, vin_raw, fp="Diode_SMD:D_SMC", lcsc="C284111", mpn="5.0SMDJ24CA", jlc_class="Extended", manufacturer="Littelfuse")
     f2 = _make_part(
@@ -480,14 +488,41 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
     _res(c, "R_FLASH_CS_PU", "10k", net("FLASH_NCS"), p3v3)
 
     # =========================================================================
-    # 6. VERTICAL UNDERSIDE 0-75V BATTERY DOCK (B.Cu -> -Z into Adapter!), INA226 & LOAD
+    # 6. UNIFIED COMPACT 2x12 (24P) VERTICAL BLIND-MATE 0-75V DOCK (B.Cu -> -Z!)
+    #    Replaces giant XT60 + separate 14P with ONE straight-down 24-pin gold header:
+    #      Pins 1-4  : 4x parallel PACK_POS_RAW (12A cont / 20A 50ms pulse!)
+    #      Pins 5-6  : 2x NC HV Isolation Guard (5.08 mm clearance @ 75V!)
+    #      Pins 7-10 : 4x parallel PACK_NEG (12A cont / 20A 50ms pulse!)
+    #      Pins 11-24: 14x Signal / 5S Balance / Auto-ID / ADAPT_VBUS!
     # =========================================================================
-    j1_pwr = _make_part(
-        c, "XT60_F_VERT", "J", "J1_PWR", "DOCK_75V_60A_V", "Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical",
-        [("1", "PACK_NEG"), ("2", "PACK_POS")], mpn="XT60-F-VERT", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="AMASS",
+    j1_dock = _make_part(
+        c, "DOCK_24P_VERT", "J", "J1_DOCK", "DOCK_24P_75V_12A", "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
+        [
+            ("1", "PACK_POS_1"), ("2", "PACK_POS_2"), ("3", "PACK_POS_3"), ("4", "PACK_POS_4"),
+            ("5", "HV_GUARD_1"), ("6", "HV_GUARD_2"),
+            ("7", "PACK_NEG_1"), ("8", "PACK_NEG_2"), ("9", "PACK_NEG_3"), ("10", "PACK_NEG_4"),
+            ("11", "ADAPT_ID"), ("12", "ADAPT_VBUS"), ("13", "COM_A"), ("14", "COM_B"),
+            ("15", "COM_C"), ("16", "COM_D"), ("17", "NTC_SENSE"), ("18", "ID_RES"),
+            ("19", "BAL_C1"), ("20", "BAL_C2"), ("21", "BAL_C3"), ("22", "BAL_C4"),
+            ("23", "BAL_C5"), ("24", "SGND"),
+        ],
+        mpn="DC3-24P-2.54-V", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="BOOMELE / Wurth",
     )
-    j1_pwr["1"] += pack_neg
-    j1_pwr["2"] += pack_pos_raw
+    for p in ("1", "2", "3", "4"):
+        j1_dock[p] += pack_pos_raw
+    for p in ("7", "8", "9", "10"):
+        j1_dock[p] += pack_neg
+    j1_dock["11"] += net("ADAPT_ID_BUS")
+    j1_dock["12"] += adapt_vbus_out
+    j1_dock["13"] += net("DOCK_COM_A")
+    j1_dock["14"] += net("DOCK_COM_B")
+    j1_dock["15"] += net("DOCK_COM_C")
+    j1_dock["16"] += net("DOCK_COM_D")
+    j1_dock["17"] += net("DOCK_NTC")
+    j1_dock["18"] += net("DOCK_ID_RES")
+    for ch in range(1, 6):
+        j1_dock[str(18 + ch)] += net(f"DOCK_BAL_C{ch}")
+    j1_dock["24"] += gnd
 
     f1 = _make_part(
         c, "FUSE_15A", "F", "F1", "15A_75V", "Fuse:Fuse_2512_6332Metric",
@@ -568,28 +603,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
     f3["1"] += net("ADAPT_VBUS_PRE")
     f3["2"] += adapt_vbus_out
 
-    # J1_SIG — Vertical Bottom-Mounted 14-Pin (2x7 2.54 mm) Shrouded Signal/Balance/Auto-ID Dock
-    j1_sig = _make_part(
-        c, "DOCK_14P_VERT", "J", "J1_SIG", "DOCK_14P_VERT", "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
-        [
-            ("1", "ADAPT_ID"), ("2", "ADAPT_VBUS"), ("3", "COM_A"), ("4", "COM_B"),
-            ("5", "COM_C"), ("6", "COM_D"), ("7", "NTC_SENSE"), ("8", "ID_RES"),
-            ("9", "BAL_C1"), ("10", "BAL_C2"), ("11", "BAL_C3"), ("12", "BAL_C4"),
-            ("13", "BAL_C5"), ("14", "SGND"),
-        ],
-        mpn="DC3-14P-2.54-V", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="BOOMELE",
-    )
-    j1_sig["1"] += net("ADAPT_ID_BUS")
-    j1_sig["2"] += adapt_vbus_out
-    j1_sig["3"] += net("DOCK_COM_A")
-    j1_sig["4"] += net("DOCK_COM_B")
-    j1_sig["5"] += net("DOCK_COM_C")
-    j1_sig["6"] += net("DOCK_COM_D")
-    j1_sig["7"] += net("DOCK_NTC")
-    j1_sig["8"] += net("DOCK_ID_RES")
-    for ch in range(1, 6):
-        j1_sig[str(8 + ch)] += net(f"DOCK_BAL_C{ch}")
-    j1_sig["14"] += gnd
+    # Unified J1_DOCK (pins 11..24) carries all Auto-ID, COM_A-D, NTC, ID_RES & 5S Balance signals above.
 
     # Auto-ID + COM_C/D + Analog ID Resistor
     _res(c, "R_AID_PU", "4.7k", p3v3, net("ADAPT_ID_BUS"), lcsc="C17673", mpn="0805W8F4701T5E")

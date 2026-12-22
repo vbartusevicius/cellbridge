@@ -1,0 +1,100 @@
+# CellBridge EVT Rev A.2 — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
+# These OEM / aftermarket replacement tool-side battery terminal blade blocks are NOT carried by LCSC/JLCPCB.
+# Each block snaps into its corresponding 3D-printed CellBridge Brand Adapter Cartridge and solders directly
+# into the J_BATT pads on that adapter's dedicated 2-layer KiCad PCB.
+
+schema_version: 1
+category: "Order-Elsewhere (Non-LCSC / Mechanical Terminal Blocks)"
+currency: "EUR"
+
+vendor_connectors:
+  - adapter_id: "makita_lxt"
+    brand: "Makita 18V LXT"
+    part_role: "3-Blade Tool-Side Battery Terminal Block (Yellow/Black)"
+    oem_mpn: "643852-2"
+    alt_mpns: ["643860-3", "643899-6"]
+    pins: 3
+    pinout: ["1: B+ (18V/21V)", "2: TH/DATA (1-Wire Yellow)", "3: B- (0V)"]
+    voltage_rating_v: 25
+    current_rating_a: 30
+    blade_pitch_mm: "B+ to B- 40.0 mm, TH center-offset"
+    order_from: ["Makita OEM Spare Parts (eReplacementParts / PartShopDirect)", "AliExpress / Amazon 'Makita 643852-2 battery terminal block'"]
+    est_unit_price_eur: 2.80
+    lead_time_days: 7
+    adapter_pcb_ref: "J_BATT"
+
+  - adapter_id: "milwaukee_m18"
+    brand: "Milwaukee M18 (XC / HO / Forge)"
+    part_role: "5-Blade Tool-Side M18 Battery Terminal Block"
+    oem_mpn: "4931465347"
+    alt_mpns: ["22-56-0210", "M18-TERM-5P"]
+    pins: 5
+    pinout: ["1: B+ (18V/21V)", "2: J2 (UART RX/TX)", "3: J1 (UART Wake/Data)", "4: TH/ID", "5: B- (0V)"]
+    voltage_rating_v: 25
+    current_rating_a: 35
+    blade_pitch_mm: "5-blade M18 tool block (outer B+/B- 42.0 mm)"
+    order_from: ["Milwaukee OEM Parts (eReplacementParts / PowerToolSpares)", "AliExpress / eBay 'Milwaukee M18 5-pin battery terminal connector'"]
+    est_unit_price_eur: 3.40
+    lead_time_days: 10
+    adapter_pcb_ref: "J_BATT"
+
+  - adapter_id: "hikoki_multivolt"
+    brand: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
+    part_role: "5-Blade Tool/Charger-Side BSL/MV Terminal Block (w/ C+ Wake Blade)"
+    oem_mpn: "339383"
+    alt_mpns: ["371750", "BSL-MV-5P"]
+    pins: 5
+    pinout: ["1: B+ (18V/36V)", "2: C+ (42V Wake/Charge)", "3: T (Thermistor)", "4: LD/DATA (UART)", "5: B- (0V)"]
+    voltage_rating_v: 45
+    current_rating_a: 30
+    blade_pitch_mm: "5-blade HiKOKI slide block (outer B+/B- 44.0 mm)"
+    order_from: ["HiKOKI OEM Spare Parts (hikoki-powertools.eu)", "AliExpress / eBay 'Hitachi HiKOKI 18V 36V battery terminal block'"]
+    est_unit_price_eur: 3.60
+    lead_time_days: 10
+    adapter_pcb_ref: "J_BATT"
+
+  - adapter_id: "dewalt_20v_60v"
+    brand: "DeWalt 20V MAX XR & 60V FlexVolt"
+    part_role: "7-Blade Tool/Charger Terminal Block (B+, C1-C4 Balance Taps, ID, TH, B-) + Mechanical FlexVolt Slide Boss"
+    oem_mpn: "N438683"
+    alt_mpns: ["N087371", "N397466"]
+    pins: 8
+    pinout: ["1: B+ (20V/60V)", "2: C1", "3: C2", "4: C3", "5: C4", "6: ID", "7: TH", "8: B- (0V)"]
+    voltage_rating_v: 75
+    current_rating_a: 30
+    blade_pitch_mm: "8-contact DeWalt XR/FlexVolt block (outer B+/B- 46.0 mm)"
+    safety_note: "Mechanical slide-switch interlock boss in adapter shell + microswitch SW_FV on adapter PCB MUST verify 20V vs 60V mode before energizing C1-C4!"
+    order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 FlexVolt terminal block'"]
+    est_unit_price_eur: 4.50
+    lead_time_days: 7
+    adapter_pcb_ref: "J_BATT"
+
+  - adapter_id: "dyson_v6_v15"
+    brand: "Dyson V6 / V7 / V8 / V10 / V11 / V15"
+    part_role: "4-Blade Pistol-Grip Battery Cradle Terminal Block + Optional JST-XH 7P Internal 6S Balance Probe"
+    oem_mpn: "967834-02"
+    alt_mpns: ["DYSON-V7V8-DOCK-TERM", "JST-XH-7P-PROBE"]
+    pins: 4
+    pinout: ["1: B+ (21.6V/25.2V)", "2: DATA/CHG (Single-Wire)", "3: TH/TRIG", "4: B- (0V)"]
+    voltage_rating_v: 32
+    current_rating_a: 25
+    blade_pitch_mm: "Dyson pistol-grip barrel blade pair (16.5 mm power spacing + 2 signal springs)"
+    order_from: ["AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'", "eBay 'Dyson V8 V10 replacement battery dock connector'"]
+    est_unit_price_eur: 3.10
+    lead_time_days: 10
+    adapter_pcb_ref: "J_BATT"
+
+  - adapter_id: "universal_base_dock"
+    brand: "CellBridge Base <-> Adapter Universal Vertical Dock (All 5 Adapters)"
+    part_role: "Matched 2x12 (24P) 2.54mm Gold-Plated Blind-Mate Vertical Header & Socket Pair (3A/pin -> 12A cont / 20A pulse)"
+    oem_mpn: "Wurth 61302421121 / 61302421821"
+    alt_mpns: ["BOOMELE DC3-24P-2.54-V", "LCSC C492401 / C225500"]
+    pins: 24
+    pinout: ["1-4: PACK+ (4x parallel)", "5-6: NC HV Guard (5.08mm)", "7-10: PACK- (4x parallel)", "11-24: Auto-ID / VBUS / COM_A-D / NTC / ID / BAL_C1-C5 / SGND"]
+    voltage_rating_v: 250
+    current_rating_a: 12
+    blade_pitch_mm: "2.54 mm dual-row straight-down (-Z) blind-mate"
+    order_from: ["LCSC / Mouser / DigiKey (can also be hand-fitted during EVT)"]
+    est_unit_price_eur: 0.95
+    lead_time_days: 5
+    adapter_pcb_ref: "J1_DOCK / J_DOCK"

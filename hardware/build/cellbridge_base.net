@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_circuits.py")
-    (date "12/22/2026 05:25 AM")
+    (date "12/22/2026 08:47 AM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -1771,69 +1771,37 @@
       (component_classes)
       (tstamps "2c6633b6-e6cd-571f-8f63-797fcb82968b"))
     (comp
-      (ref "J1_PWR")
-      (value "DOCK_75V_60A_V")
+      (ref "J1_DOCK")
+      (value "DOCK_24P_75V_12A")
       (description "")
-      (footprint "Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical")
+      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical")
       (fields
         (field
-          (name "MPN") "XT60-F-VERT")
+          (name "MPN") "DC3-24P-2.54-V")
         (field
           (name "LCSC") "HAND_FIT")
         (field
           (name "JLC_Class") "HandFit")
         (field
-          (name "Manufacturer") "AMASS")
+          (name "Manufacturer") "BOOMELE / Wurth")
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical")
+          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "J1_PWR")
+          (name "SKiDL Tag") "J1_DOCK")
         (field
           (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
-        (part "XT60_F_VERT"))
+        (part "DOCK_24P_VERT"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c721a42d-ef11-5bda-92aa-86711318a6bc"))
-    (comp
-      (ref "J1_SIG")
-      (value "DOCK_14P_VERT")
-      (description "")
-      (footprint "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical")
-      (fields
-        (field
-          (name "MPN") "DC3-14P-2.54-V")
-        (field
-          (name "LCSC") "HAND_FIT")
-        (field
-          (name "JLC_Class") "HandFit")
-        (field
-          (name "Manufacturer") "BOOMELE")
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "J1_SIG")
-        (field
-          (name "SKiDL Line") "circuit_base.py:44"))
-      (libsource
-        (lib "NO_LIB")
-        (part "DOCK_14P_VERT"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "dbe4266e-6153-5420-9815-c74d64d85a4d"))
+      (tstamps "6d95b986-cedc-5f32-be25-8f79fa27a827"))
     (comp
       (ref "J2")
       (value "USB-C")
@@ -1866,38 +1834,6 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "5e0b731b-c654-5cf6-8847-00f2f042255c"))
-    (comp
-      (ref "J3")
-      (value "SWD_TC2030")
-      (description "")
-      (footprint "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical")
-      (fields
-        (field
-          (name "MPN") "TC2030-IDC-NL")
-        (field
-          (name "LCSC") "DNP")
-        (field
-          (name "JLC_Class") "HandFit")
-        (field
-          (name "Manufacturer") "Tag-Connect")
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "J3")
-        (field
-          (name "SKiDL Line") "circuit_base.py:44"))
-      (libsource
-        (lib "NO_LIB")
-        (part "TC2030"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "feeefe1a-2e42-5bb8-adfa-cd7486f50a6d"))
     (comp
       (ref "J4")
       (value "LCD_2.8_IPS_SPI")
@@ -1934,20 +1870,20 @@
       (ref "J5")
       (value "DC_IN_12_24V")
       (description "")
-      (footprint "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
+      (footprint "Connector_BarrelJack:BarrelJack_Horizontal")
       (fields
         (field
-          (name "MPN") "XT60PW-M")
+          (name "MPN") "DC-005-5.5x2.1")
         (field
           (name "LCSC") "HAND_FIT")
         (field
           (name "JLC_Class") "HandFit")
         (field
-          (name "Manufacturer") "AMASS")
+          (name "Manufacturer") "Generic")
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal")
+          (name "Footprint") "Connector_BarrelJack:BarrelJack_Horizontal")
         (field
           (name "Datasheet"))
         (field
@@ -1956,7 +1892,7 @@
           (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
-        (part "XT60PW_M"))
+        (part "DC_JACK_12_24V"))
       (sheetpath
         (names "/")
         (tstamps "/"))
@@ -2794,6 +2730,38 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "37de5770-0ec5-5046-a1c6-8e701c484816"))
+    (comp
+      (ref "Q_STM_RST")
+      (value "2N7002")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (fields
+        (field
+          (name "MPN") "2N7002")
+        (field
+          (name "LCSC") "C8545")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "Q_STM_RST")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "Q_MOS"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "128f3c5b-b996-5d5b-a12d-e29ecd0ac061"))
     (comp
       (ref "Q_WAKE")
       (value "ZXMP10A13F")
@@ -5003,6 +4971,70 @@
       (component_classes)
       (tstamps "c57be982-fdf1-5b1e-bc6b-93f634a2053a"))
     (comp
+      (ref "R_STM_BOOT_SER")
+      (value "1k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1001T5E")
+        (field
+          (name "LCSC") "C17513")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_STM_BOOT_SER")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "d166b2c8-684c-5ff3-8e46-0f430843e1a5"))
+    (comp
+      (ref "R_STM_RST_PD")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_STM_RST_PD")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "839ce5ef-a608-5718-8f2b-7225b52f98db"))
+    (comp
       (ref "R_U3_COMP")
       (value "10k")
       (description "")
@@ -5643,6 +5675,70 @@
       (component_classes)
       (tstamps "32f3e53a-973e-56f3-9588-6cb401dbdce5"))
     (comp
+      (ref "TP1")
+      (value "SWDIO")
+      (description "")
+      (footprint "TestPoint:TestPoint_Pad_D1.0mm")
+      (fields
+        (field
+          (name "MPN") "TP_1MM")
+        (field
+          (name "LCSC") "DNP")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "TestPad")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.0mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "TP1")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TP_1MM"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "ec7b7017-d3a1-52a1-ab31-ef99bc577234"))
+    (comp
+      (ref "TP2")
+      (value "SWCLK")
+      (description "")
+      (footprint "TestPoint:TestPoint_Pad_D1.0mm")
+      (fields
+        (field
+          (name "MPN") "TP_1MM")
+        (field
+          (name "LCSC") "DNP")
+        (field
+          (name "JLC_Class") "HandFit")
+        (field
+          (name "Manufacturer") "TestPad")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "TestPoint:TestPoint_Pad_D1.0mm")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "TP2")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "TP_1MM"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "21c4b62b-8c2d-56ee-9b42-d10ab095f277"))
+    (comp
       (ref "U1")
       (value "STM32H723VGT6")
       (description "")
@@ -6044,8 +6140,8 @@
       (name "ADAPT_ID_BUS")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "1")
+        (ref "J1_DOCK")
+        (pin "11")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_AID_1W")
@@ -6084,8 +6180,8 @@
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "J1_SIG")
-        (pin "2")
+        (ref "J1_DOCK")
+        (pin "12")
         (pintype "UNSPECIFIED")))
     (net
       (code 5)
@@ -6736,8 +6832,8 @@
       (name "DOCK_BAL_C1")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "9")
+        (ref "J1_DOCK")
+        (pin "19")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B1_TOP")
@@ -6752,8 +6848,8 @@
       (name "DOCK_BAL_C2")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "10")
+        (ref "J1_DOCK")
+        (pin "20")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B2_TOP")
@@ -6768,8 +6864,8 @@
       (name "DOCK_BAL_C3")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "11")
+        (ref "J1_DOCK")
+        (pin "21")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B3_TOP")
@@ -6784,8 +6880,8 @@
       (name "DOCK_BAL_C4")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "12")
+        (ref "J1_DOCK")
+        (pin "22")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B4_TOP")
@@ -6800,8 +6896,8 @@
       (name "DOCK_BAL_C5")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "13")
+        (ref "J1_DOCK")
+        (pin "23")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B5_TOP")
@@ -6816,8 +6912,8 @@
       (name "DOCK_COM_A")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "3")
+        (ref "J1_DOCK")
+        (pin "13")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K2")
@@ -6828,8 +6924,8 @@
       (name "DOCK_COM_B")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "4")
+        (ref "J1_DOCK")
+        (pin "14")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K2")
@@ -6840,8 +6936,8 @@
       (name "DOCK_COM_C")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "5")
+        (ref "J1_DOCK")
+        (pin "15")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_COMC")
@@ -6852,8 +6948,8 @@
       (name "DOCK_COM_D")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "6")
+        (ref "J1_DOCK")
+        (pin "16")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_COMD")
@@ -6864,8 +6960,8 @@
       (name "DOCK_ID_RES")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "8")
+        (ref "J1_DOCK")
+        (pin "18")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_IDRES_PU")
@@ -6880,8 +6976,8 @@
       (name "DOCK_NTC")
       (class "Default")
       (node
-        (ref "J1_SIG")
-        (pin "7")
+        (ref "J1_DOCK")
+        (pin "17")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K4")
@@ -6997,6 +7093,34 @@
         (pintype "UNSPECIFIED")))
     (net
       (code 69)
+      (name "ESP_STM_BOOT0")
+      (class "Default")
+      (node
+        (ref "R_STM_BOOT_SER")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U2")
+        (pin "22")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 70)
+      (name "ESP_STM_NRST")
+      (class "Default")
+      (node
+        (ref "Q_STM_RST")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_STM_RST_PD")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U2")
+        (pin "25")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 71)
       (name "ESP_UART_RX")
       (class "Default")
       (node
@@ -7008,7 +7132,7 @@
         (pin "37")
         (pintype "UNSPECIFIED")))
     (net
-      (code 70)
+      (code 72)
       (name "ESP_UART_TX")
       (class "Default")
       (node
@@ -7020,7 +7144,7 @@
         (pin "36")
         (pintype "UNSPECIFIED")))
     (net
-      (code 71)
+      (code 73)
       (name "FDCAN1_RX")
       (class "Default")
       (node
@@ -7032,7 +7156,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 72)
+      (code 74)
       (name "FDCAN1_TX")
       (class "Default")
       (node
@@ -7044,7 +7168,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 73)
+      (code 75)
       (name "FLASH_HOLD_N")
       (class "Default")
       (node
@@ -7056,7 +7180,7 @@
         (pin "7")
         (pintype "UNSPECIFIED")))
     (net
-      (code 74)
+      (code 76)
       (name "FLASH_MISO")
       (class "Default")
       (node
@@ -7068,7 +7192,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 75)
+      (code 77)
       (name "FLASH_MOSI")
       (class "Default")
       (node
@@ -7084,7 +7208,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 76)
+      (code 78)
       (name "FLASH_NCS")
       (class "Default")
       (node
@@ -7100,7 +7224,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 77)
+      (code 79)
       (name "FLASH_SCK")
       (class "Default")
       (node
@@ -7116,7 +7240,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 78)
+      (code 80)
       (name "FLASH_WP_N")
       (class "Default")
       (node
@@ -7128,7 +7252,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 79)
+      (code 81)
       (name "GND")
       (class "Default")
       (node
@@ -7308,8 +7432,8 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "J1_SIG")
-        (pin "14")
+        (ref "J1_DOCK")
+        (pin "24")
         (pintype "UNSPECIFIED"))
       (node
         (ref "J2")
@@ -7332,16 +7456,16 @@
         (pin "SH")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "J3")
-        (pin "5")
-        (pintype "UNSPECIFIED"))
-      (node
         (ref "J4")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
         (ref "J5")
-        (pin "1")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J5")
+        (pin "3")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K1")
@@ -7401,6 +7525,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q_SPU_DRV")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q_STM_RST")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
@@ -7485,6 +7613,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_SPU_PD")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_STM_RST_PD")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
@@ -7724,7 +7856,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 80)
+      (code 82)
       (name "HSE_25M_IN")
       (class "Default")
       (node
@@ -7740,7 +7872,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 81)
+      (code 83)
       (name "HSE_25M_OUT")
       (class "Default")
       (node
@@ -7756,7 +7888,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 82)
+      (code 84)
       (name "HVUART_AUX")
       (class "Default")
       (node
@@ -7764,7 +7896,7 @@
         (pin "24")
         (pintype "UNSPECIFIED")))
     (net
-      (code 83)
+      (code 85)
       (name "HVUART_LIN")
       (class "Default")
       (node
@@ -7776,7 +7908,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 84)
+      (code 86)
       (name "HVUART_RX")
       (class "Default")
       (node
@@ -7792,7 +7924,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 85)
+      (code 87)
       (name "HVUART_SLP_N")
       (class "Default")
       (node
@@ -7804,7 +7936,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 86)
+      (code 88)
       (name "HVUART_TX")
       (class "Default")
       (node
@@ -7816,7 +7948,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 87)
+      (code 89)
       (name "HV_DIV_EN")
       (class "Default")
       (node
@@ -7832,7 +7964,7 @@
         (pin "16")
         (pintype "UNSPECIFIED")))
     (net
-      (code 88)
+      (code 90)
       (name "HW_WDT_FEED")
       (class "Default")
       (node
@@ -7840,7 +7972,7 @@
         (pin "96")
         (pintype "UNSPECIFIED")))
     (net
-      (code 89)
+      (code 91)
       (name "I2C1_SCL")
       (class "Default")
       (node
@@ -7856,7 +7988,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 90)
+      (code 92)
       (name "I2C1_SDA")
       (class "Default")
       (node
@@ -7872,7 +8004,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 91)
+      (code 93)
       (name "INA_ALERT_N")
       (class "Default")
       (node
@@ -7888,7 +8020,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 92)
+      (code 94)
       (name "INTERLOCK_FAULT")
       (class "Default")
       (node
@@ -7900,7 +8032,7 @@
         (pin "83")
         (pintype "UNSPECIFIED")))
     (net
-      (code 93)
+      (code 95)
       (name "K1_COIL_N")
       (class "Default")
       (node
@@ -7912,7 +8044,7 @@
         (pin "16")
         (pintype "UNSPECIFIED")))
     (net
-      (code 94)
+      (code 96)
       (name "K1_NC1")
       (class "Default")
       (node
@@ -7920,7 +8052,7 @@
         (pin "12")
         (pintype "UNSPECIFIED")))
     (net
-      (code 95)
+      (code 97)
       (name "K2_COIL_N")
       (class "Default")
       (node
@@ -7932,7 +8064,7 @@
         (pin "15")
         (pintype "UNSPECIFIED")))
     (net
-      (code 96)
+      (code 98)
       (name "K3_COIL_N")
       (class "Default")
       (node
@@ -7944,7 +8076,7 @@
         (pin "14")
         (pintype "UNSPECIFIED")))
     (net
-      (code 97)
+      (code 99)
       (name "K4_COIL_N")
       (class "Default")
       (node
@@ -7956,7 +8088,7 @@
         (pin "13")
         (pintype "UNSPECIFIED")))
     (net
-      (code 98)
+      (code 100)
       (name "LCD_BL_PWM")
       (class "Default")
       (node
@@ -7968,7 +8100,7 @@
         (pin "98")
         (pintype "UNSPECIFIED")))
     (net
-      (code 99)
+      (code 101)
       (name "LCD_CS_N")
       (class "Default")
       (node
@@ -7984,7 +8116,7 @@
         (pin "15")
         (pintype "UNSPECIFIED")))
     (net
-      (code 100)
+      (code 102)
       (name "LCD_DC")
       (class "Default")
       (node
@@ -7996,7 +8128,7 @@
         (pin "51")
         (pintype "UNSPECIFIED")))
     (net
-      (code 101)
+      (code 103)
       (name "LCD_RST_N")
       (class "Default")
       (node
@@ -8008,7 +8140,7 @@
         (pin "78")
         (pintype "UNSPECIFIED")))
     (net
-      (code 102)
+      (code 104)
       (name "LD_DRV_N")
       (class "Default")
       (node
@@ -8024,7 +8156,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 103)
+      (code 105)
       (name "LED1_DIN")
       (class "Default")
       (node
@@ -8036,7 +8168,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 104)
+      (code 106)
       (name "LED2_DIN")
       (class "Default")
       (node
@@ -8048,7 +8180,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 105)
+      (code 107)
       (name "LED3_DIN")
       (class "Default")
       (node
@@ -8060,7 +8192,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 106)
+      (code 108)
       (name "LED3_DOUT")
       (class "Default")
       (node
@@ -8068,7 +8200,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 107)
+      (code 109)
       (name "LED_RGB_DIN")
       (class "Default")
       (node
@@ -8080,7 +8212,7 @@
         (pin "43")
         (pintype "UNSPECIFIED")))
     (net
-      (code 108)
+      (code 110)
       (name "LOAD_GATE")
       (class "Default")
       (node
@@ -8096,7 +8228,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 109)
+      (code 111)
       (name "LOAD_GATE_5V")
       (class "Default")
       (node
@@ -8108,7 +8240,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 110)
+      (code 112)
       (name "MAIN_5V_BUCK_EN")
       (class "Default")
       (node
@@ -8124,7 +8256,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 111)
+      (code 113)
       (name "MCU_BOOT0")
       (class "Default")
       (node
@@ -8132,11 +8264,15 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
+        (ref "R_STM_BOOT_SER")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
         (ref "U1")
         (pin "94")
         (pintype "UNSPECIFIED")))
     (net
-      (code 112)
+      (code 114)
       (name "MCU_NRST")
       (class "Default")
       (node
@@ -8144,7 +8280,7 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "J3")
+        (ref "Q_STM_RST")
         (pin "3")
         (pintype "UNSPECIFIED"))
       (node
@@ -8156,7 +8292,7 @@
         (pin "14")
         (pintype "UNSPECIFIED")))
     (net
-      (code 113)
+      (code 115)
       (name "MCU_VCAP1")
       (class "Default")
       (node
@@ -8168,7 +8304,7 @@
         (pin "48")
         (pintype "UNSPECIFIED")))
     (net
-      (code 114)
+      (code 116)
       (name "MCU_VCAP2")
       (class "Default")
       (node
@@ -8180,7 +8316,7 @@
         (pin "73")
         (pintype "UNSPECIFIED")))
     (net
-      (code 115)
+      (code 117)
       (name "NTC_GND_MODE")
       (class "Default")
       (node
@@ -8196,7 +8332,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 116)
+      (code 118)
       (name "NTC_HIGH_MODE")
       (class "Default")
       (node
@@ -8208,7 +8344,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 117)
+      (code 119)
       (name "NTC_REF_NODE")
       (class "Default")
       (node
@@ -8220,7 +8356,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 118)
+      (code 120)
       (name "ONEWIRE_STRONG_PU")
       (class "Default")
       (node
@@ -8236,7 +8372,7 @@
         (pin "61")
         (pintype "UNSPECIFIED")))
     (net
-      (code 119)
+      (code 121)
       (name "OW_1W_RX")
       (class "Default")
       (node
@@ -8252,7 +8388,7 @@
         (pin "64")
         (pintype "UNSPECIFIED")))
     (net
-      (code 120)
+      (code 122)
       (name "OW_1W_TX")
       (class "Default")
       (node
@@ -8268,7 +8404,7 @@
         (pin "63")
         (pintype "UNSPECIFIED")))
     (net
-      (code 121)
+      (code 123)
       (name "OW_BUS_A")
       (class "Default")
       (node
@@ -8292,7 +8428,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 122)
+      (code 124)
       (name "OW_BUS_B")
       (class "Default")
       (node
@@ -8308,7 +8444,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 123)
+      (code 125)
       (name "OW_EN_PIN")
       (class "Default")
       (node
@@ -8324,7 +8460,7 @@
         (pin "65")
         (pintype "UNSPECIFIED")))
     (net
-      (code 124)
+      (code 126)
       (name "OW_SPU_SRC")
       (class "Default")
       (node
@@ -8336,7 +8472,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 125)
+      (code 127)
       (name "P3V3_MAIN")
       (class "Default")
       (node
@@ -8417,10 +8553,6 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "FB1")
-        (pin "1")
-        (pintype "UNSPECIFIED"))
-      (node
-        (ref "J3")
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
@@ -8536,7 +8668,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 126)
+      (code 128)
       (name "P3V3_MAIN_A")
       (class "Default")
       (node
@@ -8560,7 +8692,7 @@
         (pin "21")
         (pintype "UNSPECIFIED")))
     (net
-      (code 127)
+      (code 129)
       (name "P3V3_MAIN_EN")
       (class "Default")
       (node
@@ -8576,7 +8708,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 128)
+      (code 130)
       (name "P5V_MAIN")
       (class "Default")
       (node
@@ -8676,7 +8808,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 129)
+      (code 131)
       (name "PACK_LOAD_DRAIN")
       (class "Default")
       (node
@@ -8700,12 +8832,24 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 130)
+      (code 132)
       (name "PACK_NEG")
       (class "Default")
       (node
-        (ref "J1_PWR")
-        (pin "1")
+        (ref "J1_DOCK")
+        (pin "10")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
+        (pin "7")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
+        (pin "8")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
+        (pin "9")
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q_LOAD")
@@ -8724,7 +8868,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 131)
+      (code 133)
       (name "PACK_POS")
       (class "Default")
       (node
@@ -8764,7 +8908,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 132)
+      (code 134)
       (name "PACK_POS_RAW")
       (class "Default")
       (node
@@ -8772,11 +8916,23 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "J1_PWR")
+        (ref "J1_DOCK")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
         (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "J1_DOCK")
+        (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 133)
+      (code 135)
       (name "PACK_V_SW")
       (class "Default")
       (node
@@ -8788,7 +8944,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 134)
+      (code 136)
       (name "PACK_WAKE_SRC")
       (class "Default")
       (node
@@ -8800,7 +8956,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 135)
+      (code 137)
       (name "PULSE_LOAD_EN")
       (class "Default")
       (node
@@ -8816,7 +8972,7 @@
         (pin "47")
         (pintype "UNSPECIFIED")))
     (net
-      (code 136)
+      (code 138)
       (name "Q1_GATE")
       (class "Default")
       (node
@@ -8832,7 +8988,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 137)
+      (code 139)
       (name "Q_APWR_B")
       (class "Default")
       (node
@@ -8844,7 +9000,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 138)
+      (code 140)
       (name "Q_APWR_G")
       (class "Default")
       (node
@@ -8860,7 +9016,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 139)
+      (code 141)
       (name "Q_HVS_B")
       (class "Default")
       (node
@@ -8872,7 +9028,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 140)
+      (code 142)
       (name "Q_HVS_G")
       (class "Default")
       (node
@@ -8888,7 +9044,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 141)
+      (code 143)
       (name "Q_HVS_G_R")
       (class "Default")
       (node
@@ -8900,7 +9056,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 142)
+      (code 144)
       (name "Q_SPU_G")
       (class "Default")
       (node
@@ -8916,7 +9072,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 143)
+      (code 145)
       (name "Q_WAKE_B")
       (class "Default")
       (node
@@ -8928,7 +9084,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 144)
+      (code 146)
       (name "Q_WAKE_G")
       (class "Default")
       (node
@@ -8944,7 +9100,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 145)
+      (code 147)
       (name "RLY_K1_WAKE")
       (class "Default")
       (node
@@ -8956,7 +9112,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 146)
+      (code 148)
       (name "RLY_K2_CAN")
       (class "Default")
       (node
@@ -8968,7 +9124,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 147)
+      (code 149)
       (name "RLY_K3_HVUART")
       (class "Default")
       (node
@@ -8980,7 +9136,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 148)
+      (code 150)
       (name "RLY_K4_NTC_REF")
       (class "Default")
       (node
@@ -8992,7 +9148,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 149)
+      (code 151)
       (name "SMBUS_I2C_EN")
       (class "Default")
       (node
@@ -9000,7 +9156,7 @@
         (pin "77")
         (pintype "UNSPECIFIED")))
     (net
-      (code 150)
+      (code 152)
       (name "STAT_HEARTBEAT")
       (class "Default")
       (node
@@ -9008,43 +9164,47 @@
         (pin "95")
         (pintype "UNSPECIFIED")))
     (net
-      (code 151)
+      (code 153)
       (name "SWCLK")
       (class "Default")
       (node
-        (ref "J3")
-        (pin "4")
+        (ref "TP2")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
         (pin "76")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U2")
+        (pin "29")
         (pintype "UNSPECIFIED")))
     (net
-      (code 152)
+      (code 154)
       (name "SWDIO")
       (class "Default")
       (node
-        (ref "J3")
-        (pin "2")
+        (ref "TP1")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
         (pin "72")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U2")
+        (pin "28")
         (pintype "UNSPECIFIED")))
     (net
-      (code 153)
+      (code 155)
       (name "SWO")
       (class "Default")
-      (node
-        (ref "J3")
-        (pin "6")
-        (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
         (pin "89")
         (pintype "UNSPECIFIED")))
     (net
-      (code 154)
+      (code 156)
       (name "USB_CC1")
       (class "Default")
       (node
@@ -9056,7 +9216,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 155)
+      (code 157)
       (name "USB_CC2")
       (class "Default")
       (node
@@ -9068,7 +9228,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 156)
+      (code 158)
       (name "USB_CONN_DM")
       (class "Default")
       (node
@@ -9092,7 +9252,7 @@
         (pin "23")
         (pintype "UNSPECIFIED")))
     (net
-      (code 157)
+      (code 159)
       (name "USB_CONN_DP")
       (class "Default")
       (node
@@ -9116,7 +9276,7 @@
         (pin "24")
         (pintype "UNSPECIFIED")))
     (net
-      (code 158)
+      (code 160)
       (name "USB_FS_DM")
       (class "Default")
       (node
@@ -9124,7 +9284,7 @@
         (pin "70")
         (pintype "UNSPECIFIED")))
     (net
-      (code 159)
+      (code 161)
       (name "USB_FS_DP")
       (class "Default")
       (node
@@ -9132,7 +9292,7 @@
         (pin "71")
         (pintype "UNSPECIFIED")))
     (net
-      (code 160)
+      (code 162)
       (name "USB_VBUS_SENSE")
       (class "Default")
       (node
@@ -9148,7 +9308,7 @@
         (pin "44")
         (pintype "UNSPECIFIED")))
     (net
-      (code 161)
+      (code 163)
       (name "VBUS_USB")
       (class "Default")
       (node
@@ -9180,7 +9340,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 162)
+      (code 164)
       (name "VIN_BUS")
       (class "Default")
       (node
@@ -9232,7 +9392,7 @@
         (pin "7")
         (pintype "UNSPECIFIED")))
     (net
-      (code 163)
+      (code 165)
       (name "VIN_EXT")
       (class "Default")
       (node
@@ -9256,7 +9416,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 164)
+      (code 166)
       (name "VIN_FUSED")
       (class "Default")
       (node
@@ -9280,7 +9440,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 165)
+      (code 167)
       (name "VIN_RAW")
       (class "Default")
       (node
@@ -9293,10 +9453,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "J5")
-        (pin "2")
+        (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 166)
+      (code 168)
       (name "WAKE_CC_EN")
       (class "Default")
       (node
@@ -9312,7 +9472,7 @@
         (pin "18")
         (pintype "UNSPECIFIED")))
     (net
-      (code 167)
+      (code 169)
       (name "WAKE_SRC_PRE")
       (class "Default")
       (node
@@ -9328,7 +9488,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 168)
+      (code 170)
       (name "WAKE_SRC_SW")
       (class "Default")
       (node

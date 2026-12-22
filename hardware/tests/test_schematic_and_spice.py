@@ -60,10 +60,13 @@ def test_independent_pinout_chirality_and_safety_interlocks() -> None:
         actual = pin_to_net.get(("U1", str(pnum)))
         assert actual == info["net"], f"U1 pin {pnum} ({info['port']}) expected {info['net']}, got {actual}"
 
-    # 2. Verify SWD debug header J3 reaches U1 SWDIO/SWCLK/NRST
-    assert pin_to_net[("J3", "2")] == "SWDIO"
-    assert pin_to_net[("J3", "4")] == "SWCLK"
-    assert pin_to_net[("J3", "3")] == "MCU_NRST"
+    # 2. Verify ESP32-S3 U2 directly programs/debugs STM32H723 U1 (BOOT0 + NRST + SWDIO/SWCLK + UART1 — zero J3!)
+    assert "J3" not in comps, "J3 Tag-Connect should be removed — all programming goes through ESP32-S3 U2!"
+    assert pin_to_net[("U2", "28")] == "SWDIO"
+    assert pin_to_net[("U2", "29")] == "SWCLK"
+    assert pin_to_net[("U2", "22")] == "ESP_STM_BOOT0"
+    assert pin_to_net[("U2", "25")] == "ESP_STM_NRST"
+    assert pin_to_net[("Q_STM_RST", "3")] == "MCU_NRST"
 
     # 3. Verify Low-Side Kelvin Current Shunt keeps INA226 Vcm < 0.2 V even on 75 V packs
     assert pin_to_net[("U7", "10")] == "PACK_NEG"
@@ -84,9 +87,14 @@ def test_independent_pinout_chirality_and_safety_interlocks() -> None:
         coil_n = pin_to_net[(kref, "A2")]
         assert pin_to_net[("U11", str(17 - ch))] == coil_n
 
-    # 5b. Verify vertical underside dock connectors (XT60-F Vertical + 2x7 Vertical) & 2.8" SPI LCD header J4
-    assert "Vertical" in comps["J1_PWR"].footprint
-    assert "Vertical" in comps["J1_SIG"].footprint
+    # 5b. Verify unified compact 2x12 (24P) vertical blind-mate dock J1_DOCK (4x PACK+, 2x NC HV guard, 4x PACK-, 14x Sig) & J4 LCD
+    assert "2x12" in comps["J1_DOCK"].footprint and "Vertical" in comps["J1_DOCK"].footprint
+    for p in ("1", "2", "3", "4"):
+        assert pin_to_net[("J1_DOCK", p)] == "PACK_POS_RAW"
+    for p in ("5", "6"):
+        assert ("J1_DOCK", p) not in pin_to_net  # 5.08 mm HV air-gap guard!
+    for p in ("7", "8", "9", "10"):
+        assert pin_to_net[("J1_DOCK", p)] == "PACK_NEG"
     assert "1x08" in comps["J4"].footprint
 
     # 6. Verify 75 V Pack TVS (SMCJ70CA) and 15 A Fuse protect PACK_POS

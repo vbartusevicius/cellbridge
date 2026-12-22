@@ -59,63 +59,71 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         .edges("|Z").fillet(3.5)
     )
 
-    # 2. TOP FACE (+Z): Male Dovetail Slide-Lock Collar mating into Base Tray underside (Z = 0 .. +4.35 mm)!
+    # 2. TOP FACE (+Z): STRAIGHT-DOWN VERTICAL DROP-IN COLLAR (NO HORIZONTAL SLIDE-IN!)
+    #    4x tapered corner alignment guide pins align X/Y within +/-0.15 mm BEFORE the
+    #    2x12 (24P) gold pins touch, then dual +/-X squeeze-to-release snap-latches CLICK locked!
     neck = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 0.2)
         .center(0.0, 0.0)
-        .box(76.0, 55.2, 4.5, centered=(True, True, False))
+        .box(77.2, 55.2, 4.5, centered=(True, True, False))
     )
-    # Dovetail top retention flanges engaging Base Tray's undercut wings (Z = +2.25 .. +4.35 mm -> locks Z!)
-    flange = (
-        cq.Workplane("XY")
-        .workplane(offset=2.25)
-        .center(0.0, 0.0)
-        .box(76.0, 61.6, 2.1, centered=(True, True, False))
-    )
-    # Asymmetric anti-reversal polarization keys (top +Y 3.8 mm, bottom -Y 5.8 mm -> fits ONLY one way!)
+    # 4x Tapered vertical alignment guide pins (Ø 4.7 mm -> rooted deep at Z=3.0 inside neck, rise to Z=5.4!)
+    for gx in (-33.0, 33.0):
+        for gy in (-22.0, 22.0):
+            gpin = (
+                cq.Workplane("XY")
+                .workplane(offset=3.0)
+                .center(gx, gy)
+                .circle(2.35)
+                .extrude(2.4)
+            )
+            neck = neck.union(gpin)
+    # Asymmetric vertical anti-reversal polarization keys (+Y 3.8 mm vs -Y 5.8 mm -> rooted at Z=3.0!)
     key_top = (
         cq.Workplane("XY")
-        .workplane(offset=4.2)
+        .workplane(offset=3.0)
         .center(0.0, 22.0)
-        .box(70.0, 3.8, 1.1, centered=(True, True, False))
+        .box(48.0, 3.8, 2.2, centered=(True, True, False))
     )
     key_bot = (
         cq.Workplane("XY")
-        .workplane(offset=4.2)
+        .workplane(offset=3.0)
         .center(0.0, -21.0)
-        .box(70.0, 5.8, 1.1, centered=(True, True, False))
+        .box(48.0, 5.8, 2.2, centered=(True, True, False))
     )
-    # Rear spring-latch thumb tab (+X grip edge) for quick 1-hand cartridge swap!
-    thumb_tab = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - 8.0)
-        .center(spec.deck_len_mm / 2.0 + 3.0, 0.0)
-        .box(7.0, 22.0, 8.0, centered=(True, True, False))
-    )
-    body = body.union(neck).union(flange).union(key_top).union(key_bot).union(thumb_tab)
+    # Dual +/-X Squeeze-to-Release Snap-Latch Hooks & Side Grip Tabs (rooted cleanly into neck & body!)
+    for sign in (-1.0, 1.0):
+        hook = (
+            cq.Workplane("XY")
+            .workplane(offset=1.85)
+            .center(sign * 39.2, 0.0)
+            .box(3.4, 15.0, 1.9, centered=(True, True, False))
+        )
+        grip = (
+            cq.Workplane("XY")
+            .workplane(offset=z_top - 8.5)
+            .center(sign * (spec.deck_len_mm / 2.0 + 1.5), 0.0)
+            .box(6.5, 22.0, 8.0, centered=(True, True, False))
+        )
+        neck = neck.union(hook).union(grip)
+    body = body.union(neck).union(key_top).union(key_bot)
 
-    # 3. Internal Adapter PCB & Local HV Boost Bay + Vertical Blind-Mate XT60 & 14P Through-Ports!
+    # 3. Internal Adapter PCB Bay + ONE Unified Centered 2x12 (24P) Vertical Blind-Mate Socket Aperture!
     pcb_bay = (
         cq.Workplane("XY")
         .workplane(offset=z_bot + 3.5)
         .center(0.0, 0.0)
         .box(spec.deck_len_mm - 14.0, spec.deck_width_mm - 14.0, 14.0, centered=(True, True, False))
     )
-    # Exact vertical alignment with Base Tray's down-facing XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0)!
-    v_xt60_thru = (
+    # Exact straight-down alignment with Base PCB J1_DOCK (X=0, Y=0, 33.5 x 9.0 mm)!
+    v_dock24_thru = (
         cq.Workplane("XY")
         .workplane(offset=z_bot + 10.0)
-        .center(-16.0, 0.0)
-        .box(17.0, 10.5, 20.0, centered=(True, True, False))
+        .center(0.0, 0.0)
+        .box(33.5, 9.0, 20.0, centered=(True, True, False))
     )
-    v_sig14_thru = (
-        cq.Workplane("XY")
-        .workplane(offset=z_bot + 10.0)
-        .center(14.0, 0.0)
-        .box(22.0, 11.5, 20.0, centered=(True, True, False))
-    )
-    body = body.cut(pcb_bay).cut(v_xt60_thru).cut(v_sig14_thru)
+    body = body.cut(pcb_bay).cut(v_dock24_thru)
 
     # 4. BOTTOM FACE (-Z): Heavy Downward-Facing Brand Battery Slide Rails / Pistol Cradle!
     if spec.is_pistol_cradle:

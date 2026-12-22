@@ -94,48 +94,69 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     )
     tray = tray.cut(cavity)
 
-    # Underside Female Vertical Dovetail Receiver Pocket (Z = 0 .. 4.6 mm, opens toward +X for 12 mm slide-in!)
-    # Adapter slides in from +X -> 0 along dovetail rails and clicks solidly locked against stop wall at X=-39 mm!
+    # UNDERSIDE STRAIGHT-DOWN (-Z) VERTICAL DROP-IN DOCK BAY!
+    # NO HORIZONTAL SLIDE-IN (sliding shears vertical pins!).
+    # Instead: 4x corner tapered guide-pin sockets + asymmetric 4/6mm vertical
+    # keyway + dual +/-X snap-latch catch recesses + ONE compact 2x12 (24P)
+    # centered blind-mate dock aperture (X=0, Y=0)!
     dock_pocket = (
         cq.Workplane("XY")
         .workplane(offset=-0.2)
-        .center(11.0, 0.0)
-        .box(100.0, 56.0, 4.8, centered=(True, True, False))
+        .center(0.0, 0.0)
+        .box(78.0, 56.0, 4.8, centered=(True, True, False))
     )
-    # Undercut dovetail side grooves (Y = +/- 28..31.5 mm, Z = 2.0 .. 4.6 mm -> captures adapter top flange in Z!)
-    dovetail_wings = (
-        cq.Workplane("XY")
-        .workplane(offset=2.0)
-        .center(11.0, 0.0)
-        .box(100.0, 62.5, 2.6, centered=(True, True, False))
-    )
-    # Asymmetric polarization rib grooves (top +Y rail 4.0mm, bottom -Y rail 6.0mm — prevents reversed docking!)
+    # 4x Tapered vertical alignment guide-pin sockets (engage 3mm BEFORE the 2x12 pins touch!)
+    for gx in (-33.0, 33.0):
+        for gy in (-22.0, 22.0):
+            gp_sock = (
+                cq.Workplane("XY")
+                .workplane(offset=3.8)
+                .center(gx, gy)
+                .circle(2.65)
+                .extrude(2.0)
+            )
+            dock_pocket = dock_pocket.union(gp_sock)
+    # Asymmetric vertical anti-reversal polarization slots (+Y 4.2 mm vs -Y 6.2 mm)
     asym_top = (
         cq.Workplane("XY")
-        .workplane(offset=4.4)
-        .center(11.0, 22.0)
-        .box(96.0, 4.2, 1.4, centered=(True, True, False))
+        .workplane(offset=4.2)
+        .center(0.0, 22.0)
+        .box(50.0, 4.2, 1.4, centered=(True, True, False))
     )
     asym_bot = (
         cq.Workplane("XY")
-        .workplane(offset=4.4)
-        .center(11.0, -21.0)
-        .box(96.0, 6.2, 1.4, centered=(True, True, False))
+        .workplane(offset=4.2)
+        .center(0.0, -21.0)
+        .box(50.0, 6.2, 1.4, centered=(True, True, False))
     )
-    # Blind-mate Vertical Down-Facing XT60 (X=-16, Y=0) & 14-Pin Shrouded Dock Header (X=+14, Y=0) through dock deck!
-    v_xt60_port = (
+    # Dual +/-X Snap-Latch Catch Recesses inside Base Tray dock walls (accept Adapter squeeze-release hooks!)
+    latch_l = (
+        cq.Workplane("XY")
+        .workplane(offset=1.6)
+        .center(-40.2, 0.0)
+        .box(4.6, 17.0, 2.4, centered=(True, True, False))
+    )
+    latch_r = (
+        cq.Workplane("XY")
+        .workplane(offset=1.6)
+        .center(40.2, 0.0)
+        .box(4.6, 17.0, 2.4, centered=(True, True, False))
+    )
+    # ONE Unified Compact 2x12 (24P) Vertical Blind-Mate Dock Aperture dead-center at (0, 0) (ZERO XT60 brick!)
+    v_dock24_port = (
         cq.Workplane("XY")
         .workplane(offset=3.0)
-        .center(-16.0, 0.0)
-        .box(17.0, 10.5, 6.0, centered=(True, True, False))
+        .center(0.0, 0.0)
+        .box(33.5, 9.0, 6.2, centered=(True, True, False))
     )
-    v_sig14_port = (
-        cq.Workplane("XY")
-        .workplane(offset=3.0)
-        .center(14.0, 0.0)
-        .box(22.0, 11.5, 6.0, centered=(True, True, False))
+    tray = (
+        tray.cut(dock_pocket)
+        .cut(asym_top)
+        .cut(asym_bot)
+        .cut(latch_l)
+        .cut(latch_r)
+        .cut(v_dock24_port)
     )
-    tray = tray.cut(dock_pocket).cut(dovetail_wings).cut(asym_top).cut(asym_bot).cut(v_xt60_port).cut(v_sig14_port)
 
     # 4x Rigid M3 PCB Standoff Columns (continuous load path from PCB bottom Z=9.0 down to dock deck Z=6.0!)
     for sx in (-mx, mx):
@@ -176,20 +197,21 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             )
             tray = tray.union(cboss).cut(cbore)
 
-    # Left Wall (-X): Flush 5V USB-C Cutout (Y=+12) & External 12-24V XT60 Input Cutout (Y=-11)
+    # Left Wall (-X): Flush 5V USB-C Cutout (Y=+12) & Compact 5.5x2.1mm DC Barrel Jack (Y=-12)
     usbc_cut = (
         cq.Workplane("XY")
         .workplane(offset=pcb_z1 - 0.3)
         .center(-L / 2.0, 12.0)
         .box(wall * 3.0, 9.8, 4.4, centered=(True, True, False))
     )
-    xt60_in_cut = (
-        cq.Workplane("XY")
-        .workplane(offset=pcb_z1 - 0.5)
-        .center(-L / 2.0, -11.0)
-        .box(wall * 3.0, 16.4, 8.8, centered=(True, True, False))
+    dc_jack_cut = (
+        cq.Workplane("YZ")
+        .workplane(offset=-L / 2.0 - 2.0)
+        .center(-12.0, pcb_z1 + 4.8)
+        .circle(4.8)
+        .extrude(wall * 3.0)
     )
-    tray = tray.cut(usbc_cut).cut(xt60_in_cut)
+    tray = tray.cut(usbc_cut).cut(dc_jack_cut)
 
     # =========================================================================
     # 2. TOP CONSOLE LID (Z = 17.75 .. 30.0 mm) — Big 2.8" IPS LCD + 3x Hidden

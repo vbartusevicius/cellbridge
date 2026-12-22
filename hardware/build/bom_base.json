@@ -486,22 +486,13 @@
     "manufacturer": "Sunlord"
   },
   {
-    "ref": "J1_PWR",
-    "value": "DOCK_75V_60A_V",
-    "footprint": "Connector_AMASS:AMASS_XT60-F_1x02_P7.20mm_Vertical",
-    "mpn": "XT60-F-VERT",
+    "ref": "J1_DOCK",
+    "value": "DOCK_24P_75V_12A",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
+    "mpn": "DC3-24P-2.54-V",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "AMASS"
-  },
-  {
-    "ref": "J1_SIG",
-    "value": "DOCK_14P_VERT",
-    "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
-    "mpn": "DC3-14P-2.54-V",
-    "lcsc": "HAND_FIT",
-    "jlc_class": "HandFit",
-    "manufacturer": "BOOMELE"
+    "manufacturer": "BOOMELE / Wurth"
   },
   {
     "ref": "J2",
@@ -511,15 +502,6 @@
     "lcsc": "C165948",
     "jlc_class": "Basic",
     "manufacturer": "Korean Hroparts"
-  },
-  {
-    "ref": "J3",
-    "value": "SWD_TC2030",
-    "footprint": "Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical",
-    "mpn": "TC2030-IDC-NL",
-    "lcsc": "DNP",
-    "jlc_class": "HandFit",
-    "manufacturer": "Tag-Connect"
   },
   {
     "ref": "J4",
@@ -533,11 +515,11 @@
   {
     "ref": "J5",
     "value": "DC_IN_12_24V",
-    "footprint": "Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal",
-    "mpn": "XT60PW-M",
+    "footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+    "mpn": "DC-005-5.5x2.1",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "AMASS"
+    "manufacturer": "Generic"
   },
   {
     "ref": "K1",
@@ -766,6 +748,15 @@
   },
   {
     "ref": "Q_SPU_DRV",
+    "value": "2N7002",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "mpn": "2N7002",
+    "lcsc": "C8545",
+    "jlc_class": "Basic",
+    "manufacturer": "Changjiang Electronics"
+  },
+  {
+    "ref": "Q_STM_RST",
     "value": "2N7002",
     "footprint": "Package_TO_SOT_SMD:SOT-23",
     "mpn": "2N7002",
@@ -1395,6 +1386,24 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
+    "ref": "R_STM_BOOT_SER",
+    "value": "1k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1001T5E",
+    "lcsc": "C17513",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R_STM_RST_PD",
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1002T5E",
+    "lcsc": "C17414",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
     "ref": "R_U3_COMP",
     "value": "10k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
@@ -1573,6 +1582,24 @@
     "lcsc": "C318884",
     "jlc_class": "Basic",
     "manufacturer": "XKB"
+  },
+  {
+    "ref": "TP1",
+    "value": "SWDIO",
+    "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+    "mpn": "TP_1MM",
+    "lcsc": "DNP",
+    "jlc_class": "HandFit",
+    "manufacturer": "TestPad"
+  },
+  {
+    "ref": "TP2",
+    "value": "SWCLK",
+    "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+    "mpn": "TP_1MM",
+    "lcsc": "DNP",
+    "jlc_class": "HandFit",
+    "manufacturer": "TestPad"
   },
   {
     "ref": "U1",
