@@ -3,33 +3,33 @@
   (placement
     (resolution um 10)
     (component "R_0805_2012Metric"
-      (place "R_FB_BOT" 145000 -85000 front 0)
-      (place "R_FB_TOP" 145000 -40000 front 0)
-      (place "R_ID" -110000 135000 front 0)
+      (place R3 145000 -85000 front 0)
+      (place R2 145000 -40000 front 0)
+      (place R1 -110000 135000 front 0)
     )
     (component "C_1206_3216Metric"
-      (place "C_BST_OUT" 200000 -135000 front 0)
+      (place C1 200000 -135000 front 0)
     )
     (component "D_SMA"
-      (place "D_BST" 245000 -65000 front 0)
+      (place D2 245000 -65000 front 0)
     )
     (component "L_6.3x6.3_H3"
-      (place "L_BST" 245000 15000 front 0)
+      (place L1 245000 15000 front 0)
     )
     (component "TO-263-5_TabPin3"
-      (place "U_BST" 175000 135000 front 0)
+      (place U2 175000 135000 front 0)
     )
     (component "D_SOD-123"
-      (place "D_ESD" -20000 135000 front 0)
+      (place D1 -20000 135000 front 0)
     )
     (component "TSOC-6_3.76x3.94mm_P1.27mm"
-      (place "U_ID" -200000 135000 front 0)
+      (place U1 -200000 135000 front 0)
     )
     (component "PinHeader_1x05_P2.54mm_Vertical"
-      (place "J_BATT" -50800 -125000 front 90)
+      (place J2 -50800 -125000 front 90)
     )
     (component "PinSocket_2x12_P2.54mm_Vertical"
-      (place "J_DOCK" -139700 12700 front 90)
+      (place J1 -139700 12700 front 90)
     )
     (component "MountingHole_2.7mm_M2.5"
       (place MH4 300000 -170000 front 0)

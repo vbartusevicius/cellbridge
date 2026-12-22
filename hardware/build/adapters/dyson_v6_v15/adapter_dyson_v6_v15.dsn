@@ -33,22 +33,22 @@
   )
   (placement
     (component "JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical"
-      (place J_6S 7000 -6000 front 0 (PN DYSON_6S_PROBE))
+      (place J3 7000 -6000 front 0 (PN DYSON_6S_PROBE))
     )
     (component "D_SOD-123"
-      (place D_ESD -2000 13500 front 0 (PN SMF24A))
+      (place D1 -2000 13500 front 0 (PN SMF24A))
     )
     (component R_0805_2012Metric
-      (place R_ID -11000 13500 front 0 (PN 68k))
+      (place R1 -11000 13500 front 0 (PN 68k))
     )
     (component "TSOC-6_3.76x3.94mm_P1.27mm"
-      (place U_ID -20000 13500 front 0 (PN DS28E07))
+      (place U1 -20000 13500 front 0 (PN DS28E07))
     )
     (component PinHeader_1x04_P2.54mm_Vertical
-      (place J_BATT -3810 -12500 front 90 (PN "967834-02"))
+      (place J2 -3810 -12500 front 90 (PN "967834-02"))
     )
     (component PinSocket_2x12_P2.54mm_Vertical
-      (place J_DOCK -13970 1270 front 90 (PN DOCK_24P_SOCKET))
+      (place J1 -13970 1270 front 90 (PN DOCK_24P_SOCKET))
     )
     (component MountingHole_2.7mm_M2.5
       (place MH4 30000 -17000 front 0 (PN M2.5))
@@ -392,49 +392,49 @@
   )
   (network
     (net PACK_POS
-      (pins J_6S-7 J_BATT-1 J_DOCK-1 J_DOCK-2 J_DOCK-3 J_DOCK-4)
+      (pins J3-7 J2-1 J1-1 J1-2 J1-3 J1-4)
     )
     (net PACK_NEG
-      (pins J_6S-1 J_BATT-4 J_DOCK-7 J_DOCK-8 J_DOCK-9 J_DOCK-10)
+      (pins J3-1 J2-4 J1-7 J1-8 J1-9 J1-10)
     )
     (net SGND
-      (pins D_ESD-2 R_ID-2 U_ID-1 J_DOCK-13)
+      (pins D1-2 R1-2 U1-1 J1-13)
     )
     (net ADAPT_ID
-      (pins R_ID-1 U_ID-2 J_DOCK-14)
+      (pins R1-1 U1-2 J1-14)
     )
     (net ADAPT_VBUS
-      (pins J_DOCK-15)
+      (pins J1-15)
     )
     (net COM_A
-      (pins D_ESD-1 J_BATT-2 J_DOCK-16)
+      (pins D1-1 J2-2 J1-16)
     )
     (net COM_B
-      (pins J_DOCK-17)
+      (pins J1-17)
     )
     (net COM_C
-      (pins J_DOCK-18)
+      (pins J1-18)
     )
     (net NTC_SENSE
-      (pins J_BATT-3 J_DOCK-19)
+      (pins J2-3 J1-19)
     )
     (net ID_RES
-      (pins J_DOCK-20)
+      (pins J1-20)
     )
     (net BAL_C1
-      (pins J_6S-2 J_DOCK-21)
+      (pins J3-2 J1-21)
     )
     (net BAL_C2
-      (pins J_6S-3 J_DOCK-22)
+      (pins J3-3 J1-22)
     )
     (net BAL_C3
-      (pins J_6S-4 J_DOCK-23)
+      (pins J3-4 J1-23)
     )
     (net BAL_C4
-      (pins J_6S-5 J_DOCK-24)
+      (pins J3-5 J1-24)
     )
     (net BAL_C5
-      (pins J_6S-6)
+      (pins J3-6)
     )
     (class kicad_default ADAPT_ID ADAPT_VBUS BAL_C1 BAL_C2 BAL_C3 BAL_C4 BAL_C5
       COM_A COM_B COM_C ID_RES NTC_SENSE PACK_NEG SGND

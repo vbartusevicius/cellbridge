@@ -86,22 +86,22 @@ def test_evt_release_pack_and_jlc_cpl_audit_pass() -> None:
 
 
 def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
-    """Mathematical proof: EVERY pin 1..24 of Base B.Cu J1_DOCK matches Adapter F.Cu J_DOCK to <0.05 mm at (0,0)!"""
+    """Mathematical proof: EVERY pin 1..24 of Base B.Cu J1 matches Adapter F.Cu J1 to <0.05 mm at (0,0)!"""
     base_b = pcbnew.LoadBoard(str(PCB_PATH))
-    base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1_DOCK")
+    base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1")
     base_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in base_j1.Pads()}
     assert len(base_pads) == 24
     # Pad array centroid must be dead-center at (0, 0) inside the Base Tray's +/-16.75 mm vertical aperture!
     cx = sum(x for x, _ in base_pads.values()) / 24.0
     cy = sum(y for _, y in base_pads.values()) / 24.0
-    assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1_DOCK centroid off-center: ({cx:.3f}, {cy:.3f})"
+    assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1 centroid off-center: ({cx:.3f}, {cy:.3f})"
 
     adp_dir = ROOT / "hardware" / "build" / "adapters"
     adp_pcbs = sorted(adp_dir.glob("*/adapter_*.kicad_pcb"))
     assert len(adp_pcbs) == 5, f"Expected 5 adapter PCBs, found {len(adp_pcbs)}"
     for apcb in adp_pcbs:
         ab = pcbnew.LoadBoard(str(apcb))
-        adp_j = next(fp for fp in ab.Footprints() if fp.GetReference() == "J_DOCK")
+        adp_j = next(fp for fp in ab.Footprints() if fp.GetReference() == "J1")
         adp_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in adp_j.Pads()}
         for pin in range(1, 25):
             k = str(pin)
@@ -110,3 +110,79 @@ def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
             assert abs(bx - ax) < 0.05 and abs(by - ay) < 0.05, (
                 f"{apcb.name} pin {k} chirality mismatch: Base=({bx:.3f},{by:.3f}) vs Adapter=({ax:.3f},{ay:.3f})"
             )
+
+
+def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
+    """Verify clean short RefDes (R1, C57, U1, J1), pad-joining lines on 2-pin passives & Pin-1 dots on all chips."""
+    import re
+
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    clean_re = re.compile(r"^[A-Z]{1,3}[0-9]+$")
+    # 1. Every footprint must have a clean standard short RefDes (ZERO verbose underscore names!)
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        assert clean_re.match(ref), f"Non-standard verbose RefDes found: {ref}"
+
+    # 2. Gather all F.SilkS & B.SilkS text labels, filled dots, and segment lines
+    silk_texts = {
+        d.GetText()
+        for d in board.GetDrawings()
+        if isinstance(d, pcbnew.PCB_TEXT) and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+    }
+    silk_dots = [
+        (d.GetLayer(), pcbnew.ToMM(d.GetCenter().x), pcbnew.ToMM(d.GetCenter().y))
+        for d in board.GetDrawings()
+        if isinstance(d, pcbnew.PCB_SHAPE)
+        and d.GetShape() == pcbnew.SHAPE_T_CIRCLE
+        and pcbnew.ToMM(d.GetRadius()) <= 0.50
+        and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+    ]
+    silk_segs = [
+        (d.GetLayer(), pcbnew.ToMM(d.GetStart().x), pcbnew.ToMM(d.GetStart().y), pcbnew.ToMM(d.GetEnd().x), pcbnew.ToMM(d.GetEnd().y))
+        for d in board.GetDrawings()
+        if isinstance(d, pcbnew.PCB_SHAPE)
+        and d.GetShape() == pcbnew.SHAPE_T_SEGMENT
+        and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+    ]
+
+    # 3. High label coverage (>= 85% of all components visibly labeled on silkscreen!)
+    all_refs = [fp.GetReference() for fp in board.Footprints() if not fp.GetReference().startswith(("MH", "TP"))]
+    labeled = [r for r in all_refs if r in silk_texts]
+    assert len(labeled) / len(all_refs) >= 0.85, f"Low silkscreen label coverage: {len(labeled)}/{len(all_refs)}"
+
+    # 4. Every IC (U*), Relay (K*), Connector (J*), and LED (LED*) has an aligned Pin-1 orientation dot!
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        if not ref.startswith(("U", "K", "J", "LED")):
+            continue
+        silk_lyr = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+        idx_name = "3" if ref.startswith("LED") else ("A1" if ref.startswith("K") else "1")
+        pads = list(fp.Pads())
+        pad = next((p for p in pads if p.GetNumber() == idx_name), pads[0])
+        px, py = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
+        min_d = min(
+            (math.hypot(dx - px, dy - py) for lyr, dx, dy in silk_dots if lyr == silk_lyr),
+            default=999.0,
+        )
+        assert min_d <= 2.4, f"{ref} missing Pin-{idx_name} orientation dot near ({px:.2f},{py:.2f}) (nearest={min_d:.2f} mm)"
+
+    # 5. Every 2-pin passive (R*, C*, D*, DZ*, F*, FB*, L*) has pad-joining silkscreen lines!
+    two_pin_total = 0
+    two_pin_joined = 0
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        pads = list(fp.Pads())
+        if len(pads) != 2 or not ref.startswith(("R", "C", "D", "DZ", "F", "FB", "L")):
+            continue
+        two_pin_total += 1
+        silk_lyr = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+        p0x, p0y = pcbnew.ToMM(pads[0].GetPosition().x), pcbnew.ToMM(pads[0].GetPosition().y)
+        p1x, p1y = pcbnew.ToMM(pads[1].GetPosition().x), pcbnew.ToMM(pads[1].GetPosition().y)
+        cx, cy = (p0x + p1x) / 2.0, (p0y + p1y) / 2.0
+        max_r = max(1.6, math.hypot(p1x - p0x, p1y - p0y) * 0.75)
+        if any(
+            lyr == silk_lyr and math.hypot((x0 + x1) / 2.0 - cx, (y0 + y1) / 2.0 - cy) <= max_r
+            for lyr, x0, y0, x1, y1 in silk_segs
+        ):
+            two_pin_joined += 1
+    assert two_pin_joined == two_pin_total, f"Only {two_pin_joined}/{two_pin_total} 2-pin passives have pad-joining silk lines!"

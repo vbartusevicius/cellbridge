@@ -270,32 +270,32 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     }
     place_part(
         "Connector_PinSocket_2.54mm:PinSocket_2x12_P2.54mm_Vertical",
-        "J_DOCK", "DOCK_24P_SOCKET", -13.97, -1.27, 90.0, dock_pin_map,
+        "J1", "DOCK_24P_SOCKET", -13.97, -1.27, 90.0, dock_pin_map,
         "Wurth 61302421821", "C225500", "HandFit / Order-Elsewhere",
     )
 
-    # 3. J_BATT — Order-Elsewhere Vendor-Specific Battery Terminal Blade Block along bottom edge (+Y)
+    # 3. J2 — Order-Elsewhere Vendor-Specific Battery Terminal Blade Block along bottom edge (+Y)
     nb = len(spec.batt_pins)
     j_batt_fp = f"Connector_PinHeader_2.54mm:PinHeader_1x0{nb}_P2.54mm_Vertical"
     j_batt_x0 = -(nb - 1) * 2.54 / 2.0
     place_part(
-        j_batt_fp, "J_BATT", spec.vendor_mpn.split()[0], j_batt_x0, 12.5, 90.0,
+        j_batt_fp, "J2", spec.vendor_mpn.split()[0], j_batt_x0, 12.5, 90.0,
         dict(spec.batt_pins), spec.vendor_mpn, "ORDER_ELSEWHERE", "Order-Elsewhere (Vendor Terminal Block)",
     )
 
-    # 4. Auto-ID Circuit: U_ID (DS28E07P+ on exact TSOC-6 J-lead package!), R_ID, D_ESD
+    # 4. Auto-ID Circuit: U1 (DS28E07P+ on exact TSOC-6 J-lead package!), R1, D1
     place_part(
-        "Package_SO_J-Lead:TSOC-6_3.76x3.94mm_P1.27mm", "U_ID", "DS28E07", -20.0, -13.5, 0.0,
+        "Package_SO_J-Lead:TSOC-6_3.76x3.94mm_P1.27mm", "U1", "DS28E07", -20.0, -13.5, 0.0,
         {"1": "SGND", "2": "ADAPT_ID"},
         "DS28E07P+", "C2653835", "JLCPCB SMT",
     )
     place_part(
-        "Resistor_SMD:R_0805_2012Metric", "R_ID", spec.id_res_ohm, -11.0, -13.5, 0.0,
+        "Resistor_SMD:R_0805_2012Metric", "R1", spec.id_res_ohm, -11.0, -13.5, 0.0,
         {"1": "ADAPT_ID", "2": "SGND"},
         f"0805-{spec.id_res_ohm}-1%", spec.id_res_lcsc, "JLCPCB SMT",
     )
     place_part(
-        "Diode_SMD:D_SOD-123", "D_ESD", "SMF24A", -2.0, -13.5, 0.0,
+        "Diode_SMD:D_SOD-123", "D1", "SMF24A", -2.0, -13.5, 0.0,
         {"1": "COM_A", "2": "SGND"},
         "SMF24A", "C113367", "JLCPCB SMT",
     )
@@ -307,32 +307,32 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             else ("33k", "C17624", "0805W8F3302T5E")
         )
         place_part(
-            "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U_BST", f"XL6019_{spec.boost_vout_label}", 17.5, -13.5, 0.0,
+            "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U2", f"XL6019_{spec.boost_vout_label}", 17.5, -13.5, 0.0,
             {"1": "SGND", "2": "ADAPT_VBUS", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
             "XL6019E1", "C73012", "JLCPCB SMT",
         )
         place_part(
-            "Inductor_SMD:L_6.3x6.3_H3", "L_BST", "47uH_3A", 24.5, -1.5, 0.0,
+            "Inductor_SMD:L_6.3x6.3_H3", "L1", "47uH_3A", 24.5, -1.5, 0.0,
             {"1": "ADAPT_VBUS", "2": "BST_SW"},
             "CDRH6D28-470MC", "C167217", "JLCPCB SMT",
         )
         place_part(
-            "Diode_SMD:D_SMA", "D_BST", "SS310_100V", 24.5, 6.5, 0.0,
+            "Diode_SMD:D_SMA", "D2", "SS310_100V", 24.5, 6.5, 0.0,
             {"1": "HV_WAKE_OUT", "2": "BST_SW"},
             "SS310", "C22452", "JLCPCB SMT",
         )
         place_part(
-            "Capacitor_SMD:C_1206_3216Metric", "C_BST_OUT", "10uF_100V", 20.0, 13.5, 0.0,
+            "Capacitor_SMD:C_1206_3216Metric", "C1", "10uF_100V", 20.0, 13.5, 0.0,
             {"1": "HV_WAKE_OUT", "2": "SGND"},
             "CL31B106KCHNNNE", "C13585", "JLCPCB SMT",
         )
         place_part(
-            "Resistor_SMD:R_0805_2012Metric", "R_FB_TOP", fb_top_val, 14.5, 4.0, 0.0,
+            "Resistor_SMD:R_0805_2012Metric", "R2", fb_top_val, 14.5, 4.0, 0.0,
             {"1": "HV_WAKE_OUT", "2": "BST_FB"},
             fb_top_mpn, fb_top_lcsc, "JLCPCB SMT",
         )
         place_part(
-            "Resistor_SMD:R_0805_2012Metric", "R_FB_BOT", "1k", 14.5, 8.5, 0.0,
+            "Resistor_SMD:R_0805_2012Metric", "R3", "1k", 14.5, 8.5, 0.0,
             {"1": "BST_FB", "2": "SGND"},
             "0805W8F1001T5E", "C17513", "JLCPCB SMT",
         )
@@ -340,7 +340,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     # 6. Optional DeWalt 60V FlexVolt Mechanical Slide-Switch Interlock Microswitch
     if spec.has_flexvolt_sw:
         place_part(
-            "Button_Switch_SMD:SW_SPST_CK_RS282G05A3", "SW_FV", "FLEXVOLT_INTERLOCK", -24.0, 5.0, 0.0,
+            "Button_Switch_SMD:SW_SPST_CK_RS282G05A3", "SW1", "FLEXVOLT_INTERLOCK", -24.0, 5.0, 0.0,
             {"1": "COM_C", "2": "SGND"},
             "TS-1187A-B-A-B", "C318884", "JLCPCB SMT",
         )
@@ -348,16 +348,10 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     # 7. Optional Dyson 6S Internal Balance/Service Probe Header
     if spec.has_dyson_6s_hdr:
         place_part(
-            "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J_6S", "DYSON_6S_PROBE", 7.0, 6.0, 0.0,
+            "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 7.0, 6.0, 0.0,
             {"1": "PACK_NEG", "2": "BAL_C1", "3": "BAL_C2", "4": "BAL_C3", "5": "BAL_C4", "6": "BAL_C5", "7": "PACK_POS"},
             "B7B-XH-A", "C158008", "HandFit",
         )
-
-    # Add crisp KLC silkscreen labels on F.SilkS (>= 0.85 mm height, zero copper overlap)
-    title_x = -8.0 if spec.has_hv_boost else 0.0
-    _add_silk_text(board, f"CellBridge: {spec.title}", title_x, -hh + 2.2, size=0.90)
-    _add_silk_text(board, "J_DOCK 24P BLIND-MATE (+Z)", 0.0, -8.5, size=0.85)
-    _add_silk_text(board, f"J_BATT {spec.vendor_mpn.split()[0]} (ORDER-ELSEWHERE)", 0.0, hh - 2.2, size=0.85)
 
     # Assign real 0.65 mm HV_75V netclass via KiCad 10 m_NetSettings BEFORE ExportSpecctraDSN!
     ds.m_MinClearance = pcbnew.FromMM(0.20)
@@ -402,6 +396,15 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     )
     if ses_path.exists() and ses_path.stat().st_size > 100:
         pcbnew.ImportSpecctraSES(board, str(ses_path))
+    import silkscreen
+
+    title_x = -8.0 if spec.has_hv_boost else 0.0
+    silkscreen.redraw_clean_silkscreen(
+        board,
+        spec.width_mm,
+        spec.height_mm,
+        legends=[(f"CellBridge {spec.title}", "F", title_x, -hh + 2.2, 0.88)],
+    )
     pcbnew.SaveBoard(str(pcb_path), board)
 
     # Check DRC + unrouted

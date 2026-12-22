@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import place_cpsat  # noqa: E402
 import schematic_erc_audit as erc  # noqa: E402
+import silkscreen  # noqa: E402
 import track_joints  # noqa: E402
 
 FP_ROOT = Path("/usr/share/kicad/footprints")
@@ -105,210 +106,19 @@ def _add_antenna_keepout(board: pcbnew.BOARD, u2_fp: pcbnew.FOOTPRINT) -> None:
 
 
 def _apply_klc_silkscreen_hygiene(board: pcbnew.BOARD, bw: float, bh: float) -> None:
-    """Place crisp, legible KLC F5.1/F5.2 F.SilkS & B.SilkS RefDes, Pin-1 dots, body outlines & port legends.
-
-    Guarantees zero silk_over_copper, zero silk_edge_clearance, and zero silk_overlap by checking
-    every placed label and silk line against all board pad copper bboxes, board edges, and placed silk boxes.
-    """
-    hx, hy = bw / 2.0 - 0.70, bh / 2.0 - 0.70
-
-    # Collect pad + solder-mask copper exclusion boxes per side (mm)
-    pad_boxes: dict[str, list[tuple[float, float, float, float]]] = {"F": [], "B": []}
-    for fp in board.Footprints():
-        for pad in fp.Pads():
-            bb = pad.GetBoundingBox()
-            x0, y0 = pcbnew.ToMM(bb.GetLeft()) - 0.30, pcbnew.ToMM(bb.GetTop()) - 0.30
-            x1, y1 = pcbnew.ToMM(bb.GetRight()) + 0.30, pcbnew.ToMM(bb.GetBottom()) + 0.30
-            if pad.IsOnLayer(pcbnew.F_Cu) or pad.GetDrillSize().x > 0:
-                pad_boxes["F"].append((x0, y0, x1, y1))
-            if pad.IsOnLayer(pcbnew.B_Cu) or pad.GetDrillSize().x > 0:
-                pad_boxes["B"].append((x0, y0, x1, y1))
-
-    # Also keep clear of via annular rings on silk layers
-    for tr in board.GetTracks():
-        if tr.Type() == pcbnew.PCB_VIA_T:
-            p = tr.GetPosition()
-            vx, vy = pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
-            r = pcbnew.ToMM(tr.GetWidth()) / 2.0 + 0.25
-            for s in ("F", "B"):
-                pad_boxes[s].append((vx - r, vy - r, vx + r, vy + r))
-
-    placed_silk: dict[str, list[tuple[float, float, float, float]]] = {"F": [], "B": []}
-
-    def _overlaps(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
-        return not (a[2] <= b[0] or a[0] >= b[2] or a[3] <= b[1] or a[1] >= b[3])
-
-    def _is_clear(box: tuple[float, float, float, float], side: str) -> bool:
-        if box[0] < -hx or box[2] > hx or box[1] < -hy or box[3] > hy:
-            return False
-        if any(_overlaps(box, pb) for pb in pad_boxes[side]):
-            return False
-        if any(_overlaps(box, sb) for sb in placed_silk[side]):
-            return False
-        return True
-
-    def _add_dot(x: float, y: float, silk_lyr: int, side: str) -> None:
-        box = (x - 0.25, y - 0.25, x + 0.25, y + 0.25)
-        if not _is_clear(box, side):
-            return
-        dot = pcbnew.PCB_SHAPE(board)
-        dot.SetShape(pcbnew.SHAPE_T_CIRCLE)
-        dot.SetLayer(silk_lyr)
-        dot.SetFilled(True)
-        dot.SetWidth(pcbnew.FromMM(0.12))
-        dot.SetCenter(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
-        dot.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x + 0.22), pcbnew.FromMM(y)))
-        board.Add(dot)
-        placed_silk[side].append(box)
-
-    def _place_text(
-        label: str, cx: float, cy: float, silk_lyr: int, side: str, *,
-        size: float = 0.80, thick: float = 0.14, candidates: list[tuple[float, float]] | None = None,
-    ) -> bool:
-        tw = max(len(label) * size * 0.68, 1.2)
-        th = size * 1.15
-        pts = candidates if candidates is not None else [(cx, cy)]
-        for tx, ty in pts:
-            box = (tx - tw / 2.0 - 0.15, ty - th / 2.0 - 0.15, tx + tw / 2.0 + 0.15, ty + th / 2.0 + 0.15)
-            if _is_clear(box, side):
-                t = pcbnew.PCB_TEXT(board)
-                t.SetText(label)
-                t.SetLayer(silk_lyr)
-                t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(tx), pcbnew.FromMM(ty)))
-                t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
-                t.SetTextThickness(pcbnew.VECTOR2I(pcbnew.FromMM(thick), pcbnew.FromMM(thick)).x)
-                if side == "B":
-                    t.SetMirrored(True)
-                board.Add(t)
-                placed_silk[side].append(box)
-                return True
-        return False
-
-    def _add_seg(x0: float, y0: float, x1: float, y1: float, silk_lyr: int, side: str, width: float = 0.13) -> None:
-        box = (min(x0, x1) - 0.08, min(y0, y1) - 0.08, max(x0, x1) + 0.08, max(y0, y1) + 0.08)
-        if not _is_clear(box, side):
-            return
-        seg = pcbnew.PCB_SHAPE(board)
-        seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        seg.SetLayer(silk_lyr)
-        seg.SetWidth(pcbnew.FromMM(width))
-        seg.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
-        seg.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
-        board.Add(seg)
-        placed_silk[side].append(box)
-
-    # First pass: keep stock silk outlines where clear & draw crisp body-bracket bars connecting EVERY 2-pin R/C/D/F/L pads!
-    passive_fps: list[pcbnew.FOOTPRINT] = []
-    major_fps: list[pcbnew.FOOTPRINT] = []
-    for fp in board.Footprints():
-        ref = fp.GetReference()
-        side = "B" if fp.IsFlipped() else "F"
-        silk_lyr = pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS
-        fab_lyr = pcbnew.B_Fab if side == "B" else pcbnew.F_Fab
-        is_major = ref.startswith(("U", "K", "J", "SW", "LED", "BZ", "Y", "F", "L")) or ref in {"Q1", "Q_LOAD", "Q_WAKE", "D1", "D4", "R_SHUNT"}
-
-        fp.Value().SetVisible(False)
-        fp.Reference().SetLayer(fab_lyr)
-        fp.Reference().SetVisible(False)
-
-        kept_any_silk = False
-        for item in list(fp.GraphicalItems()):
-            lyr = item.GetLayer()
-            if lyr not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
-                continue
-            ibb = item.GetBoundingBox()
-            ibox = (
-                pcbnew.ToMM(ibb.GetLeft()), pcbnew.ToMM(ibb.GetTop()),
-                pcbnew.ToMM(ibb.GetRight()), pcbnew.ToMM(ibb.GetBottom()),
-            )
-            if _is_clear(ibox, side):
-                item.SetLayer(silk_lyr)
-                placed_silk[side].append(ibox)
-                kept_any_silk = True
-            else:
-                item.SetLayer(fab_lyr)
-
-        # Draw crisp silkscreen body-connecting bars between pads on EVERY 2-pin SMD passive (R*, C*, D*, FB*, F*, L*)!
-        pads = list(fp.Pads())
-        if not kept_any_silk and len(pads) == 2 and not ref.startswith(("MH", "TP", "J")):
-            p1, p2 = pads[0], pads[1]
-            b1, b2 = p1.GetBoundingBox(), p2.GetBoundingBox()
-            c1x, c1y = pcbnew.ToMM(p1.GetPosition().x), pcbnew.ToMM(p1.GetPosition().y)
-            c2x, c2y = pcbnew.ToMM(p2.GetPosition().x), pcbnew.ToMM(p2.GetPosition().y)
-            if abs(c1x - c2x) >= abs(c1y - c2y):
-                # Horizontal 2-pin part: draw top & bottom bars spanning between the two pads' outer edges!
-                xl = min(c1x, c2x)
-                xr = max(c1x, c2x)
-                yt = min(pcbnew.ToMM(b1.GetTop()), pcbnew.ToMM(b2.GetTop())) - 0.36
-                yb = max(pcbnew.ToMM(b1.GetBottom()), pcbnew.ToMM(b2.GetBottom())) + 0.36
-                _add_seg(xl, yt, xr, yt, silk_lyr, side, width=0.14)
-                _add_seg(xl, yb, xr, yb, silk_lyr, side, width=0.14)
-            else:
-                # Vertical 2-pin part: draw left & right bars spanning between the two pads!
-                yt = min(c1y, c2y)
-                yb = max(c1y, c2y)
-                xl = min(pcbnew.ToMM(b1.GetLeft()), pcbnew.ToMM(b2.GetLeft())) - 0.36
-                xr = max(pcbnew.ToMM(b1.GetRight()), pcbnew.ToMM(b2.GetRight())) + 0.36
-                _add_seg(xl, yt, xl, yb, silk_lyr, side, width=0.14)
-                _add_seg(xr, yt, xr, yb, silk_lyr, side, width=0.14)
-
-        if ref.startswith(("MH", "TP")):
-            continue
-        if is_major:
-            major_fps.append(fp)
-        else:
-            passive_fps.append(fp)
-
-    # Second pass: place RefDes & Pin-1 dots for ALL major parts first, then place compact RefDes for EVERY passive that fits!
-    for group, is_maj in ((major_fps, True), (passive_fps, False)):
-        for fp in group:
-            ref = fp.GetReference()
-            side = "B" if fp.IsFlipped() else "F"
-            silk_lyr = pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS
-            fbb = fp.GetBoundingBox(False, False)
-            fx0, fy0 = pcbnew.ToMM(fbb.GetLeft()), pcbnew.ToMM(fbb.GetTop())
-            fx1, fy1 = pcbnew.ToMM(fbb.GetRight()), pcbnew.ToMM(fbb.GetBottom())
-            fcx, fcy = (fx0 + fx1) / 2.0, (fy0 + fy1) / 2.0
-            size = (0.90 if ref.startswith(("U", "J", "K", "SW", "BZ")) else 0.80) if is_maj else 0.80
-            thick = 0.15 if is_maj else 0.14
-            offsets = (0.95, 1.50, 2.20) if is_maj else (0.75, 1.25)
-            cands: list[tuple[float, float]] = []
-            for pad_off in offsets:
-                cands.extend([
-                    (fcx, fy0 - pad_off),
-                    (fcx, fy1 + pad_off),
-                    (fx0 - pad_off - len(ref) * size * 0.32, fcy),
-                    (fx1 + pad_off + len(ref) * size * 0.32, fcy),
-                ])
-            _place_text(ref, fcx, fcy, silk_lyr, side, size=size, thick=thick, candidates=cands)
-
-            if is_maj and ref.startswith(("U", "K", "J", "LED", "Q", "D")):
-                idx_pin = "3" if ref.startswith("LED") else ("A1" if ref.startswith("K") else "1")
-                target_pad = next((p for p in fp.Pads() if p.GetNumber() == idx_pin), None)
-                if target_pad is not None:
-                    pp = target_pad.GetPosition()
-                    px, py = pcbnew.ToMM(pp.x), pcbnew.ToMM(pp.y)
-                    for dx, dy in ((-0.9, -0.9), (-0.9, 0.9), (0.9, -0.9), (0.9, 0.9), (0.0, -1.2), (-1.2, 0.0)):
-                        if _is_clear((px + dx - 0.25, py + dy - 0.25, px + dx + 0.25, py + dy + 0.25), side):
-                            _add_dot(px + dx, py + dy, silk_lyr, side)
-                            break
-
-    # Clear board titles & functional legends on F.SilkS & B.SilkS
-    _place_text(
-        "CellBridge RevA.2 0-75V", -18.0, -28.5, pcbnew.F_SilkS, "F", size=1.05, thick=0.16,
-        candidates=[(-18.0, -28.5), (-22.0, -28.5), (-18.0, 28.5), (0.0, 28.5), (14.0, -28.5)],
+    """Scrap ALL old/stock silk and redraw crisp pad-joining lines, Pin-1 dots & clean short RefDes labels."""
+    stats = silkscreen.redraw_clean_silkscreen(
+        board,
+        bw,
+        bh,
+        legends=[
+            ("CellBridge RevA.2 0-75V", "F", -18.0, -29.0, 1.00),
+            ("CellBridge RevA.2", "B", 0.0, -29.0, 1.00),
+        ],
     )
-    _place_text(
-        "J4 LCD 2.8in SPI", -14.0, 28.5, pcbnew.F_SilkS, "F", size=0.80, thick=0.14,
-        candidates=[(-14.0, 28.5), (-14.0, 21.8), (-24.0, 28.5)],
-    )
-    _place_text(
-        "CellBridge RevA.2 (VERTICAL DROP-IN DOCK)", 0.0, -28.5, pcbnew.B_SilkS, "B", size=1.00, thick=0.15,
-        candidates=[(0.0, -28.5), (0.0, 28.5), (-10.0, -28.5)],
-    )
-    _place_text(
-        "J1 24P 75V/12A BLIND-MATE DOCK", 0.0, -8.5, pcbnew.B_SilkS, "B", size=0.85, thick=0.14,
-        candidates=[(0.0, -8.5), (0.0, 8.5), (0.0, -10.5), (0.0, 10.5)],
+    print(
+        f"  Silkscreen redrawn: labels={stats['labels_placed']}/{stats['labels_total']}, "
+        f"2-pin joined={stats['passive_joined']}/{stats['passive_total']}, dots={stats['dots_placed']}"
     )
 
 

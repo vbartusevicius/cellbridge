@@ -28,6 +28,7 @@ def main() -> int:
         bom_rows.append(
             {
                 "ref": p.ref,
+                "role": p.fields.get("Role", p.ref),
                 "value": p.value,
                 "footprint": p.footprint,
                 "mpn": p.fields.get("MPN", ""),

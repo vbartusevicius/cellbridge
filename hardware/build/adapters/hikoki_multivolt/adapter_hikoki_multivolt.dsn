@@ -33,33 +33,33 @@
   )
   (placement
     (component R_0805_2012Metric
-      (place R_FB_BOT 14500 -8500 front 0 (PN 1k))
-      (place R_FB_TOP 14500 -4000 front 0 (PN 33k))
-      (place R_ID -11000 13500 front 0 (PN 33k))
+      (place R3 14500 -8500 front 0 (PN 1k))
+      (place R2 14500 -4000 front 0 (PN 33k))
+      (place R1 -11000 13500 front 0 (PN 33k))
     )
     (component C_1206_3216Metric
-      (place C_BST_OUT 20000 -13500 front 0 (PN 10uF_100V))
+      (place C1 20000 -13500 front 0 (PN 10uF_100V))
     )
     (component D_SMA
-      (place D_BST 24500 -6500 front 0 (PN SS310_100V))
+      (place D2 24500 -6500 front 0 (PN SS310_100V))
     )
     (component L_6.3x6.3_H3
-      (place L_BST 24500 1500 front 0 (PN 47uH_3A))
+      (place L1 24500 1500 front 0 (PN 47uH_3A))
     )
     (component "TO-263-5_TabPin3"
-      (place U_BST 17500 13500 front 0 (PN XL6019_42V_WAKE))
+      (place U2 17500 13500 front 0 (PN XL6019_42V_WAKE))
     )
     (component "D_SOD-123"
-      (place D_ESD -2000 13500 front 0 (PN SMF24A))
+      (place D1 -2000 13500 front 0 (PN SMF24A))
     )
     (component "TSOC-6_3.76x3.94mm_P1.27mm"
-      (place U_ID -20000 13500 front 0 (PN DS28E07))
+      (place U1 -20000 13500 front 0 (PN DS28E07))
     )
     (component PinHeader_1x05_P2.54mm_Vertical
-      (place J_BATT -5080 -12500 front 90 (PN 339383))
+      (place J2 -5080 -12500 front 90 (PN 339383))
     )
     (component PinSocket_2x12_P2.54mm_Vertical
-      (place J_DOCK -13970 1270 front 90 (PN DOCK_24P_SOCKET))
+      (place J1 -13970 1270 front 90 (PN DOCK_24P_SOCKET))
     )
     (component MountingHole_2.7mm_M2.5
       (place MH4 30000 -17000 front 0 (PN M2.5))
@@ -493,55 +493,55 @@
   )
   (network
     (net PACK_POS
-      (pins J_BATT-1 J_DOCK-1 J_DOCK-2 J_DOCK-3 J_DOCK-4)
+      (pins J2-1 J1-1 J1-2 J1-3 J1-4)
     )
     (net PACK_NEG
-      (pins J_BATT-5 J_DOCK-7 J_DOCK-8 J_DOCK-9 J_DOCK-10)
+      (pins J2-5 J1-7 J1-8 J1-9 J1-10)
     )
     (net SGND
-      (pins R_FB_BOT-2 C_BST_OUT-2 U_BST-1 D_ESD-2 R_ID-2 U_ID-1 J_DOCK-13)
+      (pins R3-2 C1-2 U2-1 D1-2 R1-2 U1-1 J1-13)
     )
     (net ADAPT_ID
-      (pins R_ID-1 U_ID-2 J_DOCK-14)
+      (pins R1-1 U1-2 J1-14)
     )
     (net ADAPT_VBUS
-      (pins L_BST-1 U_BST-2 U_BST-4 J_DOCK-15)
+      (pins L1-1 U2-2 U2-4 J1-15)
     )
     (net COM_A
-      (pins D_ESD-1 J_BATT-4 J_DOCK-16)
+      (pins D1-1 J2-4 J1-16)
     )
     (net COM_B
-      (pins J_DOCK-17)
+      (pins J1-17)
     )
     (net COM_C
-      (pins J_DOCK-18)
+      (pins J1-18)
     )
     (net NTC_SENSE
-      (pins J_BATT-3 J_DOCK-19)
+      (pins J2-3 J1-19)
     )
     (net ID_RES
-      (pins J_DOCK-20)
+      (pins J1-20)
     )
     (net BAL_C1
-      (pins J_DOCK-21)
+      (pins J1-21)
     )
     (net BAL_C2
-      (pins J_DOCK-22)
+      (pins J1-22)
     )
     (net BAL_C3
-      (pins J_DOCK-23)
+      (pins J1-23)
     )
     (net BAL_C4
-      (pins J_DOCK-24)
+      (pins J1-24)
     )
     (net HV_WAKE_OUT
-      (pins R_FB_TOP-1 C_BST_OUT-1 D_BST-1 J_BATT-2)
+      (pins R2-1 C1-1 D2-1 J2-2)
     )
     (net BST_SW
-      (pins D_BST-2 L_BST-2 U_BST-3 U_BST-3@1)
+      (pins D2-2 L1-2 U2-3 U2-3@1)
     )
     (net BST_FB
-      (pins R_FB_BOT-1 R_FB_TOP-2 U_BST-5)
+      (pins R3-1 R2-2 U2-5)
     )
     (class kicad_default ADAPT_ID ADAPT_VBUS BAL_C1 BAL_C2 BAL_C3 BAL_C4 BST_FB
       COM_A COM_B COM_C ID_RES NTC_SENSE PACK_NEG SGND

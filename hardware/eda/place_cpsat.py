@@ -59,7 +59,7 @@ def _is_tht(fp: pcbnew.FOOTPRINT) -> bool:
 def _is_macro(ref: str, fp: pcbnew.FOOTPRINT) -> bool:
     if ref.startswith(("U", "K", "L", "Y", "F", "J", "BZ", "SW", "LED", "MH")):
         return True
-    if ref in {"Q1", "Q_LOAD", "D1", "D4", "R_SHUNT", "R_LD1", "R_LD2", "R_LD3", "R_LD4", "R_WAKE_LIM"}:
+    if ref in {"Q1", "D1", "D4"}:
         return True
     _, _, w, h = _fp_pad_box_rel_mm(fp, margin_mm=0.0)
     return max(w, h) >= 4.5

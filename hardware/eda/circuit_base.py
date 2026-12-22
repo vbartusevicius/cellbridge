@@ -798,7 +798,47 @@ def build_base_circuit() -> tuple[Circuit, dict[str, Any]]:
         )
         mh["1"] += gnd
 
+    _assign_clean_refdes(c)
     return c, spec
+
+
+def _assign_clean_refdes(c: Circuit) -> None:
+    """Normalize verbose schematic refs (R_WAKE_LIM, C_ESP_BULK, J1_DOCK...) to short standard PCB RefDes (R1..Rn, C1..Cn, J1)."""
+    import re
+
+    clean_re = re.compile(r"^([A-Z]{1,3})([0-9]+)$")
+    used: dict[str, set[int]] = {}
+    for p in c.parts:
+        p.fields["Role"] = p.ref
+        if p.ref == "J1_DOCK":
+            p.ref = "J1"
+        m = clean_re.match(p.ref)
+        if m:
+            used.setdefault(m.group(1), set()).add(int(m.group(2)))
+
+    def _next_num(prefix: str) -> int:
+        s = used.setdefault(prefix, set())
+        n = 1
+        while n in s:
+            n += 1
+        s.add(n)
+        return n
+
+    for p in c.parts:
+        if clean_re.match(p.ref):
+            continue
+        raw = p.ref
+        if raw.startswith("DZ"):
+            prefix = "DZ"
+        elif raw.startswith("FB"):
+            prefix = "FB"
+        elif raw.startswith("SW"):
+            prefix = "SW"
+        elif raw.startswith("LED"):
+            prefix = "LED"
+        else:
+            prefix = raw[0]
+        p.ref = f"{prefix}{_next_num(prefix)}"
 
 
 def emit_base_netlist(out_path: Path) -> Path:

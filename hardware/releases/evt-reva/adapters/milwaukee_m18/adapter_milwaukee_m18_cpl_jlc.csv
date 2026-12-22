@@ -1,4 +1,4 @@
 Designator,Val,Package,Mid X,Mid Y,Rotation,Layer
-U_ID,DS28E07,TSOC-6_3.76x3.94mm_P1.27mm,-20.000mm,13.500mm,0.0,top
-R_ID,22k,R_0805_2012Metric,-11.000mm,13.500mm,0.0,top
-D_ESD,SMF24A,D_SOD-123,-2.000mm,13.500mm,0.0,top
+U1,DS28E07,TSOC-6_3.76x3.94mm_P1.27mm,-20.000mm,13.500mm,0.0,top
+R1,22k,R_0805_2012Metric,-11.000mm,13.500mm,0.0,top
+D1,SMF24A,D_SOD-123,-2.000mm,13.500mm,0.0,top

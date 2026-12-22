@@ -20,8 +20,8 @@ anchors:
   J5:      {x: -38.0, y:  12.0, rot: 0.0,   side: "F"}
 
   # UNDERSIDE STRAIGHT-DOWN (-Z) UNIFIED 2x12 (24P) BLIND-MATE DOCK (B.Cu, rot=270 -> p1=(-13.97,-1.27), p24=(+13.97,+1.27)!)
-  # Exact 0.000 mm 1:1 pin-for-pin match with Adapter PCB J_DOCK (F.Cu, x=-13.97, y=-1.27, rot=90), dead-center at (0, 0)!
-  J1_DOCK: {x: -13.97, y: -1.27, rot: 270.0, side: "B"}
+  # Exact 0.000 mm 1:1 pin-for-pin match with Adapter PCB J1 (F.Cu, x=-13.97, y=-1.27, rot=90), dead-center at (0, 0)!
+  J1:      {x: -13.97, y: -1.27, rot: 270.0, side: "B"}
 
   # TOP CONSOLE UI (F.Cu, aligned 1:1 with Top Console Lid: 2.8" LCD + 3x Hidden LEDs + 3x C-Buttons + Buzzer!)
   J4:      {x: -24.0, y:  25.5, rot: 90.0,  side: "F"}
@@ -40,5 +40,5 @@ anchors:
 zones:
   power_input:   {box: [-44.0, -22.0, -24.0,  22.0], refs: ["D1", "F2", "Q1", "D2", "D3", "U3", "L1", "U4", "L2", "U14"]}
   mcu_core:      {box: [-26.0, -24.0,  -4.0,  -8.0], refs: ["U1", "Y1", "U10"]}
-  hv_power_path: {box: [-22.0,   6.0,   2.0,  24.0], refs: ["F1", "D4", "R_SHUNT", "U7", "Q_LOAD", "R_LD1", "R_LD2", "R_LD3", "R_LD4", "R_WAKE_LIM"]}
+  hv_power_path: {box: [-22.0,   6.0,   2.0,  24.0], refs: ["F1", "D4", "U7"]}
   hv_dock_stage: {box: [  4.0,   6.0,  30.0,  24.0], refs: ["K1", "K2", "K3", "K4", "U6", "U8", "U11", "U12", "F3"]}

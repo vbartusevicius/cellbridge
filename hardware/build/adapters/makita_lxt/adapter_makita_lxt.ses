@@ -3,19 +3,19 @@
   (placement
     (resolution um 10)
     (component "D_SOD-123"
-      (place "D_ESD" -20000 135000 front 0)
+      (place D1 -20000 135000 front 0)
     )
     (component "R_0805_2012Metric"
-      (place "R_ID" -110000 135000 front 0)
+      (place R1 -110000 135000 front 0)
     )
     (component "TSOC-6_3.76x3.94mm_P1.27mm"
-      (place "U_ID" -200000 135000 front 0)
+      (place U1 -200000 135000 front 0)
     )
     (component "PinHeader_1x04_P2.54mm_Vertical"
-      (place "J_BATT" -38100 -125000 front 90)
+      (place J2 -38100 -125000 front 90)
     )
     (component "PinSocket_2x12_P2.54mm_Vertical"
-      (place "J_DOCK" -139700 12700 front 90)
+      (place J1 -139700 12700 front 90)
     )
     (component "MountingHole_2.7mm_M2.5"
       (place MH4 300000 -170000 front 0)
