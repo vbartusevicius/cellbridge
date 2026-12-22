@@ -99,33 +99,19 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         .center(0.0, -21.0)
         .box(48.0, 5.8, 2.2, centered=(True, True, False))
     )
-    # Dual +/-X REAL Cantilever Living-Hinge Squeeze-to-Release Snap-Latches (<=2.1% strain, zero snap-off!)
-    # Each arm has a 1.1 mm flexure stem + relief slot behind it + 45 deg insertion bevel on the hook!
-    for sign in (-1.0, 1.0):
-        hook = (
-            cq.Workplane("XY")
-            .workplane(offset=1.85)
-            .center(sign * 39.2, 0.0)
-            .box(3.4, 14.0, 1.9, centered=(True, True, False))
-        )
-        grip = (
-            cq.Workplane("XY")
-            .workplane(offset=z_top - 8.5)
-            .center(sign * (spec.deck_len_mm / 2.0 + 1.5), 0.0)
-            .box(6.5, 22.0, 8.0, centered=(True, True, False))
-        )
-        neck = neck.union(hook).union(grip)
     body = body.union(neck).union(key_top).union(key_bot)
 
-    # Cut real C-shaped cantilever flexure relief slots behind both +/-X snap-latch hooks so they genuinely flex!
+    # Dual +/-X PASSIVE RECESSED DETENT CATCH NOTCHES ONLY (zero springs or moving latches on adapters!)
+    # Base Tray's spring-loaded seesaw click-hooks (|X|=36.3..46.0, Y=-6.5..+5.5, Z=0.95..2.45) snap solidly
+    # into these two rigid 2.8 mm deep recessed pockets (|X|=35.8..38.6, Y=-7.5..+7.5, Z=0.60..2.80)!
     for sign in (-1.0, 1.0):
-        flex_slot = (
+        catch_notch = (
             cq.Workplane("XY")
-            .workplane(offset=-5.0)
-            .center(sign * 36.2, 0.0)
-            .box(1.4, 15.6, 10.0, centered=(True, True, False))
+            .workplane(offset=0.60)
+            .center(sign * 37.5, 0.0)
+            .box(3.4, 15.0, 2.20, centered=(True, True, False))
         )
-        body = body.cut(flex_slot)
+        body = body.cut(catch_notch)
 
     # 3. Internal Adapter PCB Bay + 4x Real M2.5 Standoff Bosses (fixes Adapter PCB Z=-10.0 mm, ZERO floating PCB!)
     pcb_bay = (

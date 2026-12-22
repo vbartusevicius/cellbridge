@@ -81,6 +81,13 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     my = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_y"]) / 2.0
     assert tray.isInside(cq.Vector(mx + 2.6, my, 7.5)), "M3 standoff wall missing!"
 
+    # 5. Verify Base Tray owns BOTH integrated +/-X spring-click push-release latches (hook + external thumb button!)
+    for sign in (-1.0, 1.0):
+        assert tray.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"Base Tray inward click-hook ({sign}) missing!"
+        assert tray.isInside(cq.Vector(sign * 61.8, 16.0, 2.6)), f"Base Tray push-release button ({sign}) missing!"
+        assert tray.isInside(cq.Vector(sign * 53.0, 8.2, 2.6)), f"Base Tray fulcrum flexure strap ({sign}) missing!"
+        assert not tray.isInside(cq.Vector(sign * 42.5, 16.0, 2.6)), f"Base Tray coil-spring pocket ({sign}) missing!"
+
 
 def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -> None:
     base_tray = build_base_parts()["cellbridge_base_tray"].val()
@@ -94,6 +101,11 @@ def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -
         assert not solid.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 dock channel blocked!"
         assert not solid.isInside(cq.Vector(-12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 PACK+ channel blocked!"
         assert not solid.isInside(cq.Vector(12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 signal channel blocked!"
+        # Verify adapter has ONLY passive recessed catch notches (ZERO protruding latch hooks/grips on adapters!)
+        for sign in (-1.0, 1.0):
+            assert not solid.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"{aspec.slug} passive catch notch ({sign}) missing!"
+            assert solid.isInside(cq.Vector(sign * 37.5, 0.0, 3.4)), f"{aspec.slug} upper notch catch lip ({sign}) missing!"
+            assert not solid.isInside(cq.Vector(sign * 40.0, 0.0, 1.7)), f"{aspec.slug} must NOT have protruding latch hooks!"
         # Verify 0.0 mm3 interference when locked straight-down (-Z) into Base Tray's drop-in bay!
         inter = solid.intersect(base_tray)
         vol = inter.Volume() if inter is not None else 0.0

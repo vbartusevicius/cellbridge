@@ -214,8 +214,8 @@ def generate_stack_assembly_sheet() -> None:
     callouts = [
         (210, "1. Top Console Lid", "2.8\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
         (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x12 Gold Dock Pins", COL_PCB_GREEN, 370),
-        (465, "3. Base Tray", "Straight-Down Drop Bay + USB-C + DC Jack", COL_TRAY, 485),
-        (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Snap-Latches + 2L PCB", COL_ADAPTER, 615),
+        (465, "3. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches + USB-C", COL_TRAY, 485),
+        (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Passive Notches + 2L PCB", COL_ADAPTER, 615),
         (755, "5. Cordless Battery Pack", "Heavy Weighted Base Flat on Bench", COL_BATTERY, 770),
     ]
     for cy, heading, sub, rgb, target_y in callouts:
@@ -235,10 +235,10 @@ def generate_stack_assembly_sheet() -> None:
     lines = [
         "HOW THE PINNED CONNECTOR MATES SAFELY:",
         "  • Motion is 100% straight-down (-Z) — ZERO lateral pin shear!",
-        "  • 4 corner guide posts engage 3 mm BEFORE the 24 pins touch.",
-        "  • Compact 2x12 (24P) gold header: 4x PACK+ (12A) | 2x NC 5.08mm",
-        "    HV Guard | 4x PACK- (12A) | 14x Signal/Balance/Auto-ID.",
-        "  • Squeeze both +/-X release tabs to swap adapters in 1 second.",
+        "  • 4 corner guide posts engage ~4.3 mm BEFORE the 24 pins touch.",
+        "  • Dual spring-click push-release latches live on the BASE TRAY;",
+        "    all adapters stay 100% rigid with passive recessed catch notches.",
+        "  • Squeeze the Base Tray's +/-X buttons to swap adapters in 1 sec.",
     ]
     for idx, ln in enumerate(lines):
         draw.text((930, 782 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))
@@ -310,7 +310,7 @@ def generate_adapters_sheet() -> None:
     img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
     draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)
     draw.text((x0 + 16, y0 + 12), "6. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
-    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Dual Latches + 2x12 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
+    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Passive Notches + 2x12 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
     canvas.paste(img6, (x0 + 12, y0 + 58))
     draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on ALL 5 brand adapters!", fill=(2, 132, 199), font=_load_font(11, bold=True))
 
@@ -339,7 +339,7 @@ def generate_enclosure_sheet() -> None:
             -46.0, 38.0,
         ),
         (
-            "2. BASE TRAY UNDERSIDE (Flipped: Drop-In Bay + 4 Guide Sockets + 2x12 Port)",
+            "2. BASE TRAY UNDERSIDE (Dual Spring-Click Push-Release Latches + 2x12 Port)",
             [RenderItem(parts["cellbridge_base_tray"].rotate((0, 0, 0), (1, 0, 0), 180.0), COL_TRAY, spec=0.28)],
             -46.0, 36.0,
         ),

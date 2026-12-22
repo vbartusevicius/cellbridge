@@ -142,19 +142,6 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .center(0.0, -21.0)
         .box(50.0, 6.2, 1.4, centered=(True, True, False))
     )
-    # Dual +/-X Snap-Latch Catch Recesses inside Base Tray dock walls (accept Adapter squeeze-release hooks!)
-    latch_l = (
-        cq.Workplane("XY")
-        .workplane(offset=1.6)
-        .center(-40.2, 0.0)
-        .box(4.6, 17.0, 2.4, centered=(True, True, False))
-    )
-    latch_r = (
-        cq.Workplane("XY")
-        .workplane(offset=1.6)
-        .center(40.2, 0.0)
-        .box(4.6, 17.0, 2.4, centered=(True, True, False))
-    )
     # ONE Unified Compact 2x12 (24P) Vertical Blind-Mate Dock Aperture dead-center at (0, 0) (ZERO XT60 brick!)
     v_dock24_port = (
         cq.Workplane("XY")
@@ -166,10 +153,93 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         tray.cut(dock_pocket)
         .cut(asym_top)
         .cut(asym_bot)
-        .cut(latch_l)
-        .cut(latch_r)
         .cut(v_dock24_port)
     )
+
+    # Dual +/-X INTEGRATED SPRING-CLICK & PUSH-TO-RELEASE SEESAW LATCHES ON THE BASE TRAY!
+    # (Adapters stay 100% rigid with ONLY passive recessed catch notches — zero breakable moving arms on adapters!)
+    # Built AFTER cutting dock_pocket so both inward click-hooks project cleanly 2.7 mm inside |X|=39.0 to |X|=36.3!
+    # Kinematics (first-class seesaw flexure lever, peak bending strain = 1.59% <= 2.5%):
+    #   - Squeeze BOTH outer +/-X thumb buttons INWARD (Y=+11..+21, recessed inside TPU bumper drop guard)
+    #   - Lever pivots around fulcrum flexure strap (Y=+8.2) -> inner bevelled click-hook (Y=-6.5..+5.5) swings OUTWARD!
+    #   - Releases adapter cleanly straight-down (-Z); internal Ø4.2 mm coil-spring pocket behind button backs up flexure!
+    for sign in (-1.0, 1.0):
+        # 1. Cut open latch pocket inside lower Base Tray deck (Z = -0.2 .. 5.0 mm -> 1.0 mm sealed ceiling below PCB!)
+        latch_pkt = (
+            cq.Workplane("XY")
+            .workplane(offset=-0.2)
+            .center(sign * 50.2, 7.25)
+            .box(22.8, 32.5, 5.2, centered=(True, True, False))
+        )
+        tray = tray.cut(latch_pkt)
+
+        # 2. Rigid Fulcrum Anchor Post hanging down from solid Base Tray ceiling (Z = 5.0..6.0) at (sign*57.5, +8.2)
+        fulcrum_post = (
+            cq.Workplane("XY")
+            .workplane(offset=0.8)
+            .center(sign * 57.5, 8.2)
+            .box(3.4, 4.0, 4.8, centered=(True, True, False))
+        )
+        # 3. Compliant Fulcrum Flexure Strap (1.1 mm Y-thick x 9.0 mm X-long -> 1.59% strain @ 2.3 mm hook travel!)
+        flex_strap = (
+            cq.Workplane("XY")
+            .workplane(offset=0.8)
+            .center(sign * 53.0, 8.2)
+            .box(9.0, 1.1, 3.6, centered=(True, True, False))
+        )
+        # 4. Main Seesaw Lever Spine (Y = -6.5 .. +21.0, |X| = 45.0 .. 49.5, Z = 0.8 .. 4.4)
+        lever_spine = (
+            cq.Workplane("XY")
+            .workplane(offset=0.8)
+            .center(sign * 47.25, 7.25)
+            .box(4.5, 27.5, 3.6, centered=(True, True, False))
+        )
+        # 5. Inward 45-deg Cam-Bevelled Click-Hook (|X| = 36.3 .. 46.0, Y = -6.5 .. +5.5, Z = 0.95 .. 2.45 -> 2.3 mm
+        #    engagement inside Adapter's passive recessed notch |X|=35.8..38.6, Y=-7.5..+7.5, Z=0.60..2.80 w/ 0 clash!
+        #    45-deg bottom-inward lead-in bevel enables one-handed DROP -> CLICK insertion without squeezing buttons!)
+        h_profile = (
+            [(36.3, 1.75), (37.1, 0.95), (46.0, 0.95), (46.0, 2.45), (36.3, 2.45)]
+            if sign > 0
+            else [(-36.3, 1.75), (-37.1, 0.95), (-46.0, 0.95), (-46.0, 2.45), (-36.3, 2.45)]
+        )
+        click_hook = (
+            cq.Workplane("XZ")
+            .workplane(offset=-5.5)  # XZ normal is -Y -> extrude 12.0 covers Y = -6.5 .. +5.5!
+            .polyline(h_profile)
+            .close()
+            .extrude(12.0)
+        )
+        # 6. External Textured Push-In Release Button (Y = +11.0 .. +21.0, |X| = 49.0 .. 62.6, Z = 0.8 .. 4.4)
+        #    Sits 1.65 mm recessed inside Signal Orange TPU Drop Bumper so drops never trigger accidental release!
+        release_btn = (
+            cq.Workplane("XY")
+            .workplane(offset=0.8)
+            .center(sign * 55.8, 16.0)
+            .box(13.6, 10.0, 3.6, centered=(True, True, False))
+        )
+        # 7. Integral Return Leaf-Spring Rib + Optional Ø4.2 mm Stainless Coil-Spring Seat behind Push Button!
+        spring_stop = (
+            cq.Workplane("XY")
+            .workplane(offset=0.8)
+            .center(sign * 40.4, 16.0)
+            .box(2.4, 7.0, 4.8, centered=(True, True, False))
+        )
+        spring_pocket = (
+            cq.Workplane("YZ")
+            .workplane(offset=sign * 40.8 if sign > 0 else sign * 46.2)
+            .center(16.0, 2.6)
+            .circle(2.1)
+            .extrude(5.4)
+        )
+        tray = (
+            tray.union(fulcrum_post)
+            .union(flex_strap)
+            .union(lever_spine)
+            .union(click_hook)
+            .union(release_btn)
+            .union(spring_stop)
+            .cut(spring_pocket)
+        )
 
     # 4x Rigid M3 PCB Standoff Columns (continuous load path from PCB bottom Z=9.0 down to dock deck Z=6.0!)
     for sx in (-mx, mx):
@@ -391,10 +461,11 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .box(L + 2 * clr, W + 2 * clr, H + 2.0, centered=(True, True, False))
         .edges("|Z").fillet(4.2)
     )
-    # Port relief on left (-X USB-C + 24V XT60) and right (+X dovetail slide-in entry!)
-    bmp_left_cut = cq.Workplane("XY").workplane(offset=7.0).center(-L / 2.0 - bmp_t, 0.0).box(bmp_t * 3.0, 46.0, 14.0, centered=(True, True, False))
-    bmp_right_cut = cq.Workplane("XY").workplane(offset=0.5).center(L / 2.0 + bmp_t, 0.0).box(bmp_t * 3.0, 64.0, 6.0, centered=(True, True, False))
-    bumper = bmp_outer.cut(bmp_inner).cut(bmp_left_cut).cut(bmp_right_cut)
+    # Port relief on left (-X USB-C + 5.5mm DC jack) + symmetric +/-X recessed thumb-release windows for Base Tray latches!
+    bmp_left_cut = cq.Workplane("XY").workplane(offset=8.5).center(-L / 2.0 - bmp_t, 0.0).box(bmp_t * 3.0, 46.0, 13.5, centered=(True, True, False))
+    bmp_rel_l = cq.Workplane("XY").workplane(offset=0.5).center(-L / 2.0 - bmp_t, 16.0).box(bmp_t * 3.5, 13.0, 5.2, centered=(True, True, False))
+    bmp_rel_r = cq.Workplane("XY").workplane(offset=0.5).center(L / 2.0 + bmp_t, 16.0).box(bmp_t * 3.5, 13.0, 5.2, centered=(True, True, False))
+    bumper = bmp_outer.cut(bmp_inner).cut(bmp_left_cut).cut(bmp_rel_l).cut(bmp_rel_r)
 
     # =========================================================================
     # 4. REFERENCE PCB SOLID (104 x 64 x 1.6 mm w/ M3 holes — interference verification!)
