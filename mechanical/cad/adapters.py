@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""CellBridge Rev A — Parametric Swappable Brand Adapter Cartridges (CadQuery).
+"""CellBridge Rev A — Vertical-Stack Swappable Brand Adapter Cartridges (CadQuery).
 
-Every cartridge shares the EXACT keyed Universal Battery Dock mating nose
-(asymmetric 4.0mm top / 6.0mm bottom anti-reversal keyways + XT60/14P bay +
-internal DS28E07 Auto-ID PCB cradle) while adapting mechanically to each vendor:
-  1. Makita LXT 18V (8-pin yellow terminal block + dual slide rails)
-  2. Milwaukee M18 (5-blade heavy rails + internal 12V J2 level-shifter bay)
-  3. HiKOKI / Hitachi 18V & 36V MultiVolt (7-blade wide guide rail deck)
-  4. DeWalt 20V MAX/XR & 60V FlexVolt (interlock actuator boss depressing the
-     FlexVolt mechanical slide-switch BEFORE C1-C3 engage + local 63V boost bay!)
-  5. Dyson V6/V7/V8/V10-V15 (pistol-grip terminal cradle + 6S balance probe slot)
+Stack Order (TOP -> BOTTOM):
+  [TOP]    CellBridge Base Instrument (2.8" LCD + hidden LEDs + C-buttons facing UP!)
+             ||  Slides 12 mm into Base Underside Female Dovetail Bay + clicks locked!
+             ||  Blind-mate Vertical XT60 (X=-16, Y=0) + 14-Pin Gold Dock (X=+14, Y=0)
+  [MIDDLE] Keyed Brand Adapter Cartridge (Z = -26.0 .. +4.35 mm, mates cleanly at Z = 0!)
+             ||  Contains DS28E07 Auto-ID + Vendor-local >24V Boost / Level Shifters
+             ||  Heavy downward-facing brand T-slot slide rails / cradle
+  [BOTTOM] Cordless Battery Pack (sits flat on garage bench as rock-solid weighted base!)
 """
 
 from __future__ import annotations
@@ -37,127 +36,167 @@ class AdapterSpec:
 
 
 ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
-    AdapterSpec("adapter_makita_lxt", "Makita 18V LXT", rail_span_mm=52.0, deck_len_mm=68.0, deck_width_mm=64.0, terminal_slot_w_mm=28.0),
-    AdapterSpec("adapter_milwaukee_m18", "Milwaukee M18", rail_span_mm=56.0, deck_len_mm=72.0, deck_width_mm=68.0, terminal_slot_w_mm=34.0),
-    AdapterSpec("adapter_hikoki_multivolt", "HiKOKI 18V/36V MultiVolt", rail_span_mm=54.0, deck_len_mm=70.0, deck_width_mm=66.0, terminal_slot_w_mm=36.0),
-    AdapterSpec("adapter_dewalt_20v_60v", "DeWalt 20V XR & 60V FlexVolt", rail_span_mm=58.0, deck_len_mm=78.0, deck_width_mm=70.0, terminal_slot_w_mm=38.0, has_flexvolt_interlock=True),
-    AdapterSpec("adapter_dyson_v6_v15", "Dyson V6-V15", rail_span_mm=44.0, deck_len_mm=62.0, deck_width_mm=58.0, terminal_slot_w_mm=26.0, is_pistol_cradle=True),
+    AdapterSpec("adapter_makita_lxt", "Makita 18V LXT", rail_span_mm=52.0, deck_len_mm=92.0, deck_width_mm=68.0, terminal_slot_w_mm=28.0),
+    AdapterSpec("adapter_milwaukee_m18", "Milwaukee M18", rail_span_mm=56.0, deck_len_mm=96.0, deck_width_mm=70.0, terminal_slot_w_mm=34.0),
+    AdapterSpec("adapter_hikoki_multivolt", "HiKOKI 18V/36V MultiVolt", rail_span_mm=54.0, deck_len_mm=94.0, deck_width_mm=68.0, terminal_slot_w_mm=36.0),
+    AdapterSpec("adapter_dewalt_20v_60v", "DeWalt 20V XR & 60V FlexVolt", rail_span_mm=58.0, deck_len_mm=100.0, deck_width_mm=72.0, terminal_slot_w_mm=38.0, has_flexvolt_interlock=True),
+    AdapterSpec("adapter_dyson_v6_v15", "Dyson V6-V15", rail_span_mm=44.0, deck_len_mm=86.0, deck_width_mm=64.0, terminal_slot_w_mm=26.0, is_pistol_cradle=True),
 )
 
 
 def build_adapter(spec: AdapterSpec) -> cq.Workplane:
-    """Build single-solid watertight keyed cartridge mating directly to CellBridge Universal Dock."""
+    """Build single-solid vertical-stack keyed cartridge mating cleanly onto Base Tray underside (Z=0)."""
     body_h = 22.0
-    # 1. Universal Dock Mating Collar (left -X face mates cleanly onto Base Unit +X dock!)
+    z_top = -0.25  # 0.25 mm sliding clearance beneath Base Tray bottom face (Z = 0.0)
+    z_bot = z_top - body_h  # -22.25 mm
+
+    # 1. Main Cartridge Body (Z = -22.25 .. -0.25 mm)
     body = (
         cq.Workplane("XY")
-        .center(spec.deck_len_mm / 2.0, 0.0)
+        .workplane(offset=z_bot)
+        .center(0.0, 0.0)
         .box(spec.deck_len_mm, spec.deck_width_mm, body_h, centered=(True, True, False))
         .edges("|Z").fillet(3.5)
     )
-    # Asymmetric polarization key slots on -X mating nose (4.5 mm top / 6.5 mm bottom for 0.25 mm sliding clearance)
-    nose_recess = (
+
+    # 2. TOP FACE (+Z): Male Dovetail Slide-Lock Collar mating into Base Tray underside (Z = 0 .. +4.35 mm)!
+    neck = (
         cq.Workplane("XY")
-        .workplane(offset=2.0)
-        .center(2.0, 0.0)
-        .box(8.0, 56.6, 16.6, centered=(True, True, False))
+        .workplane(offset=z_top - 0.2)
+        .center(0.0, 0.0)
+        .box(76.0, 55.2, 4.5, centered=(True, True, False))
     )
-    key_slot_top = (
+    # Dovetail top retention flanges engaging Base Tray's undercut wings (Z = +2.25 .. +4.35 mm -> locks Z!)
+    flange = (
         cq.Workplane("XY")
-        .workplane(offset=13.75)
-        .center(2.0, 26.0)
-        .box(8.0, 4.5, 3.5, centered=(True, True, False))
+        .workplane(offset=2.25)
+        .center(0.0, 0.0)
+        .box(76.0, 61.6, 2.1, centered=(True, True, False))
     )
-    key_slot_bot = (
+    # Asymmetric anti-reversal polarization keys (top +Y 3.8 mm, bottom -Y 5.8 mm -> fits ONLY one way!)
+    key_top = (
         cq.Workplane("XY")
-        .workplane(offset=3.75)
-        .center(2.0, -25.0)
-        .box(8.0, 6.5, 3.5, centered=(True, True, False))
+        .workplane(offset=4.2)
+        .center(0.0, 22.0)
+        .box(70.0, 3.8, 1.1, centered=(True, True, False))
     )
-    # Internal PCB & local boost/level-shifter bay (accessible via bottom screw cover)
+    key_bot = (
+        cq.Workplane("XY")
+        .workplane(offset=4.2)
+        .center(0.0, -21.0)
+        .box(70.0, 5.8, 1.1, centered=(True, True, False))
+    )
+    # Rear spring-latch thumb tab (+X grip edge) for quick 1-hand cartridge swap!
+    thumb_tab = (
+        cq.Workplane("XY")
+        .workplane(offset=z_top - 8.0)
+        .center(spec.deck_len_mm / 2.0 + 3.0, 0.0)
+        .box(7.0, 22.0, 8.0, centered=(True, True, False))
+    )
+    body = body.union(neck).union(flange).union(key_top).union(key_bot).union(thumb_tab)
+
+    # 3. Internal Adapter PCB & Local HV Boost Bay + Vertical Blind-Mate XT60 & 14P Through-Ports!
     pcb_bay = (
         cq.Workplane("XY")
-        .workplane(offset=2.5)
-        .center(spec.deck_len_mm / 2.0 + 4.0, 0.0)
-        .box(spec.deck_len_mm - 16.0, spec.deck_width_mm - 12.0, 12.0, centered=(True, True, False))
+        .workplane(offset=z_bot + 3.5)
+        .center(0.0, 0.0)
+        .box(spec.deck_len_mm - 14.0, spec.deck_width_mm - 14.0, 14.0, centered=(True, True, False))
     )
-    # Precision XT60 (y=+10.5) & 14-Pin Signal Dock (y=-3.0) bulkhead pass-through ports connecting nose_recess -> pcb_bay!
-    xt60_thru = (
+    # Exact vertical alignment with Base Tray's down-facing XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0)!
+    v_xt60_thru = (
         cq.Workplane("XY")
-        .workplane(offset=9.0)
-        .center(9.0, 10.5)
-        .box(12.0, 16.6, 9.0, centered=(True, True, False))
+        .workplane(offset=z_bot + 10.0)
+        .center(-16.0, 0.0)
+        .box(17.0, 10.5, 20.0, centered=(True, True, False))
     )
-    sig14_thru = (
+    v_sig14_thru = (
         cq.Workplane("XY")
-        .workplane(offset=9.0)
-        .center(9.0, -3.0)
-        .box(12.0, 20.5, 9.2, centered=(True, True, False))
+        .workplane(offset=z_bot + 10.0)
+        .center(14.0, 0.0)
+        .box(22.0, 11.5, 20.0, centered=(True, True, False))
     )
-    body = body.cut(nose_recess).cut(key_slot_top).cut(key_slot_bot).cut(pcb_bay).cut(xt60_thru).cut(sig14_thru)
+    body = body.cut(pcb_bay).cut(v_xt60_thru).cut(v_sig14_thru)
 
-    # 2. Brand-Specific Battery Engagement Top Deck (+Z face)
+    # 4. BOTTOM FACE (-Z): Heavy Downward-Facing Brand Battery Slide Rails / Pistol Cradle!
     if spec.is_pistol_cradle:
-        # Dyson pistol-grip terminal cradle collar + 6S balance probe access slot
         cradle = (
             cq.Workplane("XY")
-            .workplane(offset=body_h - 0.5)
-            .center(spec.deck_len_mm / 2.0 + 2.0, 0.0)
-            .box(38.0, 44.0, 16.5, centered=(True, True, False))
+            .workplane(offset=z_bot - 16.0)
+            .center(0.0, 0.0)
+            .box(40.0, 44.0, 16.5, centered=(True, True, False))
             .edges("|Z").fillet(4.0)
         )
         cradle_bore = (
             cq.Workplane("XY")
-            .workplane(offset=body_h)
-            .center(spec.deck_len_mm / 2.0 + 2.0, 0.0)
-            .box(31.0, 36.0, 17.0, centered=(True, True, False))
+            .workplane(offset=z_bot - 16.5)
+            .center(0.0, 0.0)
+            .box(32.0, 36.0, 17.0, centered=(True, True, False))
             .edges("|Z").fillet(2.5)
         )
         body = body.union(cradle).cut(cradle_bore)
     else:
-        # Dual T-slot battery slide rails (Makita / Milwaukee / HiKOKI / DeWalt)
         for sign in (-1.0, 1.0):
             rail_stem = (
                 cq.Workplane("XY")
-                .workplane(offset=body_h - 0.5)
-                .center(spec.deck_len_mm / 2.0 + 4.0, sign * (spec.rail_span_mm / 2.0))
-                .box(spec.deck_len_mm - 12.0, 4.2, 6.5, centered=(True, True, False))
+                .workplane(offset=z_bot - 6.5)
+                .center(0.0, sign * (spec.rail_span_mm / 2.0))
+                .box(spec.deck_len_mm - 12.0, 4.4, 7.0, centered=(True, True, False))
             )
             rail_lip = (
                 cq.Workplane("XY")
-                .workplane(offset=body_h + 3.5)
-                .center(spec.deck_len_mm / 2.0 + 4.0, sign * (spec.rail_span_mm / 2.0 - 2.0))
-                .box(spec.deck_len_mm - 12.0, 7.2, 2.5, centered=(True, True, False))
+                .workplane(offset=z_bot - 6.5)
+                .center(0.0, sign * (spec.rail_span_mm / 2.0 - 2.2))
+                .box(spec.deck_len_mm - 12.0, 7.6, 2.6, centered=(True, True, False))
             )
             body = body.union(rail_stem).union(rail_lip)
 
-    # Terminal Blade Contact Slot through top deck into internal PCB bay
+    # Terminal Blade Contact Slot through bottom deck into internal PCB bay
     blade_slot = (
         cq.Workplane("XY")
-        .workplane(offset=12.0)
-        .center(spec.deck_len_mm - 14.0, 0.0)
-        .box(10.0, spec.terminal_slot_w_mm, body_h, centered=(True, True, False))
+        .workplane(offset=z_bot - 2.0)
+        .center(-18.0, 0.0)
+        .box(12.0, spec.terminal_slot_w_mm, 10.0, centered=(True, True, False))
     )
     body = body.cut(blade_slot)
 
-    # DeWalt 60V FlexVolt Safety Interlock Boss: physically engages slide-switch BEFORE C1-C3 mate!
+    # DeWalt 60V FlexVolt Downward Mechanical Interlock Boss (depresses pack slide-switch BEFORE C1-C3 mate!)
     if spec.has_flexvolt_interlock:
         fv_boss = (
             cq.Workplane("XY")
-            .workplane(offset=body_h - 0.5)
-            .center(spec.deck_len_mm - 26.0, 0.0)
-            .box(8.0, 6.0, 8.5, centered=(True, True, False))
+            .workplane(offset=z_bot - 8.5)
+            .center(2.0, 0.0)
+            .box(8.0, 6.0, 9.0, centered=(True, True, False))
         )
-        fv_sw_bore = (
+        fv_bore = (
             cq.Workplane("XY")
-            .workplane(offset=12.0)
-            .center(spec.deck_len_mm - 26.0, 0.0)
+            .workplane(offset=z_bot - 9.0)
+            .center(2.0, 0.0)
             .circle(2.2)
-            .extrude(body_h)
+            .extrude(16.0)
         )
-        body = body.union(fv_boss).cut(fv_sw_bore)
+        body = body.union(fv_boss).cut(fv_bore)
 
     return body
+
+
+def build_reference_battery_pack() -> cq.Workplane:
+    """Reference cordless power-tool battery pack solid (118 x 78 x 64 mm) for vertical-stack assembly views."""
+    pack = (
+        cq.Workplane("XY")
+        .workplane(offset=-92.0)
+        .center(0.0, 0.0)
+        .box(118.0, 78.0, 62.0, centered=(True, True, False))
+        .edges("|Z").fillet(5.0)
+    )
+    # Top slide-rail deck on battery pack
+    deck = (
+        cq.Workplane("XY")
+        .workplane(offset=-30.5)
+        .center(0.0, 0.0)
+        .box(86.0, 56.0, 7.5, centered=(True, True, False))
+        .edges("|Z").fillet(2.0)
+    )
+    return pack.union(deck)
 
 
 def export_all_adapters() -> list[Path]:
@@ -171,7 +210,7 @@ def export_all_adapters() -> list[Path]:
         cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}.step"))
         cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}.stl"))
         written.append(step_p)
-    print(f"Exported {len(written)} Swappable Brand Adapter Cartridges to {OUT_DIR}")
+    print(f"Exported {len(written)} Vertical-Stack Swappable Brand Cartridges to {OUT_DIR}")
     return written
 
 

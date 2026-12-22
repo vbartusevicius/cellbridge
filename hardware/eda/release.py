@@ -179,14 +179,8 @@ def main() -> int:
     _export_gerbers(board, gerb_zip)
     _export_bom_and_cpl(board, bom_meta, bom_csv, cpl_csv)
 
-    # Export clean SVG renders of Top & Bottom copper + silkscreen
-    for suffix, layers in [("top", "F.Cu,F.SilkS,F.Fab,Edge.Cuts"), ("bottom", "B.Cu,B.SilkS,B.Fab,Edge.Cuts")]:
-        subprocess.run(
-            ["kicad-cli", "pcb", "export", "svg", "-l", layers, "--page-size-mode", "2",
-             "-o", str(REL_DIR / f"cellbridge_base_{suffix}.svg"), str(PCB_PATH)],
-            check=True,
-            capture_output=True,
-        )
+    # Export crisp 200% realistic green-soldermask SVGs for ALL 4 layers (F.Cu, B.Cu, In1.Cu, In2.Cu) + silkscreen
+    subprocess.run([sys.executable, str(ROOT / "hardware" / "eda" / "render_board.py")], check=True)
 
     # Gate 2: Run jlc_cpl_audit.py (0 FAILs required!)
     audit_res = subprocess.run(

@@ -1,4 +1,5 @@
-"""Mechanical CAD Single-Solid, Zero-Interference, Load-Path, Blind-Hole & Drawing Audit Tests."""
+"""Mechanical CAD Tests: Vertical-Stack Single-Solid, Zero-Interference, Hidden LED Skin,
+True C-Shaped Buttons, Blind Buzzer, Underside Dovetail Dock & High-Contrast HLR SVG Audit."""
 
 from __future__ import annotations
 
@@ -14,7 +15,15 @@ sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
 from adapters import ADAPTER_SPECS, build_adapter, export_all_adapters  # noqa: E402
 from drawings import generate_drawings  # noqa: E402
-from enclosure import build_base_parts, export_base_enclosure, load_spec  # noqa: E402
+from enclosure import (  # noqa: E402
+    BZ_X,
+    BZ_Y,
+    LED_XS,
+    LED_Y,
+    build_base_parts,
+    export_base_enclosure,
+    load_spec,
+)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -31,7 +40,7 @@ def test_base_enclosure_single_solid_and_zero_interference() -> None:
         assert len(solids) == 1, f"{name} must be single-solid (Solids=1), got {len(solids)}"
         assert wp.val().Volume() > 100.0, f"{name} volume suspiciously tiny"
 
-    # Pairwise interference check across ALL 5 parts (Tray, Lid, Diffuser, Bumper, Reference PCB)
+    # Pairwise interference check across ALL 4 Base parts (Tray, Lid, Drop Bumper, Reference PCB)
     names = list(parts.keys())
     for i in range(len(names)):
         for j in range(i + 1, len(names)):
@@ -41,40 +50,51 @@ def test_base_enclosure_single_solid_and_zero_interference() -> None:
             assert vol < 1e-3, f"3D interference between {names[i]} and {names[j]}: {vol:.3f} mm3"
 
 
-def test_blind_buzzer_diaphragm_and_m3_standoff_load_path() -> None:
+def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     spec = load_spec()
     parts = build_base_parts(spec)
     lid = parts["cellbridge_base_lid"].val()
     tray = parts["cellbridge_base_tray"].val()
     H = float(spec["mechanical"]["enclosure_mm"]["height"])
 
-    # Verify blind buzzer diaphragm over BZ1 is SEALED (solid at roof skin Z = H - 0.4 mm, hollow at Z = H - 1.5 mm)
-    bzx = float(spec["ui_anchors_mm"]["BZ1_BUZZER"]["x"])
-    bzy = -float(spec["ui_anchors_mm"]["BZ1_BUZZER"]["y"])
-    assert lid.isInside(cq.Vector(bzx, bzy, H - 0.40)), "Buzzer roof skin must remain sealed (no dust hole!)"
-    assert not lid.isInside(cq.Vector(bzx, bzy, H - 1.50)), "Buzzer internal thinning pocket missing"
+    # 1. Verify ALL 3 Hidden LEDs have continuous solid 0.40 mm plastic roof skin (ZERO cut-through holes!)
+    for lx in LED_XS:
+        assert lid.isInside(cq.Vector(lx, LED_Y, H - 0.20)), f"Hidden LED at X={lx} roof skin pierced!"
+        assert not lid.isInside(cq.Vector(lx, LED_Y, H - 1.50)), f"Hidden LED at X={lx} light-baffle bore missing!"
 
-    # Verify M3 boss continuous load path down to tray floor (solid at Z = 0.4 mm under pilot bore, solid wall at r=2.6 mm)
+    # 2. Verify blind buzzer diaphragm is sealed (0.90 mm roof skin intact, thinned beneath!)
+    assert lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 0.55)), "Buzzer roof skin must remain sealed!"
+    assert not lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 1.60)), "Buzzer internal thinning pocket missing!"
+
+    # 3. Verify Base Tray underside vertical XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0) pass cleanly through deck!
+    assert not tray.isInside(cq.Vector(-16.0, 0.0, 5.0)), "Base underside vertical XT60 dock bay blocked!"
+    assert not tray.isInside(cq.Vector(14.0, 0.0, 5.0)), "Base underside vertical 14P signal bay blocked!"
+
+    # 4. Verify M3 standoff continuous load path
     mx = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_x"]) / 2.0
     my = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_y"]) / 2.0
-    assert tray.isInside(cq.Vector(mx, my, 0.40)), "M3 boss floor must remain blind (no thru-hole)"
-    assert tray.isInside(cq.Vector(mx + 2.6, my, 5.0)), "M3 boss standoff wall missing"
+    assert tray.isInside(cq.Vector(mx + 2.6, my, 7.5)), "M3 standoff wall missing!"
 
 
-def test_all_5_swappable_adapters_single_solid() -> None:
+def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -> None:
+    base_tray = build_base_parts()["cellbridge_base_tray"].val()
     for aspec in ADAPTER_SPECS:
         wp = build_adapter(aspec)
         solid = wp.val()
         solids = solid.Solids()
         assert len(solids) == 1, f"{aspec.slug} must be Solids=1, got {len(solids)}"
-        assert solid.Volume() > 10000.0
-        # Verify unobstructed XT60 (y=+10.5) & 14P Dock (y=-3.0) bulkhead passage from nose_recess into pcb_bay!
-        assert not solid.isInside(cq.Vector(9.0, 10.5, 12.0)), f"{aspec.slug} XT60 dock channel blocked!"
-        assert not solid.isInside(cq.Vector(9.0, -3.0, 12.0)), f"{aspec.slug} 14P signal dock channel blocked!"
+        assert solid.Volume() > 15000.0
+        # Verify unobstructed vertical XT60 (X=-16, Y=0) & 14P Dock (X=+14, Y=0) channels straight into Base!
+        assert not solid.isInside(cq.Vector(-16.0, 0.0, 0.0)), f"{aspec.slug} vertical XT60 dock channel blocked!"
+        assert not solid.isInside(cq.Vector(14.0, 0.0, 0.0)), f"{aspec.slug} vertical 14P dock channel blocked!"
+        # Verify 0.0 mm3 interference when locked into Base Tray's underside dovetail bay!
+        inter = solid.intersect(base_tray)
+        vol = inter.Volume() if inter is not None else 0.0
+        assert vol < 1e-3, f"3D interference between {aspec.slug} and Base Tray dovetail bay: {vol:.3f} mm3"
 
 
 def test_cad_audit_script_on_steps_and_svgs() -> None:
-    # 1. Full 5-part Base Unit assembly (Tray + Lid + Diffuser + Bumper + Ref PCB) -> 0 interference!
+    # 1. Full 4-part Base Unit assembly (Tray + Lid + Bumper + Ref PCB) -> 0 interference!
     res = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "cad_audit.py"), str(ROOT / "mechanical" / "build")],
         capture_output=True,
@@ -83,7 +103,7 @@ def test_cad_audit_script_on_steps_and_svgs() -> None:
     )
     assert res.returncode == 0, f"Base assembly cad_audit failed:\n{res.stdout}\n{res.stderr}"
 
-    # 2. Each swappable brand adapter audited individually (mutually exclusive cartridges)
+    # 2. Each swappable vertical-stack brand adapter audited individually
     for step_p in sorted((ROOT / "mechanical" / "build" / "adapters").glob("*.step")):
         ares = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "cad_audit.py"), str(step_p)],
@@ -93,7 +113,7 @@ def test_cad_audit_script_on_steps_and_svgs() -> None:
         )
         assert ares.returncode == 0, f"Adapter cad_audit failed on {step_p.name}:\n{ares.stdout}\n{ares.stderr}"
 
-    # 3. Verify HLR SVG drawings have zero overlapping text labels
+    # 3. Verify ALL 3 high-contrast HLR SVG drawings have zero overlapping text labels!
     for svg_p in sorted((ROOT / "mechanical" / "drawings").glob("*.svg")):
         sres = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "cad_audit.py"), "--check-svg", str(svg_p)],

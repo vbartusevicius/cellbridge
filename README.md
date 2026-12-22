@@ -1,10 +1,21 @@
 # CellBridge — Universal 0–75 V Battery Diagnostic, Safe-Wake & BMS Service Instrument
 
-> **One rugged garage instrument + keyed swappable brand cartridges** for diagnosing, health-gated soft-lockout resetting, load-IR testing, and externally rebalancing cordless power-tool & vacuum batteries — engineered from Rev A for **12 V, 18 V/20 V, 36 V/40 V, and 56 V/60 V+ (up to 75 V DC)** ecosystems.
+> **One rugged vertical-stack garage instrument + keyed swappable brand cartridges** for diagnosing, health-gated soft-lockout resetting, load-IR testing, and externally rebalancing cordless power-tool & vacuum batteries — engineered from Rev A for **12 V, 18 V/20 V, 36 V/40 V, and 56 V/60 V+ (up to 75 V DC)** ecosystems.
 
-![Base PCB Top](docs/assets/cellbridge_base_top.svg)
-![Base Enclosure Engineering Sheet](docs/assets/cellbridge_enclosure_sheet.svg)
-![Swappable Brand Adapter Cartridges](docs/assets/cellbridge_adapters_sheet.svg)
+## Visual Hardware, Vertical-Stack CAD & 200% All-Layer PCB Views
+
+### 1. Vertical-Stack Architecture (`Top: Base Console -> Mid: Keyed Adapter -> Bottom: Battery Pack`)
+![Vertical Stack Assembly](docs/assets/cellbridge_stack_assembly.svg)
+
+### 2. Aligned Top Console Face (2.8" 320×240 IPS LCD + Hidden 0.40 mm Skin LEDs + 3× C-Shaped Buttons)
+![2.8-inch IPS LCD Console Face](docs/assets/cellbridge_lcd_2_8in_ui.svg)
+![Base Console Enclosure Engineering Sheet](docs/assets/cellbridge_enclosure_sheet.svg)
+![Swappable Vertical-Stack Brand Cartridges](docs/assets/cellbridge_adapters_sheet.svg)
+
+### 3. 4-Layer KiCad 10 PCB (200% Zoom — All 4 Copper Layers + KLC Silkscreen)
+![All 4 PCB Layers Sheet](docs/assets/pcb_all_layers_sheet.svg)
+
+- Individual 200% SVGs: [Top `F.Cu + F.SilkS`](docs/assets/pcb_top.svg) · [Bottom Mirrored `B.Cu + B.SilkS`](docs/assets/pcb_bottom.svg) · [Inner 1 `In1.Cu` GND Plane](docs/assets/pcb_in1_gnd.svg) · [Inner 2 `In2.Cu` Power & Signal](docs/assets/pcb_in2_pwr.svg)
 
 ---
 
