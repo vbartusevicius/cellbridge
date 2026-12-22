@@ -27,7 +27,7 @@ mechanical:
     copper_outer_oz: 1.0
     copper_inner_oz: 1.0
     surface_finish: "ENIG-RoHS"
-    conformal_coating: "Acrylic conformal coat recommended for PVT workshop dust protection"
+    conformal_coating: "Acrylic conformal coat MANDATORY from EVT (masked off mating pins/buttons) for conductive workshop swarf & 70V tracking immunity"
     max_component_height_top_mm: 9.0
     max_component_height_bot_mm: 8.5
 
@@ -36,7 +36,7 @@ ui_anchors_mm:
   J2:   {x: -39.8, y: -10.0, rot: 270.0, side: "top",    role: "Flush 5V USB-C (5.1k Rd) -> ESP32-S3 Native USB CDC/WebUI"}
   J5:   {x: -29.0, y:  10.0, rot: 0.0,   side: "top",    role: "Compact 5.5x2.1mm 5A DC Barrel Jack (External 12-24V Workshop Brick)"}
   J1:   {x: -10.16, y: -1.27, rot: 270.0, side: "bottom", role: "Straight-Down (-Z) 18P (2x9) Universal Blind-Mate I2C + 0-75V Dock"}
-  J4:   {x: -16.0, y:  21.5, rot: 90.0,  side: "top",    role: "2.4-inch 320x240 SPI IPS TFT LCD 8-Pin Header (ST7789)"}
+  J4:   {x: -16.0, y:  21.5, rot: 90.0,  side: "top",    role: "2.4-inch 320x240 SPI IPS TFT LCD 8-Pin Header (GMT024-08-SPI8P ST7789 1:1 pinout)"}
   BZ1:  {x:  16.0, y:  20.0, rot: 0.0,   side: "top",    role: "4 kHz workshop alert buzzer under 0.90 mm sealed blind diaphragm"}
   LED1: {x:  24.0, y: -16.5, rot: 0.0,   side: "top",    role: "Hidden Status RGB LED 1 (Power / Adapter ID) under 0.40 mm skin"}
   LED2: {x:  30.0, y: -16.5, rot: 0.0,   side: "top",    role: "Hidden Status RGB LED 2 (Health Verdict) under 0.40 mm skin"}
@@ -46,8 +46,11 @@ ui_anchors_mm:
   SW3:  {x:  30.0, y:  13.0, rot: 0.0,   side: "top",    role: "C-Button 3 (WRITE-ARM — 22k on 1-pin ADC1 resistor ladder)"}
 
 safety_contracts:
-  pack_voltage_sense_max_v: 75.0
-  pack_tvs_standoff_v: 75.0
+  pack_voltage_sense_max_v: 70.0
+  pack_tvs_standoff_v: 70.0
+  pack_tvs_clamp_max_v: 113.0
+  pack_hv_fet_rating_v: 150.0
+  pack_fuse_rating_v: 125.0
   min_cell_voltage_revive_v: 2.50
   hard_copper_dendrite_floor_v: 2.00
   max_blind_wake_delta_v: 0.50
@@ -67,21 +70,21 @@ power_rails:
   VIN_BUS: "OR-ed DC input bus (5-24V) feeding TPS54360B + controlled <=24V safe-wake stage"
   P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, NE555 pulse guard, RGB LEDs, buzzer)"
   P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, W25Q128, INA226, 2.4in IPS LCD, switched ADAPT_3V3)"
-  PACK_POS: "0-75 V battery pack positive rail (15A 75V fuse + SMCJ75CA TVS + NE555-capped 24.2ms 2A pulse-IR load)"
+  PACK_POS: "0-70 V battery pack positive rail (15A 125V JFC2410 fuse + SMCJ70CA 113V-clamp TVS + 150V HV FETs + TLC555-capped 24.2ms 2A pulse-IR load)"
   ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V switched aux supply exported on 18P Pin 12 for adapter-local HV boost/UART"
   ADAPT_3V3: "Switched 3.3V logic rail exported on 18P Pin 13 for adapter STM32G031 MCU & AT24C02 ID EEPROM"
 
 critical_bom:
   U1:
-    role: "Single-MCU Universal Base Controller (240 MHz Dual-Core, Wi-Fi/BLE WebUI, Native USB-C, Dual I2C, SPI LCD/Vault, AN4221 Adapter Flasher)"
-    mpn: "ESP32-S3-WROOM-1-N16R8"
+    role: "Single-MCU Universal Base Controller (240 MHz Dual-Core, Wi-Fi/BLE WebUI, Native USB-C, 16 MB Flash + 2 MB Quad PSRAM -> IO35-37 FREE!, Dual I2C, SPI LCD/Vault, AN4221 Adapter Flasher)"
+    mpn: "ESP32-S3-WROOM-1-N16R2"
     manufacturer: "Espressif Systems"
-    lcsc: "C2913202"
+    lcsc: "C2913205"
     jlc_class: "Extended"
-    dual_source: "ESP32-S3-WROOM-1-N8R8 (C2913201) | Mouser 356-ESP32S3WROOM1168"
+    dual_source: "ESP32-S3-WROOM-1-N8R2 (C2913203) | Mouser 356-ESP32S3WROOM1162"
     package: "ESP32-S3-WROOM-1"
     height_mm: 3.10
-    datasheet_ref: "Espressif ESP32-S3-WROOM-1 Datasheet v1.8 (41-pad castellated)"
+    datasheet_ref: "Espressif ESP32-S3-WROOM-1 Datasheet v1.8 Table 3 (Quad PSRAM leaves GPIO35-37 fully available)"
   U2:
     role: "Primary 60 V Buck Converter (VIN_BUS -> P5V_MAIN, 3.5 A)"
     mpn: "TPS54360BDDAR"
@@ -113,20 +116,20 @@ critical_bom:
     height_mm: 1.75
     datasheet_ref: "Winbond W25Q128JV Rev H"
   U5:
-    role: "Hardware Non-Retriggerable 24.2 ms Pulse-IR Safety Monostable (1.1*22k*1uF, Hard-Killed by INA226 ALERT_N)"
-    mpn: "NE555DR"
+    role: "CMOS Rail-to-Rail (4.95V VOH) Hardware Non-Retriggerable 24.2 ms Pulse-IR Safety Monostable (1.1*22k*1uF, 2N7002 5V level-shifted edge trigger, Hard-Killed by INA226 ALERT_N)"
+    mpn: "TLC555IDR"
     manufacturer: "Texas Instruments"
-    lcsc: "C46749"
-    jlc_class: "Basic"
-    dual_source: "ST NE555DT (C7593) | DigiKey 296-1411-1-ND"
+    lcsc: "C6987"
+    jlc_class: "Extended"
+    dual_source: "TI LMC555CMX/NOPB (C90760) | DigiKey 296-1857-1-ND"
     package: "SOIC-8_3.9x4.9mm_P1.27mm"
     height_mm: 1.75
-    datasheet_ref: "TI SLFS022I (Hardware fail-safe: ESP32 freeze cannot hold 75V pulse load ON)"
+    datasheet_ref: "TI SLFS043I (CMOS rail-to-rail 4.95V gate drive; ESP32 freeze cannot hold HV pulse load ON)"
   U7:
     role: "16-Bit Precision Low-Side Current & Power Monitor (10 mOhm Kelvin Shunt on PACK_NEG -> GND; I2C0 isolated)"
     mpn: "INA226AIDGSR"
     manufacturer: "Texas Instruments"
-    lcsc: "C48980"
+    lcsc: "C49851"
     jlc_class: "Extended"
     dual_source: "TI INA226AIDGST | DigiKey 296-34848-1-ND"
     package: "MSOP-10_3x3mm_P0.5mm"
@@ -136,7 +139,7 @@ critical_bom:
     role: "Smart-Edge Brand Cartridge MCU (Flashed automatically in-dock via ST AN4221 ROM I2C Bootloader — zero ST-Link!)"
     mpn: "STM32G031F8P6"
     manufacturer: "STMicroelectronics"
-    lcsc: "C529332"
+    lcsc: "C529334"
     jlc_class: "Extended"
     dual_source: "STM32G030F6P6 (C529330) | Mouser 511-STM32G031F8P6"
     package: "TSSOP-20_4.4x6.5mm_P0.65mm"
@@ -144,7 +147,7 @@ critical_bom:
     datasheet_ref: "ST DS12992 (PB6/PB7 I2C1 AN4221 Bootloader, PF2-NRST, PA14-BOOT0)"
 
 derived:
-  mcu_family: "ESP32-S3-WROOM-1-N16R8"
+  mcu_family: "ESP32-S3-WROOM-1-N16R2"
   mcu_pins:
     4:  {gpio: 4,  net: "ADC_PACK_V",    role: "ADC1_CH3 High-Side 0-75V Pack Voltage Sense"}
     5:  {gpio: 5,  net: "ADC_VIN_BUS",   role: "ADC1_CH4 External 5-24V Input Voltage Sense"}
@@ -171,5 +174,5 @@ derived:
     32: {gpio: 39, net: "LCD_BL_PWM",    role: "2.4in IPS LCD Backlight PWM"}
     33: {gpio: 40, net: "RLY_K1_WAKE",   role: "Safe-Wake Relay K1 (<=24V VIN_BUS)"}
     34: {gpio: 41, net: "WAKE_CC_EN",    role: "Safe-Wake Current-Limit P-MOSFET (0.73A)"}
-    35: {gpio: 42, net: "PULSE_TRIG_N",  role: "AC-Coupled Trigger -> NE555 24.2ms Hardware Pulse-IR Cap"}
+    35: {gpio: 42, net: "PULSE_TRIG",    role: "Active-HIGH -> Q13 2N7002 5V Level-Shifted AC Edge Trigger -> TLC555 24.2ms Pulse-IR Cap"}
     39: {gpio: 1,  net: "BTN_ADC",       role: "ADC1_CH0 1-Pin 3-Button Resistor Ladder (2.2k/6.8k/22k)"}

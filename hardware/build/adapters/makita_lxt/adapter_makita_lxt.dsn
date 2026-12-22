@@ -38,7 +38,7 @@
       (place C1 -11500 14000 front 0 (PN 100nF))
     )
     (component "SOIC-8_3.9x4.9mm_P1.27mm"
-      (place U2 -4500 11500 front 0 (PN AT24C02_0x01))
+      (place U2 -4500 11500 front 0 (PN M24C02_0x01))
     )
     (component "TSSOP-20_4.4x6.5mm_P0.65mm"
       (place U1 -18500 10500 front 90 (PN STM32G031F8P6))

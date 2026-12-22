@@ -24,12 +24,12 @@
 | **`TheRepairforge/PocketOBI` / `PocketOBI-BSL`** | Free DIY (ESP32-C3 + CYD TFT) | Standalone handheld readers (separate repo & build per brand: LXT, BSL, planned XGT) | No ready-made commercial unit, PolyForm Noncommercial license, separate hardware per brand, DIY screen calibration/driver bugs, **comms-only (no IR load, no safe wake, no balancing)**. |
 | **`PowerDiag` (Amazon) / `Nabla` M18 Board** | $30–€120 **per brand** | Single-brand passive reader/reset dongle (HiKOKI D1H SE, Makita BTC04 clone, M18 board) | Forces buying 4–5 separate gadgets for mixed fleets; **zero load-IR testing** (cannot detect fake cells or weak high-IR cells), **zero safe pre-charge wake**, **zero cell balancing**, no onboard backup vault. |
 
-## 3. CellBridge Differentiators (Why Workshops, Fleets & Pros Upgrade)
+## 3. CellBridge Rev B Differentiators (Why Workshops, Fleets & Pros Upgrade)
 
-1. **One Rugged 0–75 V Universal Base + Cheap Keyed Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one drop-resistant garage instrument covering 12 V through 60 V+ packs.
+1. **One Rugged `0–70 V DC` Universal Base + Smart-Edge `STM32G031` Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one compact `100 × 66 × 27 mm` IP54-hardened garage instrument covering 12 V through 60 V FlexVolt / 56 V EGO packs over an unbrickable `18P` I²C dock (`ST AN4221` auto-flashing in `< 1.5 s`).
 2. **Active Power Hardware (Missing From Every Existing OBI Tool):**
-   - `10 A` short-pulse electronic load exposes weak/counterfeit cells that look normal at 4.1 V open-circuit.
-   - Hardware-gated `0.05–2.0 A` safe CC pre-charge wake replaces dangerous wire-jumping between live packs.
-   - `5S/6S` fused external cell-tap balancing (DeWalt 20V, Bosch 18V, Milwaukee M12, Dyson) + Universal Internal Balance Harness for opened Milwaukee M18 HO / Festool / Metabo packs.
-3. **Standalone Garage Verdict + Zero-App Browser Workbench:** Recessed 1.3" OLED + RGB lightbar + buzzer works without a phone/PC; plugging USB-C or joining Wi-Fi opens the full live dashboard, oscilloscope, and printable **Battery Health Certificate (PDF/JSON)** for used-battery sales, fleet culling, and warranty disputes.
-4. **Hardware Safety Interlock + 16 MB Onboard Snapshot Vault:** Mandatory pre-write EEPROM backup + non-bypassable cell health gate (`>= 2.50 V/cell`, `ΔV` & temp verified) prevents garage fires and accidental BMS bricking.
+   - `2.0 A @ 0–70 V` (`<= 25 ms` `TLC555IDR` hardware-capped) pulse-IR load exposes weak/counterfeit cells that look normal at `4.1 V` open-circuit.
+   - Hardware-gated `<= 0.73 A` `K1` safe pre-charge wake (+ cartridge-local `42.5–50.2 V` HV boost for HiKOKI/DeWalt) replaces dangerous wire-jumping between live packs.
+   - Cartridge-encapsulated external `5S/6S` cell-tap balancing (DeWalt 20V, Bosch 18V, Dyson 6S) + Universal Internal Balance Harness for opened Milwaukee M18 HO / Festool / Metabo packs.
+3. **Standalone Garage Verdict + Zero-App Browser Workbench:** Flush-lensed **`2.4"` SPI IPS LCD (`240×320`)** + 3× hidden through-plastic RGB LEDs + 3× C-shaped living-hinge buttons + sealed buzzer works without a phone/PC; joining the `ESP32-S3-N16R2` Wi-Fi AP or plugging USB-C opens the full live dashboard and printable **Battery Health Certificate (PDF/JSON)** for used-battery sales, fleet culling, and warranty disputes.
+4. **Hardware Safety Interlock + `16 MB` Onboard Snapshot Vault:** Mandatory CRC-32 pre-write EEPROM backup (`W25Q128`) + non-bypassable cell health gate (`>= 2.50 V/cell`, `ΔV` & temp verified) prevents garage fires and accidental BMS bricking.

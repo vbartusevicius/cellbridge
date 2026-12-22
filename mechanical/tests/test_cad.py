@@ -21,6 +21,7 @@ from enclosure import (  # noqa: E402
     LED_XS,
     LED_Y,
     build_base_parts,
+    build_dock_blank_plug,
     export_base_enclosure,
     load_spec,
 )
@@ -81,12 +82,20 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     my = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_y"]) / 2.0
     assert tray.isInside(cq.Vector(mx + 2.5, my, 7.2)), "M3 standoff wall missing!"
 
-    # 5. Verify Base Tray owns BOTH integrated +/-X spring-click push-release latches (hook + external thumb button!)
+    # 5. Verify Base Tray owns BOTH integrated +/-X spring-click push-release latches + CLOSED 0.80 mm bottom floor!
     for sign in (-1.0, 1.0):
+        assert tray.isInside(cq.Vector(sign * 41.6, 6.75, 0.40)), f"Latch pocket bottom floor ({sign}) pierced!"
         assert tray.isInside(cq.Vector(sign * 31.6, 0.0, 1.6)), f"Base Tray inward click-hook ({sign}) missing!"
         assert tray.isInside(cq.Vector(sign * 50.5, 14.5, 2.5)), f"Base Tray push-release button ({sign}) missing!"
         assert tray.isInside(cq.Vector(sign * 43.0, 7.2, 2.5)), f"Base Tray fulcrum flexure strap ({sign}) missing!"
-        assert not tray.isInside(cq.Vector(sign * 36.5, 14.5, 2.5)), f"Base Tray coil-spring pocket ({sign}) missing!"
+        assert not tray.isInside(cq.Vector(sign * 36.5, 14.5, 2.6)), f"Base Tray coil-spring pocket ({sign}) missing!"
+
+    # 6. Verify captive snap-fit 18P Dock Blanking Plug is Solids=1 and mates with 0.0 mm3 interference!
+    plug = build_dock_blank_plug().val()
+    assert len(plug.Solids()) == 1, f"18P blanking plug must be Solids=1, got {len(plug.Solids())}"
+    inter_p = plug.intersect(tray)
+    vol_p = inter_p.Volume() if inter_p is not None else 0.0
+    assert vol_p < 1e-3, f"3D interference between 18P blanking plug and Base Tray: {vol_p:.3f} mm3"
 
 
 def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -> None:

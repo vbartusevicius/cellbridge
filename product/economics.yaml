@@ -1,14 +1,14 @@
 currency: "EUR"
 last_updated: "2026-12-22"
 pricing_status: "PROVISIONAL_ESTIMATE"
-retail_price_note: "Updated post Rev B Smart-Edge Clean-Sheet Refactor (single-MCU ESP32-S3 Base 86x54mm, 141 parts, -15..18 EUR BOM savings, 18P I2C dock, STM32G031 adapters): 229.00 EUR ex-VAT Base-Only, 249.00 EUR Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters); spare smart adapters 39.00 EUR (42.00 EUR DeWalt 60V HV boost) ex-VAT (est.)."
+retail_price_note: "Updated post Rev B Smart-Edge Clean-Sheet Refactor & Gate Review (single-MCU ESP32-S3-N16R2 Base 86x54mm, 18P I2C dock, STM32G031 adapters): 229.00 EUR ex-VAT Base-Only, 259.00 EUR Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters); spare smart adapters repriced to 45.00 EUR standard / 49.00 EUR DeWalt 60V HV boost ex-VAT to defend >=55% DTC GM (est.)."
 target_retail_ex_vat_eur: 229.00
 sku_pricing_ex_vat_eur:
   base_only_eur: 229.00
-  base_plus_1_adapter_eur: 249.00
+  base_plus_1_adapter_eur: 259.00
   workshop_kit_4_adapters_eur: 349.00
-  spare_adapter_cartridge_eur: 39.00
-  spare_adapter_dewalt_hv_eur: 42.00
+  spare_adapter_cartridge_eur: 45.00
+  spare_adapter_dewalt_hv_eur: 49.00
 
 margin_guardrails:
   dtc_min_gross_margin_pct: 55.0
@@ -40,16 +40,16 @@ tiers:
     label: "EVT Prototype (5 Rev B Base units 86x54mm + 5 Smart-Edge adapter sets, est.)"
     bare_pcb_eur: 9.80
     smt_parts_eur: 39.50
-    jlc_setup_and_extended_eur: 54.00
+    jlc_setup_and_extended_eur: 32.00
     hand_fit_parts_eur: 11.50
     enclosure_eur: 18.50
     fasteners_packaging_eur: 4.80
     assembly_test_labor_eur: 14.00
     yield_scrap_eur: 11.00
     inbound_freight_duties_eur: 12.00
-    landed_cogs_eur: 175.10
-    gross_margin_pct: 23.5
-    notes: "Rev B EVT NRE prototype (not sellable): 4-layer compact 86x54 mm PCBA (141 parts, dropped STM32H723/K2-K4/CAN/LIN/Base-5S) + compact 100x66x27 mm MJF PA12-FR shell (est.)"
+    landed_cogs_eur: 153.10
+    gross_margin_pct: 33.1
+    notes: "Rev B EVT NRE prototype (not sellable): 4-layer compact 86x54 mm PCBA (ESP32-S3-N16R2, TLC555, 150V HV FETs, 125V fuse) + IP54-hardened 100x66x27 mm MJF PA12-FR shell + EVT conformal coat (est.)"
 
   qty_50:
     label: "DVT Pilot Batch (50 Rev B Universal Base units, est.)"
@@ -64,7 +64,7 @@ tiers:
     inbound_freight_duties_eur: 4.80
     landed_cogs_eur: 71.20
     gross_margin_pct: 68.9
-    notes: "Rev B saves ~26.30 EUR/unit COGS vs Rev A.2 (97.50 -> 71.20 EUR), lifting DVT-50 GM from 57.4% -> 68.9%! Smart-Edge STM32G031 adapters add ~15.80 EUR COGS / 39-42 EUR retail (~60-62% GM)."
+    notes: "Rev B Base COGS ~71.20 EUR (68.9% GM; realistic MJF @50u 78-82 EUR -> 64-66% GM, still >=55% DTC). Smart-Edge STM32G031 adapters ~19-22 EUR COGS / 45-49 EUR retail (~55-58% GM)."
 
   qty_500:
     label: "PVT Initial Production (500 Rev B Universal Base units, est.)"

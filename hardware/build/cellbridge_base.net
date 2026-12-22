@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_circuits.py")
-    (date "12/22/2026 12:08 PM")
+    (date "12/22/2026 01:28 PM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -55,7 +55,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "tnWkpjh7Yr")
+          (name "SKiDL Tag") "u3eub6IpiC")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -65,7 +65,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "25cb7498-f4b2-5e43-8a12-102bd4eba810"))
+      (tstamps "a3417e64-8bac-590e-a33b-8f33c99835a2"))
     (comp
       (ref "C1")
       (value "22uF")
@@ -79,7 +79,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "iPaGMmz9zq")
+          (name "SKiDL Tag") "CyoGnJkV3u")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -89,7 +89,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ca6cf810-91d5-5856-b332-30eb11b0a084"))
+      (tstamps "9a694d97-675d-5a5c-bb0b-a67b0493827b"))
     (comp
       (ref "C10")
       (value "22uF")
@@ -103,7 +103,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Hm2G2Mr3m6")
+          (name "SKiDL Tag") "lOjo8SAI8D")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -113,7 +113,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "10a836b4-7f6d-5b07-b172-abcc82602850"))
+      (tstamps "fc7dada5-feb5-572f-8d69-4cbb3b63eb38"))
     (comp
       (ref "C11")
       (value "10uF")
@@ -127,7 +127,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Ew5McczYQx")
+          (name "SKiDL Tag") "XNu9HfQJ2b")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -137,7 +137,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f0585097-120c-5e9b-bd8c-9c6b74f5ac4b"))
+      (tstamps "a13891a6-e418-5b7b-a0fc-bb0d82484613"))
     (comp
       (ref "C12")
       (value "22uF")
@@ -151,7 +151,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "mkEZva_QwT")
+          (name "SKiDL Tag") "TrCSldfFxd")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -161,7 +161,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8814073b-e1fd-581f-aec6-f0a0a8335e93"))
+      (tstamps "c736ab2b-ab83-5d00-9cde-c76049afa8f1"))
     (comp
       (ref "C13")
       (value "100nF")
@@ -175,7 +175,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Vs3jOrYSCA")
+          (name "SKiDL Tag") "MiHH4dZ2kz")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -185,7 +185,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d0d9ebcd-b992-5019-b82a-adf7db0158ea"))
+      (tstamps "5461ed35-18b1-5237-b6ae-69fac554042a"))
     (comp
       (ref "C14")
       (value "100nF")
@@ -199,7 +199,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "jHRjNCx1dg")
+          (name "SKiDL Tag") "dkZltcbyhZ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -209,7 +209,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "06f7df80-b837-589a-bc17-072f511a5d37"))
+      (tstamps "c435a81d-b251-5846-a56c-c993283b29e3"))
     (comp
       (ref "C15")
       (value "100nF")
@@ -223,7 +223,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "jbIQK3rWVU")
+          (name "SKiDL Tag") "Jnhgu12o78")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -233,7 +233,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "a6acc77e-e4c6-5387-9911-74f51a0a26da"))
+      (tstamps "967c42cb-3bbd-541d-9502-a794852975b4"))
     (comp
       (ref "C16")
       (value "10nF")
@@ -247,7 +247,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ILRSFw4cJC")
+          (name "SKiDL Tag") "Mnc4JwbA40")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -257,7 +257,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "09978ba9-3934-52e0-8dfa-275da1cdf815"))
+      (tstamps "c0d3156b-61fb-51f3-8823-6f20bf47c50d"))
     (comp
       (ref "C17")
       (value "100nF")
@@ -271,7 +271,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ycR935hUnA")
+          (name "SKiDL Tag") "ZRhFDruRAa")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -281,7 +281,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4cbfe180-265d-5619-9901-5059e90812d8"))
+      (tstamps "27db98ca-3b7a-5602-a719-7052e64894a8"))
     (comp
       (ref "C18")
       (value "10nF")
@@ -295,7 +295,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ethvyhcpyp")
+          (name "SKiDL Tag") "6jxsc26AYo")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -305,7 +305,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9e81807d-0d43-5ed1-8c08-2653344cb661"))
+      (tstamps "186430a0-16e2-543e-9aab-167dedfb9cb1"))
     (comp
       (ref "C19")
       (value "10nF")
@@ -319,7 +319,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "yxZk6u9IQ7")
+          (name "SKiDL Tag") "pRHEgtf8eu")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -329,7 +329,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ee635c25-8f3f-5f62-982c-c4a8d4049ec9"))
+      (tstamps "bd151603-9139-53ca-bc87-a73f5dbfd58b"))
     (comp
       (ref "C2")
       (value "100nF")
@@ -343,7 +343,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "03NpOafPfH")
+          (name "SKiDL Tag") "YE0UMRldUk")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -353,7 +353,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f59cf281-91e6-53d2-98e8-75bc85775aae"))
+      (tstamps "a8d5867c-c63b-5afa-8862-b7d002182c1d"))
     (comp
       (ref "C20")
       (value "1uF")
@@ -367,7 +367,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "WxS5CxY1NV")
+          (name "SKiDL Tag") "a6tBpXVpYR")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -377,7 +377,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "83f9e95a-f778-561d-aa3c-9f1c5488b92c"))
+      (tstamps "5c56fa39-a51c-537c-a588-d29f2bf6a082"))
     (comp
       (ref "C21")
       (value "100nF")
@@ -391,7 +391,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "F9JuMpR9WX")
+          (name "SKiDL Tag") "h0LhGH8Cio")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -401,7 +401,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "55ceb5df-bb6d-5f41-a8a7-5645dc2df2ab"))
+      (tstamps "633f3a8a-f8d3-5627-a9b6-dc827adc4a59"))
     (comp
       (ref "C22")
       (value "100nF")
@@ -415,7 +415,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "lb3WzR2n44")
+          (name "SKiDL Tag") "hVPZORu20_")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -425,7 +425,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8f7e0161-20e4-5027-8714-7dbbd587c821"))
+      (tstamps "0b1620e4-9694-5695-8cd2-de56e1419efc"))
     (comp
       (ref "C23")
       (value "100nF")
@@ -439,7 +439,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "UdGxPidcIp")
+          (name "SKiDL Tag") "MpbHE09zpi")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -449,7 +449,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "22350ae0-e304-5a2d-8c00-7244fbd79ef5"))
+      (tstamps "dcf0665a-4fe8-506d-ae81-81f2c3af8869"))
     (comp
       (ref "C24")
       (value "100nF")
@@ -463,7 +463,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "YimQ3eNNx5")
+          (name "SKiDL Tag") "zpeMzliC1Q")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -473,7 +473,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ebeef4f7-18f2-5384-8dc0-a1d15eb97d2b"))
+      (tstamps "8329768e-3460-5ec0-b12c-a529cc393be3"))
     (comp
       (ref "C3")
       (value "1uF")
@@ -487,7 +487,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "XEBrQW4nKK")
+          (name "SKiDL Tag") "lacddMlcyw")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -497,7 +497,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8e6aae3b-4f02-5d70-969c-2892570e981a"))
+      (tstamps "10b447ee-21c1-5638-bdac-e689c380fe4a"))
     (comp
       (ref "C4")
       (value "100nF")
@@ -511,7 +511,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "IedEJQVowI")
+          (name "SKiDL Tag") "z6pcC1wioq")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -521,7 +521,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2b02f951-6d6a-590e-aefe-e089eab1b1a9"))
+      (tstamps "cdce7f01-7363-5412-b626-4f7064261643"))
     (comp
       (ref "C5")
       (value "10uF_50V")
@@ -535,7 +535,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "diarkyESmS")
+          (name "SKiDL Tag") "PfxJQl1wG2")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -545,7 +545,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b651a7e2-000d-51ca-9a85-295007b97947"))
+      (tstamps "dac33f78-d3c4-5f07-9f6d-7c813ab89ccc"))
     (comp
       (ref "C6")
       (value "100nF")
@@ -559,7 +559,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "OnGqNJPgnU")
+          (name "SKiDL Tag") "G_aE0Vjdy3")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -569,7 +569,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ff6672b3-8323-5624-94b3-6283cd8e30e3"))
+      (tstamps "76fb3f57-64f6-5898-8411-ce7bed799f22"))
     (comp
       (ref "C7")
       (value "100nF")
@@ -583,7 +583,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "AeMql2dyQx")
+          (name "SKiDL Tag") "B6B8tRcI5O")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -593,7 +593,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0f292db4-5308-5794-bf52-75ebe89a6cb0"))
+      (tstamps "043cf4f7-ebda-560e-b9e4-f205f7e6a8d9"))
     (comp
       (ref "C8")
       (value "10nF")
@@ -607,7 +607,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "yInVCxV1H5")
+          (name "SKiDL Tag") "OcK3n9SlLP")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -617,7 +617,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8911edb9-ea7e-52ef-8eb5-72aac780ee3b"))
+      (tstamps "69915638-356b-5a01-befc-d9759556a3b9"))
     (comp
       (ref "C9")
       (value "22uF")
@@ -631,7 +631,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "9nSokdViaX")
+          (name "SKiDL Tag") "x5KAcX_Cp5")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -641,10 +641,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "51dd8530-9a51-5871-ae3a-2c387dd72c8c"))
+      (tstamps "638fce68-1ba1-5dbc-957d-d0d0568d517b"))
     (comp
       (ref "D1")
-      (value "5.0SMDJ26CA")
+      (value "SMCJ26CA")
       (description "")
       (footprint "Diode_SMD:D_SMC")
       (fields
@@ -655,17 +655,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "KDfPG1Ftwi")
+          (name "SKiDL Tag") "XTCg51i2h0")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "5.0SMDJ26CA"))
+        (part "SMCJ26CA"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d25428cf-69a2-5d7d-af08-8225006cc20b"))
+      (tstamps "49fec0e1-a361-5de0-a1d2-88b7f7d19a6d"))
     (comp
       (ref "D10")
       (value "1N4148W")
@@ -679,7 +679,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "5oaBHss6Or")
+          (name "SKiDL Tag") "0GsuCFbGgQ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -689,7 +689,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "a42b7a7b-9a19-5c20-b67b-3b09c88ab1d4"))
+      (tstamps "56c47798-fa71-5026-b0e6-6244505677e2"))
     (comp
       (ref "D11")
       (value "US1M_1000V")
@@ -703,7 +703,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "RsDIOzu1FH")
+          (name "SKiDL Tag") "eQoHt8YJX9")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -713,7 +713,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "514d381f-451b-5bac-8742-f4fbf8322210"))
+      (tstamps "52237613-4539-5f2a-961f-7e8da0b53d21"))
     (comp
       (ref "D2")
       (value "SS56")
@@ -727,7 +727,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "GOMWO4dN3p")
+          (name "SKiDL Tag") "2fXJYlJlDg")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -737,7 +737,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "75a737b4-fc14-5a9e-879d-8bfe190355f1"))
+      (tstamps "bb4294cb-9c52-55a0-9a76-40845c16e950"))
     (comp
       (ref "D3")
       (value "SS56")
@@ -751,7 +751,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "F4ouqHEGjd")
+          (name "SKiDL Tag") "C6AnWdNBSG")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -761,10 +761,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4c84a981-fd38-5135-874d-f7601133b497"))
+      (tstamps "4058e680-2c0e-543f-896f-cfe7b44794af"))
     (comp
       (ref "D4")
-      (value "SMCJ75CA")
+      (value "SMCJ70CA")
       (description "")
       (footprint "Diode_SMD:D_SMC")
       (fields
@@ -775,17 +775,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "u4A7Xv2eFS")
+          (name "SKiDL Tag") "_kmIcfty1V")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "SMCJ75CA"))
+        (part "SMCJ70CA"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "cdc71de9-a4c7-5cd4-a767-911e4a2bab71"))
+      (tstamps "8df89dec-0f81-518f-99f1-be65606b025b"))
     (comp
       (ref "D5")
       (value "SS56")
@@ -799,7 +799,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "kfxRo21ytr")
+          (name "SKiDL Tag") "Uh70LbnO5I")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -809,7 +809,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c872133e-9960-5669-a570-f5013f4c418c"))
+      (tstamps "5737bbc9-3da9-58b4-9749-e88337627ff7"))
     (comp
       (ref "D6")
       (value "BAT54S")
@@ -823,7 +823,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Pe7ZDE_IIH")
+          (name "SKiDL Tag") "d7e09DJjwO")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -833,31 +833,31 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "96f8a72d-494e-519f-96f7-0c13de4ddd48"))
+      (tstamps "dcf87038-fd87-5e87-92ca-cff871691e98"))
     (comp
       (ref "D7")
-      (value "1N4148W")
+      (value "BAT54S")
       (description "")
-      (footprint "Diode_SMD:D_SOD-123")
+      (footprint "Package_TO_SOT_SMD:SOT-23")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Diode_SMD:D_SOD-123")
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "WmWbMssRW_")
+          (name "SKiDL Tag") "kOhsPWTRF2")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "1N4148W"))
+        (part "BAT54S"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "55dac8ed-0b40-5520-9eb1-c1bd73b9acb2"))
+      (tstamps "cdf1e78f-77eb-5926-bdd1-bcaaf8e340f7"))
     (comp
       (ref "D8")
       (value "SS56")
@@ -871,7 +871,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "SBP5_hSn3x")
+          (name "SKiDL Tag") "Hb9bhDKPva")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -881,7 +881,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "1816ac3b-3dfa-5ef5-b131-e06033847e57"))
+      (tstamps "e5c6f94c-32c5-5e03-9dce-c6d9b30a7639"))
     (comp
       (ref "D9")
       (value "1N4148W")
@@ -895,7 +895,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "T0BY1kyzLw")
+          (name "SKiDL Tag") "bPMOzCFfbb")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -905,7 +905,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b6f4c4fb-5904-52c8-a86e-d7d69c2c0a3e"))
+      (tstamps "3edf4f36-7642-5a21-9d7a-f8552937fde8"))
     (comp
       (ref "DZ1")
       (value "BZT52C12")
@@ -919,7 +919,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "749K7MIlrz")
+          (name "SKiDL Tag") "2NofmlHaA4")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -929,7 +929,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9a089061-51ae-5ed2-ad3b-00669072137b"))
+      (tstamps "bbdb0117-2579-597d-b49d-ec68bf7e1f1d"))
     (comp
       (ref "DZ2")
       (value "BZT52C12")
@@ -943,7 +943,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "mqCF_fSUFx")
+          (name "SKiDL Tag") "WQ3zoZDGcQ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -953,7 +953,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "15d3bc2b-e3c5-50ef-b5a9-8d9c5acff274"))
+      (tstamps "5ca68d1b-ad62-5dca-9762-9691b4e73827"))
     (comp
       (ref "DZ3")
       (value "BZT52C12")
@@ -967,7 +967,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "LQeS_MkVC8")
+          (name "SKiDL Tag") "zFs8IYJlne")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -977,10 +977,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f3041a1b-94b1-5cc1-8d36-c13aaf3c023a"))
+      (tstamps "a272eceb-625e-583c-a135-1c0a8bddfa64"))
     (comp
       (ref "DZ4")
-      (value "BZT52C8V2")
+      (value "BZT52C12")
       (description "")
       (footprint "Diode_SMD:D_SOD-123")
       (fields
@@ -991,20 +991,20 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "VMxPvGrn85")
+          (name "SKiDL Tag") "7jZYFtz4oO")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "BZT52C8V2"))
+        (part "BZT52C12"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "e964cb9d-24e8-56d4-b115-af12d8833566"))
+      (tstamps "d4bb1d88-179a-5ece-b21b-4f103ef257e5"))
     (comp
       (ref "F1")
-      (value "15A_75V")
+      (value "15A_125V")
       (description "")
       (footprint "Fuse:Fuse_2512_6332Metric")
       (fields
@@ -1015,7 +1015,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "a1w_eeq9dK")
+          (name "SKiDL Tag") "w92pAoCc3y")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1025,7 +1025,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "5a008e73-a160-5c0b-b851-417bb49d0cbe"))
+      (tstamps "44af4555-f34e-53b0-9469-a56ae9f1c75d"))
     (comp
       (ref "F2")
       (value "3A_30V")
@@ -1039,7 +1039,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "AwUQdOISR6")
+          (name "SKiDL Tag") "MUBl370ghP")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1049,7 +1049,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "31bc9c70-3ff8-52f7-8ab6-0699229f08c7"))
+      (tstamps "27a92674-b685-50be-9bff-4a2191762fa5"))
     (comp
       (ref "F3")
       (value "1.5A_30V")
@@ -1063,7 +1063,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Qjp_FzJ_9j")
+          (name "SKiDL Tag") "nXGBJkEG6C")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1073,7 +1073,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d93dfc71-5479-50e9-94ae-b5da4621373e"))
+      (tstamps "c5bf36be-789a-5f20-81c3-133cbab4ecef"))
     (comp
       (ref "J1")
       (value "DOCK_18P_I2C_75V")
@@ -1087,7 +1087,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Opj60UTUv7")
+          (name "SKiDL Tag") "XE8bG63y0k")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1097,7 +1097,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0c56241b-d9f0-50f6-8274-a342cada0d3d"))
+      (tstamps "442e66ba-427b-5e5c-a045-9cc26e2df39d"))
     (comp
       (ref "J2")
       (value "USB-C")
@@ -1111,7 +1111,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "QWBc9YMmZ0")
+          (name "SKiDL Tag") "CS31G08du7")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1121,7 +1121,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "998174a1-0d63-550e-ac56-b2c338303a53"))
+      (tstamps "69848567-b2e8-5023-b398-f1196cf3a316"))
     (comp
       (ref "J4")
       (value "LCD_2.4IN_IPS_SPI")
@@ -1135,7 +1135,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ba9Iq9BtmE")
+          (name "SKiDL Tag") "5yr2gIc0Hb")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1145,7 +1145,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "a30ac87f-d452-5b76-b459-9c0e24284464"))
+      (tstamps "b56c3a43-d5b5-522e-b9e5-db9b05fc571c"))
     (comp
       (ref "J5")
       (value "DC_IN_12_24V_5A")
@@ -1159,7 +1159,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "QPjl7JRNw1")
+          (name "SKiDL Tag") "fsrdNuDZ9F")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1169,7 +1169,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3715bca9-4c77-512c-991e-d3f969b01906"))
+      (tstamps "35d1767a-ffe8-51d1-a107-011113949607"))
     (comp
       (ref "K1")
       (value "G6K-2F-Y-5V")
@@ -1183,7 +1183,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "VkNGbnC8lt")
+          (name "SKiDL Tag") "j_Zgp4nSVX")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1193,21 +1193,21 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "854c1fac-a146-568c-a942-a0b8cbfc28dd"))
+      (tstamps "e75ec53d-602c-5b41-aa96-d87b47826fd6"))
     (comp
       (ref "L1")
       (value "10uH")
       (description "")
-      (footprint "Inductor_SMD:L_Sunlord_MWSA0518S")
+      (footprint "Inductor_SMD:L_Sunlord_SWPA5040S")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Inductor_SMD:L_Sunlord_MWSA0518S")
+          (name "Footprint") "Inductor_SMD:L_Sunlord_SWPA5040S")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "sbd5L5cETW")
+          (name "SKiDL Tag") "4Rx3t4kAlu")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1217,7 +1217,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c5097555-1c26-5bd3-9982-72e9326b50ab"))
+      (tstamps "4452ef5e-26a5-56e5-abea-997301afd549"))
     (comp
       (ref "L2")
       (value "2.2uH")
@@ -1231,7 +1231,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "blO8yHGg6a")
+          (name "SKiDL Tag") "7NP845Dydx")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1241,7 +1241,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b10fe4b6-e670-5236-8a3c-59f3d19844d3"))
+      (tstamps "dcd588b3-f5e0-59c9-92ed-97664b86dc3f"))
     (comp
       (ref "LED1")
       (value "SK6805-EC20")
@@ -1255,7 +1255,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "yA9_DMpihk")
+          (name "SKiDL Tag") "KsAzBESXK3")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1265,7 +1265,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "12249c9a-ee2b-5208-b45c-373b392be8da"))
+      (tstamps "255bf16a-4dc1-5b25-9900-eaa84f4033de"))
     (comp
       (ref "LED2")
       (value "SK6805-EC20")
@@ -1279,7 +1279,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "UAFdGa7Udv")
+          (name "SKiDL Tag") "Dn4F3aw5VQ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1289,7 +1289,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9b0af737-7376-5543-ab91-750fdac17850"))
+      (tstamps "8efeb539-64cf-5bf0-9591-2223d88a22f2"))
     (comp
       (ref "LED3")
       (value "SK6805-EC20")
@@ -1303,7 +1303,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "wPiLPZyA46")
+          (name "SKiDL Tag") "WWnEDPtbmt")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1313,7 +1313,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "58eb7559-c8c7-550d-b49b-0bb9d2032bec"))
+      (tstamps "9eb4070b-2941-5eb7-b266-54b98e9ef1ae"))
     (comp
       (ref "MH1")
       (value "M3_NPTH")
@@ -1327,7 +1327,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "RC0yNaETvV")
+          (name "SKiDL Tag") "jF_dCpGhbA")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1337,7 +1337,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0fb0f9e1-2134-5cb7-9c76-a580e8bda596"))
+      (tstamps "6d69bec2-e6be-5d4e-89fe-0f8cc5d6889c"))
     (comp
       (ref "MH2")
       (value "M3_NPTH")
@@ -1351,7 +1351,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "OGfwOW5SHQ")
+          (name "SKiDL Tag") "_E1KSPe5IM")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1361,7 +1361,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4ffa8456-1a9a-52a9-986a-ec3d47bb542d"))
+      (tstamps "8b04396d-9bed-5739-a254-eb2ea97c9dd4"))
     (comp
       (ref "MH3")
       (value "M3_NPTH")
@@ -1375,7 +1375,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "7GCVEUoY5Z")
+          (name "SKiDL Tag") "AQFru8_Yyp")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1385,7 +1385,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3473db50-0315-5148-98d7-21c2e4c9e821"))
+      (tstamps "e309a98c-74ed-588c-8b8a-ffbd506c42c3"))
     (comp
       (ref "MH4")
       (value "M3_NPTH")
@@ -1399,7 +1399,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "gCi75Ehim6")
+          (name "SKiDL Tag") "XI1IyppCq8")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1409,10 +1409,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "98c41cc7-b507-5332-85c0-500bee4a434d"))
+      (tstamps "1bbc65a1-e846-5775-a28c-776da997c381"))
     (comp
       (ref "Q1")
-      (value "SP60P11P8")
+      (value "AO4421")
       (description "")
       (footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
       (fields
@@ -1423,17 +1423,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "2hVvaF847A")
+          (name "SKiDL Tag") "yjZFmrJQYH")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "SP60P11P8"))
+        (part "AO4421_SO8"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d401b2db-4896-501f-beac-06502f71473b"))
+      (tstamps "5262ca25-f025-53ef-91e5-f5962e9eba80"))
     (comp
       (ref "Q10")
       (value "2N7002")
@@ -1447,7 +1447,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Zj1DUx8Jxc")
+          (name "SKiDL Tag") "Y3D9eKb6Ed")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1457,7 +1457,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d092f61e-d644-5972-8598-1d5c38eb57ae"))
+      (tstamps "0de514d7-22bd-5af9-b623-2ef2badb0f31"))
     (comp
       (ref "Q11")
       (value "2N7002")
@@ -1471,7 +1471,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "j2gRd2lOg9")
+          (name "SKiDL Tag") "Xrf67F3uZu")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1481,7 +1481,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "81be3193-e410-5fcd-b094-7f3d7da30a44"))
+      (tstamps "6b064e88-cb8c-54a6-ba0f-366716a3f607"))
     (comp
       (ref "Q12")
       (value "MMBT5551")
@@ -1495,7 +1495,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "I2PyCk1evl")
+          (name "SKiDL Tag") "iLWM0riKdW")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1505,34 +1505,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "52645629-57fb-5ed2-835a-8f69af5419c4"))
+      (tstamps "b65f6e8a-d1a6-56d7-840e-70c0e5847187"))
     (comp
-      (ref "Q2")
-      (value "AOD2910E")
-      (description "")
-      (footprint "Package_TO_SOT_SMD:TO-252-2")
-      (fields
-        (field
-          (name "Description"))
-        (field
-          (name "Footprint") "Package_TO_SOT_SMD:TO-252-2")
-        (field
-          (name "Datasheet"))
-        (field
-          (name "SKiDL Tag") "qX_eq0qyAb")
-        (field
-          (name "SKiDL Line") "circuit_base.py:51"))
-      (libsource
-        (lib "NO_LIB")
-        (part "AOD2910E"))
-      (sheetpath
-        (names "/")
-        (tstamps "/"))
-      (component_classes)
-      (tstamps "b2162b33-72bd-5a70-8a53-91dd7acf9739"))
-    (comp
-      (ref "Q3")
-      (value "ZXMP10A13F")
+      (ref "Q13")
+      (value "2N7002")
       (description "")
       (footprint "Package_TO_SOT_SMD:SOT-23")
       (fields
@@ -1543,17 +1519,65 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "J7kaTsFXJJ")
+          (name "SKiDL Tag") "CjA82LRmg4")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "ZXMP10A13F"))
+        (part "2N7002"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "97984998-1d7a-5fad-a0d0-b89d0419d43e"))
+      (tstamps "0016f42f-fdcd-5c3d-ad3a-32fe635d8dd2"))
+    (comp
+      (ref "Q2")
+      (value "SUD15N15-95-E3")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:TO-252-2")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:TO-252-2")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "NcrICZszm2")
+        (field
+          (name "SKiDL Line") "circuit_base.py:51"))
+      (libsource
+        (lib "NO_LIB")
+        (part "SUD15N15"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "41040c20-a590-5aad-ab26-04607e6aac2c"))
+    (comp
+      (ref "Q3")
+      (value "SI2325DS")
+      (description "")
+      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R4VDE6Mw7V")
+        (field
+          (name "SKiDL Line") "circuit_base.py:51"))
+      (libsource
+        (lib "NO_LIB")
+        (part "SI2325DS"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "c30f1b85-341a-5a60-96c8-eacdbadd9a7e"))
     (comp
       (ref "Q4")
       (value "MMBT5551")
@@ -1567,7 +1591,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "_4OEDyO0SI")
+          (name "SKiDL Tag") "2038afPzA8")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1577,55 +1601,55 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ce99bef6-6c55-5f01-ae72-b3d2097e3e6a"))
+      (tstamps "faacbf0b-6852-549a-9c37-00e087900134"))
     (comp
       (ref "Q5")
-      (value "ZXMP10A13F")
+      (value "AO4421")
       (description "")
-      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+          (name "Footprint") "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "6EvNUc6xEt")
+          (name "SKiDL Tag") "GpviSZ40HE")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "ZXMP10A13F"))
+        (part "AO4421_SO8"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "bf758c2b-ab93-5ec0-acd3-c528e626fbf3"))
+      (tstamps "9c2b5fe7-6f37-5807-bc87-3dfba00c70cc"))
     (comp
       (ref "Q6")
-      (value "AO3401A")
+      (value "AO4421")
       (description "")
-      (footprint "Package_TO_SOT_SMD:SOT-23")
+      (footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Package_TO_SOT_SMD:SOT-23")
+          (name "Footprint") "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "iven6PVS6x")
+          (name "SKiDL Tag") "PTB0zQ5MO1")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "AO3401A"))
+        (part "AO4421_SO8"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c90efa98-6972-59c8-ab4b-f034d3793f72"))
+      (tstamps "1b753e77-9f0f-5a51-b24e-98616cdf75bb"))
     (comp
       (ref "Q7")
       (value "MMBT5551")
@@ -1639,7 +1663,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "svQOIyUFH2")
+          (name "SKiDL Tag") "tt8_erhT8o")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1649,7 +1673,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "a5df134c-6bad-58cb-aab3-44a3a4e0ab62"))
+      (tstamps "c34c7fda-0127-5bc9-8f2e-307cf21c5c6a"))
     (comp
       (ref "Q8")
       (value "AO3401A")
@@ -1663,7 +1687,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "kRQry0Zk_1")
+          (name "SKiDL Tag") "2uRUIsKxGl")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1673,7 +1697,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c9f710ac-20e9-5032-9372-63b73bbf3f04"))
+      (tstamps "d10d960a-5a32-5e0c-aa40-172de7966d45"))
     (comp
       (ref "Q9")
       (value "2N7002")
@@ -1687,7 +1711,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "8Rwjd_x_wE")
+          (name "SKiDL Tag") "01iN9xNTdR")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1697,7 +1721,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d3cff2da-d711-5db2-aeea-788da67ba8e6"))
+      (tstamps "2a3d4a42-3ff5-50dd-89c9-76991009d68b"))
     (comp
       (ref "R1")
       (value "10k")
@@ -1711,7 +1735,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "lsvqvH9RvN")
+          (name "SKiDL Tag") "jtB7_xbTM7")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1721,10 +1745,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "55283a55-4abf-5f16-a591-5ef57e9ff16a"))
+      (tstamps "aec8f699-c016-5be2-9096-3cb2b9f62b77"))
     (comp
       (ref "R10")
-      (value "9.1k")
+      (value "5.1k")
       (description "")
       (footprint "Resistor_SMD:R_0805_2012Metric")
       (fields
@@ -1735,7 +1759,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "LNt267bKaN")
+          (name "SKiDL Tag") "KXvQMoQe_N")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1745,7 +1769,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d590adfe-a782-5d18-8a0b-d3b1e2a54c0d"))
+      (tstamps "0381595b-3123-562f-a075-cb8359b9ea7d"))
     (comp
       (ref "R11")
       (value "100k")
@@ -1759,7 +1783,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "6tT3Q5ep04")
+          (name "SKiDL Tag") "AJsR8RHVxp")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1769,7 +1793,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "a6d7ad0b-5ce8-589b-b6f2-687e30c94937"))
+      (tstamps "f636549d-ea3d-531a-a630-2a0d401c31a5"))
     (comp
       (ref "R12")
       (value "100k")
@@ -1783,7 +1807,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "kBtZUnPgf8")
+          (name "SKiDL Tag") "egc78v5N7t")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1793,7 +1817,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "6cb57d3a-44d2-5163-a397-e42416578a32"))
+      (tstamps "06ae7cdf-a754-5d63-9d60-5f3e9b2f9396"))
     (comp
       (ref "R13")
       (value "22k")
@@ -1807,7 +1831,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "BhoqoD39X6")
+          (name "SKiDL Tag") "lZS5xwLbLo")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1817,7 +1841,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d40f56e5-eb2a-5549-920b-56baaa4455b8"))
+      (tstamps "89ffbf31-63fa-5a45-a318-7ea3fa6bc62c"))
     (comp
       (ref "R14")
       (value "5.1k")
@@ -1831,7 +1855,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "YgVl1JTmls")
+          (name "SKiDL Tag") "DnqxP4CldC")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1841,7 +1865,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "6ab6479d-4479-5a97-9e24-0e0f55ce2ef3"))
+      (tstamps "09d97d9d-a194-57c3-857d-65ba0457da22"))
     (comp
       (ref "R15")
       (value "5.1k")
@@ -1855,7 +1879,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "aWF1Y0mlJ8")
+          (name "SKiDL Tag") "y4Rn96_s1E")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1865,7 +1889,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "e1eeb675-bfe6-507a-93bc-668b1bac6cc9"))
+      (tstamps "07ad75be-8a85-55b8-9623-83fb1c8b4a4a"))
     (comp
       (ref "R16")
       (value "10k")
@@ -1879,7 +1903,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "IRUGlkdsRY")
+          (name "SKiDL Tag") "5VQ0sA2_Je")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1889,7 +1913,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "e95a6ab9-edf5-540a-876e-656d6e5d3ec8"))
+      (tstamps "90158085-9965-5d27-82d3-a1b0541204fe"))
     (comp
       (ref "R17")
       (value "4.7k")
@@ -1903,7 +1927,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "geggc8jyd8")
+          (name "SKiDL Tag") "Hp2PVnD2Nr")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1913,7 +1937,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "7c4cd778-87ae-55f0-b4c9-40b6bb73b8ca"))
+      (tstamps "eb035440-dbc1-5930-a08c-c5d6bb4f6929"))
     (comp
       (ref "R18")
       (value "4.7k")
@@ -1927,7 +1951,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Lk5vU2m_LH")
+          (name "SKiDL Tag") "dYmbx_2uYc")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1937,7 +1961,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2e8dd86c-582e-5135-b3d4-0d86e91e23be"))
+      (tstamps "379836b8-e72c-52bb-81d8-26b557bbe7f5"))
     (comp
       (ref "R19")
       (value "2.2k")
@@ -1951,7 +1975,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "P4Ew5WE_DS")
+          (name "SKiDL Tag") "3E5dWJDj9F")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1961,7 +1985,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9e1dd9ed-62b6-58b3-b29c-4d434a328475"))
+      (tstamps "5850bcf2-c8c7-5628-bed6-cc08fadfc7ff"))
     (comp
       (ref "R2")
       (value "10k")
@@ -1975,7 +1999,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "F5QCCv_ykW")
+          (name "SKiDL Tag") "w_JJYkylWt")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -1985,7 +2009,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "bef280ab-28bd-5227-a171-82e6557c7ea1"))
+      (tstamps "48cb88de-a795-554a-a473-5d6b1ce74901"))
     (comp
       (ref "R20")
       (value "2.2k")
@@ -1999,7 +2023,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "YlH2h8RltC")
+          (name "SKiDL Tag") "kwfuHzt_gj")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2009,7 +2033,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "93188848-771c-518b-84fa-d7b78045d082"))
+      (tstamps "687d598c-fa3a-5d76-beeb-6b40f39057fb"))
     (comp
       (ref "R21")
       (value "10k")
@@ -2023,7 +2047,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "pSutM8csHA")
+          (name "SKiDL Tag") "HnhTiAgySu")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2033,7 +2057,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "e26bf263-4356-51b0-a658-49c979358db0"))
+      (tstamps "d8c6a1f7-42d7-5563-9e7f-9ed4d82741d0"))
     (comp
       (ref "R22")
       (value "10k")
@@ -2047,7 +2071,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "MAIVLMJ4Dn")
+          (name "SKiDL Tag") "QZUXyuO1Df")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2057,7 +2081,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "13ba7488-2d60-575f-8818-12f3caea106f"))
+      (tstamps "a3cb1a80-395d-5b43-a29e-6a86cba41913"))
     (comp
       (ref "R23")
       (value "10k")
@@ -2071,7 +2095,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "piBN714pWq")
+          (name "SKiDL Tag") "FKDSDHq2h5")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2081,7 +2105,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ad25cb05-197a-5632-8e05-e446da95add5"))
+      (tstamps "3ea27797-c51d-51c6-96d0-48249c220761"))
     (comp
       (ref "R24")
       (value "10k")
@@ -2095,7 +2119,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "9DGIUqfGIw")
+          (name "SKiDL Tag") "fYq3hrdwKQ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2105,7 +2129,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "444a4267-69da-5b7b-bed0-b2c3b005a96e"))
+      (tstamps "bc98391d-534d-5c54-9dad-3fce361966a6"))
     (comp
       (ref "R25")
       (value "10k")
@@ -2119,7 +2143,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ZS8l3EMcxl")
+          (name "SKiDL Tag") "CCHm2ixC14")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2129,7 +2153,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4723f046-ea7a-552d-866e-6b1f510ed533"))
+      (tstamps "755769b8-8a88-5120-9d9d-f821d4247552"))
     (comp
       (ref "R26")
       (value "10k")
@@ -2143,7 +2167,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "tPMErgC3p7")
+          (name "SKiDL Tag") "NP5cC8WiQK")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2153,7 +2177,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3cce3209-9bbb-5a51-9cab-cd5ae3480762"))
+      (tstamps "222b5f33-9794-5390-8e7a-52972eb54f6e"))
     (comp
       (ref "R27")
       (value "100k")
@@ -2167,7 +2191,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "hB60eAKP1e")
+          (name "SKiDL Tag") "eOVAhqP1M6")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2177,7 +2201,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "205db19c-c292-5b84-85ab-e105d87d5fe9"))
+      (tstamps "6bd6ebc8-6b26-531a-bb3b-78c7e0f9fab6"))
     (comp
       (ref "R28")
       (value "22k")
@@ -2191,7 +2215,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "hECKxEZyC6")
+          (name "SKiDL Tag") "Oc5rSvKw5o")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2201,7 +2225,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "93ee121b-a2fc-5521-b32a-9563911a3bff"))
+      (tstamps "817b4393-283f-5928-80c3-b2a93cb1d547"))
     (comp
       (ref "R29")
       (value "100R")
@@ -2215,7 +2239,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "NYyLBlsrqI")
+          (name "SKiDL Tag") "UgMoPa6koG")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2225,7 +2249,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4cd66644-53cd-544a-ad07-64813e0baffd"))
+      (tstamps "a224adb2-d4e1-5cb9-947c-c07a64c97459"))
     (comp
       (ref "R3")
       (value "100k")
@@ -2239,7 +2263,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Qm1AM2SRfe")
+          (name "SKiDL Tag") "ABFgzY7OIy")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2249,7 +2273,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0324b831-1fa2-527d-a8e6-73a356be35eb"))
+      (tstamps "a35274af-f0f6-577b-b9dd-67c806d99395"))
     (comp
       (ref "R30")
       (value "10k")
@@ -2263,7 +2287,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "FMrEdvSmtB")
+          (name "SKiDL Tag") "2IwqVUMILP")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2273,7 +2297,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "89644b66-5879-5ed2-9381-5f90cbe16a57"))
+      (tstamps "07c75280-ab2a-5729-902a-1ad4a85f723e"))
     (comp
       (ref "R31")
       (value "100k")
@@ -2287,7 +2311,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "dh881ErBPy")
+          (name "SKiDL Tag") "V5ZfpgLbdc")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2297,7 +2321,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b38a643f-c008-59a7-a4b0-3145d7c66e69"))
+      (tstamps "20bc864a-bd28-5fd3-bdd6-150e90385ce8"))
     (comp
       (ref "R32")
       (value "100k")
@@ -2311,7 +2335,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "HlWgCCUJsB")
+          (name "SKiDL Tag") "1W1nc7Pn9J")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2321,7 +2345,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f80b9bea-2f1a-5fcd-a60a-da3e3ce70876"))
+      (tstamps "fce11314-8ef9-52d4-a158-c6f3239e4d80"))
     (comp
       (ref "R33")
       (value "10k")
@@ -2335,7 +2359,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "jnuVclJCoU")
+          (name "SKiDL Tag") "IOj62FqlEA")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2345,7 +2369,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0721bd1a-0265-5f79-9a3d-5ff51af6b74f"))
+      (tstamps "5a449c41-55de-537d-b88b-27b573367ec0"))
     (comp
       (ref "R34")
       (value "10k")
@@ -2359,7 +2383,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "mLIjTIvQQK")
+          (name "SKiDL Tag") "YEUL55jm82")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2369,7 +2393,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "dcbdada3-d9b6-5ba6-a8f2-7a415b261216"))
+      (tstamps "4a3d5a47-0837-586d-a9a8-a7e2e85624c8"))
     (comp
       (ref "R35")
       (value "150R_1W")
@@ -2383,7 +2407,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "nZYa4k2lPy")
+          (name "SKiDL Tag") "mNP01RNcFI")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2393,7 +2417,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "1521e6a6-6807-51d8-92b9-bf2d584bd7d2"))
+      (tstamps "6d19b92d-555e-531a-8dc0-8c7430f27deb"))
     (comp
       (ref "R36")
       (value "150R_1W")
@@ -2407,7 +2431,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "8ONYxScBlb")
+          (name "SKiDL Tag") "GMIdcPW2Us")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2417,7 +2441,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ea0172d5-49f9-5bef-b4c5-cfabc374119a"))
+      (tstamps "4a42a9ab-3b1c-5857-9772-bfff13b7fa2b"))
     (comp
       (ref "R37")
       (value "150R_1W")
@@ -2431,7 +2455,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "MkRsrOfh1I")
+          (name "SKiDL Tag") "qWFg_0nYvL")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2441,7 +2465,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "dda33609-b43a-526f-9897-f5aad0db4599"))
+      (tstamps "85435986-75e3-5934-ae34-7c5cb8ef751b"))
     (comp
       (ref "R38")
       (value "150R_1W")
@@ -2455,7 +2479,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "bmZ03GLqmE")
+          (name "SKiDL Tag") "IwoUcCQfbQ")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2465,7 +2489,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "723708ed-7d22-5259-9cfd-4e61079309d7"))
+      (tstamps "eec25787-abb4-5f2f-bbeb-7bd09a89c68d"))
     (comp
       (ref "R39")
       (value "10mR_1%")
@@ -2479,7 +2503,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "BqDjoqzopb")
+          (name "SKiDL Tag") "6Jbu2ICNdE")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2489,7 +2513,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "83a4fdc8-8116-57a9-9bd3-b6c6be04aa7b"))
+      (tstamps "ac1fc1b9-aaed-5698-b799-1935c0bdd13e"))
     (comp
       (ref "R4")
       (value "100k")
@@ -2503,7 +2527,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "RmpEv8CqWX")
+          (name "SKiDL Tag") "dNchvgpV3o")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2513,7 +2537,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "32db7475-ec03-52c1-8dcd-426e2e92c1b1"))
+      (tstamps "9967b5bf-7fb7-5152-bd86-3311aea123db"))
     (comp
       (ref "R40")
       (value "10k")
@@ -2527,7 +2551,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "F0GcNVAeZM")
+          (name "SKiDL Tag") "b87G_61ubd")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2537,7 +2561,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9fd5be1b-fd07-5bbe-8919-5de6d6a609dd"))
+      (tstamps "21f4aacd-53f8-5525-adad-3332585aa0ef"))
     (comp
       (ref "R41")
       (value "2.2k")
@@ -2551,7 +2575,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "BSFTWaFht3")
+          (name "SKiDL Tag") "ofajMNjTlc")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2561,7 +2585,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "32a55f17-f8e6-5f9c-b494-1c80d3fb168b"))
+      (tstamps "b5302d6d-a140-5806-bb70-77d9cfc8d660"))
     (comp
       (ref "R42")
       (value "6.8k")
@@ -2575,7 +2599,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "tjNU_9sBWP")
+          (name "SKiDL Tag") "pOSNtRGW0Z")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2585,7 +2609,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "e116593a-b64e-5134-8ca9-01f5e1480646"))
+      (tstamps "1f332223-3b4b-5741-a1f1-93965fa3860b"))
     (comp
       (ref "R43")
       (value "22k")
@@ -2599,7 +2623,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "5pdSdDu3Yx")
+          (name "SKiDL Tag") "CpPLqYekZ_")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2609,7 +2633,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b8d5fa4d-6795-5060-a230-57dd80048b96"))
+      (tstamps "ef7a5de1-15f7-5738-a72b-f93e7d9e36c9"))
     (comp
       (ref "R44")
       (value "330R")
@@ -2623,7 +2647,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "8zRMkKa7_L")
+          (name "SKiDL Tag") "Mthp2e34ym")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2633,7 +2657,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f02efb9a-edb4-5eb5-aa38-429f3bdbe6a9"))
+      (tstamps "07154761-c413-5cf6-8183-1deb8019ab07"))
     (comp
       (ref "R45")
       (value "10k")
@@ -2647,7 +2671,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "mbVicObGEN")
+          (name "SKiDL Tag") "WtVaiiIPAd")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2657,7 +2681,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9f96c66e-c0fa-55cd-9d2c-93b1720ed822"))
+      (tstamps "aa38ed56-2d03-5c75-85c3-5ae446c941d6"))
     (comp
       (ref "R46")
       (value "10k")
@@ -2671,7 +2695,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "mdcG99Y7fm")
+          (name "SKiDL Tag") "kFjIqL3tG0")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2681,7 +2705,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f5a77c77-b660-59d0-a43a-050fa0fac437"))
+      (tstamps "d59912be-c300-5e59-8002-33fd3fbadd30"))
     (comp
       (ref "R47")
       (value "10k")
@@ -2695,7 +2719,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "d8wsT6kRWh")
+          (name "SKiDL Tag") "rDYeGU3nYX")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2705,7 +2729,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "7f15b2aa-65d9-5720-8159-3775491440c7"))
+      (tstamps "1634e2d8-8a99-5652-b3bc-2d56312bfc88"))
     (comp
       (ref "R48")
       (value "10k")
@@ -2719,7 +2743,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Di1KMEVIwD")
+          (name "SKiDL Tag") "ba3BdkzDdM")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2729,7 +2753,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9eea189b-f21a-524e-b7a5-7d91b26e067a"))
+      (tstamps "3b0d1234-c7bd-5a89-9006-03e328f1db7b"))
     (comp
       (ref "R5")
       (value "10k")
@@ -2743,7 +2767,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "YQx8KXwGk8")
+          (name "SKiDL Tag") "UF3Mpe9bNh")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2753,7 +2777,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4dd34b93-1d22-5cb7-b8bd-45282da8e2cb"))
+      (tstamps "defa91ea-1df1-5bf5-baaa-84de02017ab5"))
     (comp
       (ref "R50")
       (value "10k")
@@ -2767,7 +2791,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "AJnAqU9AE0")
+          (name "SKiDL Tag") "3bwGgNvtYT")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2777,7 +2801,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "04cf2511-40a3-512d-8a2b-60cb880d830b"))
+      (tstamps "5e2e3538-4f87-5062-af17-58a83df28ac5"))
     (comp
       (ref "R51")
       (value "10k")
@@ -2791,7 +2815,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "qil1qOueAF")
+          (name "SKiDL Tag") "ZhQaLWWagC")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2801,7 +2825,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "991bf15b-75e2-5879-8071-2614d616dc92"))
+      (tstamps "c7acc045-b007-5681-b8fa-885ae9f31101"))
     (comp
       (ref "R52")
       (value "10k")
@@ -2815,7 +2839,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "0Cd7bk1xYM")
+          (name "SKiDL Tag") "pONvvEzaet")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2825,7 +2849,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "6a9e494a-719d-5a54-81a9-8e9ec09b410e"))
+      (tstamps "d6cd31ac-05c5-59f9-bddb-cb41e0b279af"))
     (comp
       (ref "R53")
       (value "10k")
@@ -2839,7 +2863,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Eq6Oub5U7_")
+          (name "SKiDL Tag") "pfv7y552eA")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2849,21 +2873,21 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "6cd062a2-ff76-5811-afaa-2ba2ff89ef3c"))
+      (tstamps "c3ad2e31-11e5-563c-8360-092c90cc2a5a"))
     (comp
       (ref "R54")
-      (value "270k")
+      (value "150k")
       (description "")
-      (footprint "Resistor_SMD:R_1206_3216Metric")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
       (fields
         (field
           (name "Description"))
         (field
-          (name "Footprint") "Resistor_SMD:R_1206_3216Metric")
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "AtJu4AS2dx")
+          (name "SKiDL Tag") "TaHgZHmBeV")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2873,7 +2897,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b75b1755-76fa-5692-beaf-b75254f2852d"))
+      (tstamps "ee92a77d-4d9a-5383-8496-d7bdb7f77ef1"))
     (comp
       (ref "R55")
       (value "10k")
@@ -2887,7 +2911,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "j3q1dYDNm1")
+          (name "SKiDL Tag") "w4RoKzkUCv")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2897,7 +2921,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "0a8fbde1-72bd-5a02-86e1-277f9931fbfa"))
+      (tstamps "73d76d62-60cd-508b-9d7b-2ad757793b5d"))
     (comp
       (ref "R56")
       (value "10k")
@@ -2911,7 +2935,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Vjph6xi_ZB")
+          (name "SKiDL Tag") "qonaCnJHUe")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2921,7 +2945,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8aa2aba2-5b6f-5325-b478-a4389f9e4f61"))
+      (tstamps "0364009d-e4f1-5d62-8d95-559aea8f93ee"))
     (comp
       (ref "R57")
       (value "10k")
@@ -2935,7 +2959,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "NmEXT9_vJk")
+          (name "SKiDL Tag") "Crt5XaCkXf")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2945,7 +2969,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "28de982b-3c00-529d-a4d3-b18c5e9a85ea"))
+      (tstamps "8044d7d2-448c-5470-a88b-323d19214227"))
     (comp
       (ref "R58")
       (value "10k")
@@ -2959,7 +2983,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "NxRnPhsruE")
+          (name "SKiDL Tag") "6D3ZFRVgxi")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2969,7 +2993,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2023d1eb-5df3-5c66-941e-513bb7028ea4"))
+      (tstamps "963045eb-2145-5e2e-9a1a-b093e49bfd9e"))
     (comp
       (ref "R59")
       (value "10k")
@@ -2983,7 +3007,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "P7vUiTt3tB")
+          (name "SKiDL Tag") "OF8g9JcGWX")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -2993,7 +3017,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "977cba3c-43b3-5a7a-a4f9-8eae8002e414"))
+      (tstamps "d17bfc93-cfeb-5e52-a1a4-958d5c7d5d22"))
     (comp
       (ref "R6")
       (value "100k")
@@ -3007,7 +3031,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "i45kZpSN_G")
+          (name "SKiDL Tag") "20PGJ6Yb3T")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3017,7 +3041,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "f776ed68-9ff2-585d-a9fa-0bccc6f81191"))
+      (tstamps "f647ea84-f826-54b5-bdc4-e5554cbf53b9"))
     (comp
       (ref "R60")
       (value "33R_1W")
@@ -3031,7 +3055,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "E2Ad9d5oVc")
+          (name "SKiDL Tag") "iDfKI0hnkW")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3041,7 +3065,55 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b8804f4b-7667-5d95-a8fd-e164f88c4e20"))
+      (tstamps "83e04f5f-6328-58d5-9f30-d869989fded7"))
+    (comp
+      (ref "R61")
+      (value "150k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "zhJRbOwnlr")
+        (field
+          (name "SKiDL Line") "circuit_base.py:51"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "791a2c6a-978d-5007-a447-3bc66418e2bc"))
+    (comp
+      (ref "R62")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "NDH1WGMPZr")
+        (field
+          (name "SKiDL Line") "circuit_base.py:51"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "081786ad-36c7-5494-b5cd-b4e9d49484b3"))
     (comp
       (ref "R7")
       (value "150k")
@@ -3055,7 +3127,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "JLMI2GRJTB")
+          (name "SKiDL Tag") "r_O_2S7yce")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3065,7 +3137,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "fecb72b6-24e7-5370-ba9d-4193c240dcc4"))
+      (tstamps "4a4977b2-e335-5052-8914-2e4fd8ecd791"))
     (comp
       (ref "R8")
       (value "10k")
@@ -3079,7 +3151,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "x4iIzX4Vd0")
+          (name "SKiDL Tag") "0S_BJFPLOa")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3089,10 +3161,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "5ec44e50-ebc2-53b3-beb8-ffad2a840368"))
+      (tstamps "d5cb83a3-1a0e-521f-a4aa-99a1cf7def55"))
     (comp
       (ref "R9")
-      (value "47k")
+      (value "27k")
       (description "")
       (footprint "Resistor_SMD:R_0805_2012Metric")
       (fields
@@ -3103,7 +3175,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "46GlsA6WFE")
+          (name "SKiDL Tag") "F5EkUbpjaz")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3113,7 +3185,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "c4023eed-164e-578d-9e06-a0be644ff396"))
+      (tstamps "a7ddd619-5cae-53db-a70e-784932f40084"))
     (comp
       (ref "SW1")
       (value "TS-1187A")
@@ -3127,7 +3199,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "XU3ygZlJPr")
+          (name "SKiDL Tag") "h5F4T99WaU")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3137,7 +3209,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "720e79da-a2b0-5254-9f36-95c273f31ae2"))
+      (tstamps "cd17ad33-2ba5-5b22-a33e-7996ee3551b6"))
     (comp
       (ref "SW2")
       (value "TS-1187A")
@@ -3151,7 +3223,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "U5w3unDDIC")
+          (name "SKiDL Tag") "0Qs1YGWWOk")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3161,7 +3233,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "73755497-eaf4-5925-acd3-faa4d992cd12"))
+      (tstamps "e4586a6b-0494-59bd-8ed5-6853bb20930b"))
     (comp
       (ref "SW3")
       (value "TS-1187A")
@@ -3175,7 +3247,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "5ncsDo4ZRc")
+          (name "SKiDL Tag") "LEn5GAi8V6")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3185,7 +3257,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "afcc583b-50f4-5779-848f-437871e79734"))
+      (tstamps "3abcb189-0656-52c2-a9f2-bb145a10cecf"))
     (comp
       (ref "TP1")
       (value "UART0_TX")
@@ -3199,7 +3271,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "e6CBeWfA4a")
+          (name "SKiDL Tag") "sBlaPKCUKL")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3209,7 +3281,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "5c557626-009d-5ba4-8ae4-bc44a62b2cfc"))
+      (tstamps "23fa9c6f-ff96-5082-8362-b9b3f70e7dbc"))
     (comp
       (ref "TP2")
       (value "UART0_RX")
@@ -3223,7 +3295,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "NDQBulhldM")
+          (name "SKiDL Tag") "18qQRHRh8l")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3233,10 +3305,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3e41018e-d569-5aaa-a789-f4c12f84ae8e"))
+      (tstamps "2501590e-904f-5b86-84ff-69bb12897bcb"))
     (comp
       (ref "U1")
-      (value "ESP32-S3-WROOM-1-N16R8")
+      (value "ESP32-S3-WROOM-1-N16R2")
       (description "")
       (footprint "RF_Module:ESP32-S3-WROOM-1")
       (fields
@@ -3247,17 +3319,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "pqKw5v1OQf")
+          (name "SKiDL Tag") "6KjlG6Fj9D")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "ESP32-S3-WROOM-1-N16R8"))
+        (part "ESP32-S3-WROOM-1-N16R2"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "6f1ed256-b1e3-5569-a8f5-092183c789e9"))
+      (tstamps "08951925-0ab5-5bae-b611-01c9bb4322b8"))
     (comp
       (ref "U2")
       (value "TPS54360BDDAR")
@@ -3271,7 +3343,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "AdOOOmiBK8")
+          (name "SKiDL Tag") "sW13vr2liN")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3281,7 +3353,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2c822366-72fa-5fec-a69b-960ae7d29a5b"))
+      (tstamps "5662fd69-bae2-5d99-aad3-f799cb4c2aa6"))
     (comp
       (ref "U3")
       (value "SY8089AAAC")
@@ -3295,7 +3367,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "ZSr_26n0oj")
+          (name "SKiDL Tag") "Np7ARHTXCw")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3305,7 +3377,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3f266531-be40-51d3-8721-e03b6f24e11e"))
+      (tstamps "38cd6301-9e01-5317-9f61-84bc786aa2a8"))
     (comp
       (ref "U4")
       (value "W25Q128JVSIQ")
@@ -3319,7 +3391,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "jhgue9zfRy")
+          (name "SKiDL Tag") "OdtHkIAeGr")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3329,10 +3401,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "9bbb77cd-e608-57fa-8739-5a3f9e14a6df"))
+      (tstamps "45b01274-c74c-5704-8be3-57b8d2c422a8"))
     (comp
       (ref "U5")
-      (value "NE555DR")
+      (value "TLC555IDR")
       (description "")
       (footprint "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
       (fields
@@ -3343,20 +3415,20 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "D9WniCWVbt")
+          (name "SKiDL Tag") "eA3CD2yFQ2")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "NE555DR"))
+        (part "TLC555IDR"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "8eb3b107-b17f-5954-93c7-70bf3ddc6f04"))
+      (tstamps "ebc2f765-2be8-5078-a572-36a2650a4645"))
     (comp
       (ref "U6")
-      (value "USBLC6-2SC6")
+      (value "SRV05-4")
       (description "")
       (footprint "Package_TO_SOT_SMD:SOT-23-6")
       (fields
@@ -3367,17 +3439,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "k1jEffZ4ye")
+          (name "SKiDL Tag") "9kSVVRlaGf")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "USBLC6_2SC6"))
+        (part "SRV05_4"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "4fee911d-efbc-57d7-b08b-797cfe82186a"))
+      (tstamps "eb493478-060c-5832-aaba-1aa7247afda2"))
     (comp
       (ref "U7")
       (value "INA226AIDGSR")
@@ -3391,7 +3463,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "NP0IaPUw7H")
+          (name "SKiDL Tag") "aULhKV4E_Q")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -3401,10 +3473,10 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "32a3b525-2138-5ae2-bd55-9d64c118549f"))
+      (tstamps "c31f4939-c3a5-5daf-9e6b-5c99e9aa920d"))
     (comp
       (ref "U8")
-      (value "USBLC6-2SC6")
+      (value "SRV05-4")
       (description "")
       (footprint "Package_TO_SOT_SMD:SOT-23-6")
       (fields
@@ -3415,17 +3487,17 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "y7rkluMSFA")
+          (name "SKiDL Tag") "NxIi1s8YT1")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
         (lib "NO_LIB")
-        (part "USBLC6_2SC6"))
+        (part "SRV05_4"))
       (sheetpath
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "2986bc12-96b1-546f-93de-ad4432670728")))
+      (tstamps "de512d07-fbe3-5afc-8cc6-59dd98593b03")))
   (nets
     (net
       (code 1)
@@ -3545,7 +3617,19 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q6")
-        (pin "3")
+        (pin "5")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q6")
+        (pin "6")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q6")
+        (pin "7")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q6")
+        (pin "8")
         (pintype "UNSPECIFIED")))
     (net
       (code 9)
@@ -3560,12 +3644,12 @@
         (pin "3")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "R54")
-        (pin "2")
-        (pintype "UNSPECIFIED"))
-      (node
         (ref "R55")
         (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R61")
+        (pin "2")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
@@ -3940,6 +4024,10 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
+        (ref "D7")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
         (ref "J1")
         (pin "11")
         (pintype "UNSPECIFIED"))
@@ -3965,7 +4053,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "J4")
-        (pin "2")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "J5")
@@ -4013,6 +4101,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q12")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q13")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
@@ -4081,6 +4173,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "R47")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R48")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
@@ -4165,6 +4261,18 @@
         (pintype "UNSPECIFIED")))
     (net
       (code 28)
+      (name "HV_DIV_MID")
+      (class "Default")
+      (node
+        (ref "R54")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R61")
+        (pin "1")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 29)
       (name "HV_DIV_TOP")
       (class "Default")
       (node
@@ -4176,7 +4284,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 29)
+      (code 30)
       (name "HV_SENSE_EN")
       (class "Default")
       (node
@@ -4192,7 +4300,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 30)
+      (code 31)
       (name "I2C0_SCL")
       (class "Default")
       (node
@@ -4208,7 +4316,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 31)
+      (code 32)
       (name "I2C0_SDA")
       (class "Default")
       (node
@@ -4224,7 +4332,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 32)
+      (code 33)
       (name "I2C_DOCK_SCL")
       (class "Default")
       (node
@@ -4248,7 +4356,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 33)
+      (code 34)
       (name "I2C_DOCK_SDA")
       (class "Default")
       (node
@@ -4272,7 +4380,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 34)
+      (code 35)
       (name "INA_ALERT_N")
       (class "Default")
       (node
@@ -4292,7 +4400,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 35)
+      (code 36)
       (name "K1_COIL_N")
       (class "Default")
       (node
@@ -4308,7 +4416,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 36)
+      (code 37)
       (name "LCD_BL_PWM")
       (class "Default")
       (node
@@ -4320,12 +4428,12 @@
         (pin "32")
         (pintype "UNSPECIFIED")))
     (net
-      (code 37)
+      (code 38)
       (name "LCD_CS_N")
       (class "Default")
       (node
         (ref "J4")
-        (pin "3")
+        (pin "7")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R45")
@@ -4336,8 +4444,20 @@
         (pin "22")
         (pintype "UNSPECIFIED")))
     (net
-      (code 38)
+      (code 39)
       (name "LCD_DC")
+      (class "Default")
+      (node
+        (ref "J4")
+        (pin "6")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "U1")
+        (pin "30")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 40)
+      (name "LCD_RST_N")
       (class "Default")
       (node
         (ref "J4")
@@ -4345,22 +4465,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
-        (pin "30")
-        (pintype "UNSPECIFIED")))
-    (net
-      (code 39)
-      (name "LCD_RST_N")
-      (class "Default")
-      (node
-        (ref "J4")
-        (pin "4")
-        (pintype "UNSPECIFIED"))
-      (node
-        (ref "U1")
         (pin "31")
         (pintype "UNSPECIFIED")))
     (net
-      (code 40)
+      (code 41)
       (name "LED1_DIN")
       (class "Default")
       (node
@@ -4372,7 +4480,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 41)
+      (code 42)
       (name "LED1_DOUT")
       (class "Default")
       (node
@@ -4384,7 +4492,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 42)
+      (code 43)
       (name "LED2_DOUT")
       (class "Default")
       (node
@@ -4396,7 +4504,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 43)
+      (code 44)
       (name "LED3_DOUT")
       (class "Default")
       (node
@@ -4404,7 +4512,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 44)
+      (code 45)
       (name "LED_RGB_DIN")
       (class "Default")
       (node
@@ -4416,7 +4524,7 @@
         (pin "25")
         (pintype "UNSPECIFIED")))
     (net
-      (code 45)
+      (code 46)
       (name "LOAD_GATE")
       (class "Default")
       (node
@@ -4432,7 +4540,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 46)
+      (code 47)
       (name "LOAD_SW_NODE")
       (class "Default")
       (node
@@ -4456,7 +4564,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 47)
+      (code 48)
       (name "NE555_CV")
       (class "Default")
       (node
@@ -4468,7 +4576,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 48)
+      (code 49)
       (name "NE555_OUT")
       (class "Default")
       (node
@@ -4480,7 +4588,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 49)
+      (code 50)
       (name "NE555_RC")
       (class "Default")
       (node
@@ -4500,7 +4608,7 @@
         (pin "7")
         (pintype "UNSPECIFIED")))
     (net
-      (code 50)
+      (code 51)
       (name "NE555_TRIG")
       (class "Default")
       (node
@@ -4509,7 +4617,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "D7")
-        (pin "2")
+        (pin "3")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R27")
@@ -4520,7 +4628,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 51)
+      (code 52)
       (name "P3V3_MAIN")
       (class "Default")
       (node
@@ -4549,7 +4657,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "J4")
-        (pin "1")
+        (pin "2")
         (pintype "UNSPECIFIED"))
       (node
         (ref "L2")
@@ -4608,10 +4716,6 @@
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "R48")
-        (pin "1")
-        (pintype "UNSPECIFIED"))
-      (node
         (ref "R51")
         (pin "1")
         (pintype "UNSPECIFIED"))
@@ -4644,7 +4748,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 52)
+      (code 53)
       (name "P5V_MAIN")
       (class "Default")
       (node
@@ -4685,7 +4789,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "D7")
-        (pin "1")
+        (pin "2")
         (pintype "UNSPECIFIED"))
       (node
         (ref "D9")
@@ -4724,6 +4828,10 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
+        (ref "R62")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
         (ref "R9")
         (pin "1")
         (pintype "UNSPECIFIED"))
@@ -4736,7 +4844,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 53)
+      (code 54)
       (name "PACK_NEG")
       (class "Default")
       (node
@@ -4768,7 +4876,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 54)
+      (code 55)
       (name "PACK_POS")
       (class "Default")
       (node
@@ -4812,7 +4920,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 55)
+      (code 56)
       (name "PACK_POS_RAW")
       (class "Default")
       (node
@@ -4832,23 +4940,23 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 56)
-      (name "PULSE_TRIG_N")
+      (code 57)
+      (name "PULSE_TRIG")
       (class "Default")
       (node
-        (ref "C19")
+        (ref "Q13")
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R48")
-        (pin "2")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
         (pin "35")
         (pintype "UNSPECIFIED")))
     (net
-      (code 57)
+      (code 58)
       (name "Q12_B")
       (class "Default")
       (node
@@ -4860,7 +4968,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 58)
+      (code 59)
       (name "Q1_GATE")
       (class "Default")
       (node
@@ -4876,7 +4984,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 59)
+      (code 60)
       (name "Q3_G_R")
       (class "Default")
       (node
@@ -4888,7 +4996,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 60)
+      (code 61)
       (name "Q4_B")
       (class "Default")
       (node
@@ -4900,7 +5008,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 61)
+      (code 62)
       (name "Q5_G_R")
       (class "Default")
       (node
@@ -4912,7 +5020,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 62)
+      (code 63)
       (name "Q6_G")
       (class "Default")
       (node
@@ -4921,7 +5029,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q6")
-        (pin "1")
+        (pin "4")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R24")
@@ -4932,7 +5040,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 63)
+      (code 64)
       (name "Q6_G_R")
       (class "Default")
       (node
@@ -4944,7 +5052,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 64)
+      (code 65)
       (name "Q7_B")
       (class "Default")
       (node
@@ -4956,7 +5064,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 65)
+      (code 66)
       (name "Q8_G")
       (class "Default")
       (node
@@ -4972,7 +5080,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 66)
+      (code 67)
       (name "Q_HVS_G")
       (class "Default")
       (node
@@ -4992,7 +5100,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 67)
+      (code 68)
       (name "Q_WAKE_G")
       (class "Default")
       (node
@@ -5001,7 +5109,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q5")
-        (pin "1")
+        (pin "4")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R56")
@@ -5012,7 +5120,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 68)
+      (code 69)
       (name "RLY_K1_WAKE")
       (class "Default")
       (node
@@ -5028,7 +5136,7 @@
         (pin "33")
         (pintype "UNSPECIFIED")))
     (net
-      (code 69)
+      (code 70)
       (name "SPI_MISO")
       (class "Default")
       (node
@@ -5040,12 +5148,12 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 70)
+      (code 71)
       (name "SPI_MOSI")
       (class "Default")
       (node
         (ref "J4")
-        (pin "6")
+        (pin "4")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
@@ -5056,12 +5164,12 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 71)
+      (code 72)
       (name "SPI_SCK")
       (class "Default")
       (node
         (ref "J4")
-        (pin "7")
+        (pin "3")
         (pintype "UNSPECIFIED"))
       (node
         (ref "U1")
@@ -5072,7 +5180,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 72)
+      (code 73)
       (name "SW1_R")
       (class "Default")
       (node
@@ -5084,7 +5192,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 73)
+      (code 74)
       (name "SW2_R")
       (class "Default")
       (node
@@ -5096,7 +5204,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 74)
+      (code 75)
       (name "SW3_R")
       (class "Default")
       (node
@@ -5108,7 +5216,23 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 75)
+      (code 76)
+      (name "TRIG_5V_INV")
+      (class "Default")
+      (node
+        (ref "C19")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q13")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R62")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 77)
       (name "UART0_RX")
       (class "Default")
       (node
@@ -5120,7 +5244,7 @@
         (pin "36")
         (pintype "UNSPECIFIED")))
     (net
-      (code 76)
+      (code 78)
       (name "UART0_TX")
       (class "Default")
       (node
@@ -5132,7 +5256,7 @@
         (pin "37")
         (pintype "UNSPECIFIED")))
     (net
-      (code 77)
+      (code 79)
       (name "USB_CC1")
       (class "Default")
       (node
@@ -5144,7 +5268,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 78)
+      (code 80)
       (name "USB_CC2")
       (class "Default")
       (node
@@ -5156,7 +5280,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 79)
+      (code 81)
       (name "USB_CONN_DM")
       (class "Default")
       (node
@@ -5180,7 +5304,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 80)
+      (code 82)
       (name "USB_CONN_DP")
       (class "Default")
       (node
@@ -5204,7 +5328,7 @@
         (pin "6")
         (pintype "UNSPECIFIED")))
     (net
-      (code 81)
+      (code 83)
       (name "VBUS_USB")
       (class "Default")
       (node
@@ -5232,7 +5356,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 82)
+      (code 84)
       (name "VIN_BUS")
       (class "Default")
       (node
@@ -5265,7 +5389,15 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q6")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q6")
         (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q6")
+        (pin "3")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R24")
@@ -5284,7 +5416,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 83)
+      (code 85)
       (name "VIN_EXT")
       (class "Default")
       (node
@@ -5308,7 +5440,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 84)
+      (code 86)
       (name "VIN_FUSED")
       (class "Default")
       (node
@@ -5332,7 +5464,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 85)
+      (code 87)
       (name "VIN_RAW")
       (class "Default")
       (node
@@ -5348,7 +5480,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 86)
+      (code 88)
       (name "WAKE_CC_EN")
       (class "Default")
       (node
@@ -5364,7 +5496,7 @@
         (pin "34")
         (pintype "UNSPECIFIED")))
     (net
-      (code 87)
+      (code 89)
       (name "WAKE_DIODE_IN")
       (class "Default")
       (node
@@ -5376,7 +5508,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 88)
+      (code 90)
       (name "WAKE_K1_OUT")
       (class "Default")
       (node
@@ -5392,7 +5524,7 @@
         (pin "24")
         (pintype "UNSPECIFIED")))
     (net
-      (code 89)
+      (code 91)
       (name "WAKE_PRE")
       (class "Default")
       (node
@@ -5405,19 +5537,39 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q5")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q5")
         (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q5")
+        (pin "3")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R56")
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 90)
+      (code 92)
       (name "WAKE_SW")
       (class "Default")
       (node
         (ref "Q5")
-        (pin "3")
+        (pin "5")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q5")
+        (pin "6")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q5")
+        (pin "7")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "Q5")
+        (pin "8")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R60")

@@ -1,9 +1,9 @@
-Designator,Val,Package,Mid X,Mid Y,Rotation,Layer
-R1,4.7k,R_0805_2012Metric,22.000mm,4.000mm,0.0,top
-R2,10k,R_0805_2012Metric,22.000mm,-0.000mm,0.0,top
-D1,SMF24A,D_SOD-123,22.000mm,-4.500mm,0.0,top
-U1,STM32G031F8P6,TSSOP-20_4.4x6.5mm_P0.65mm,-18.500mm,10.500mm,90.0,top
-U2,AT24C02_0x05,SOIC-8_3.9x4.9mm_P1.27mm,-4.500mm,11.500mm,0.0,top
-C1,100nF,C_0805_2012Metric,-11.500mm,14.000mm,0.0,top
-C2,1uF,C_0805_2012Metric,-11.500mm,10.500mm,0.0,top
-C3,100nF,C_0805_2012Metric,-11.500mm,7.000mm,0.0,top
+Designator,Mid X,Mid Y,Layer,Rotation
+C1,-11.500mm,14.000mm,Top,0.0
+C2,-11.500mm,10.500mm,Top,0.0
+C3,-11.500mm,7.000mm,Top,0.0
+D1,22.000mm,-4.500mm,Top,0.0
+R1,22.000mm,4.000mm,Top,0.0
+R2,22.000mm,-0.000mm,Top,0.0
+U1,-18.500mm,10.500mm,Top,0.0
+U2,-4.500mm,11.500mm,Top,270.0

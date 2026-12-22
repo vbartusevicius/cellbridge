@@ -35,7 +35,7 @@ constexpr Esp32Pin kLcdRstN{38U, 31U};  // GPIO38 (LCD_RST_N)
 constexpr Esp32Pin kLcdBlPwm{39U, 32U};  // GPIO39 (LCD_BL_PWM)
 constexpr Esp32Pin kHvWakeRelay{40U, 33U};  // GPIO40 (RLY_K1_WAKE)
 constexpr Esp32Pin kWakeCcEn{41U, 34U};  // GPIO41 (WAKE_CC_EN)
-constexpr Esp32Pin kPulseLoadTrigN{42U, 35U};  // GPIO42 (PULSE_TRIG_N)
+constexpr Esp32Pin kPulseLoadTrig{42U, 35U};  // GPIO42 (PULSE_TRIG)
 constexpr Esp32Pin kBtnLadderAdc{1U, 39U};  // GPIO1 (BTN_ADC)
 
 }  // namespace cellbridge::pins

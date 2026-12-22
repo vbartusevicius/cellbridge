@@ -4,7 +4,7 @@
     "value": "MLT-5020",
     "footprint": "Buzzer_Beeper:MagneticBuzzer_ProSignal_ABI-009-RC",
     "mpn": "MLT-5020",
-    "lcsc": "C94599",
+    "lcsc": "C94598",
     "jlc_class": "Extended",
     "manufacturer": "Jiangsu Huaneng"
   },
@@ -226,12 +226,12 @@
   },
   {
     "ref": "D1",
-    "value": "5.0SMDJ26CA",
+    "value": "SMCJ26CA",
     "footprint": "Diode_SMD:D_SMC",
-    "mpn": "5.0SMDJ26CA",
-    "lcsc": "C284112",
-    "jlc_class": "Extended",
-    "manufacturer": "Littelfuse"
+    "mpn": "SMCJ26CA",
+    "lcsc": "C19077605",
+    "jlc_class": "Preferred",
+    "manufacturer": "MDD"
   },
   {
     "ref": "D10",
@@ -247,7 +247,7 @@
     "value": "US1M_1000V",
     "footprint": "Diode_SMD:D_SMA",
     "mpn": "US1M",
-    "lcsc": "C64898",
+    "lcsc": "C412437",
     "jlc_class": "Basic",
     "manufacturer": "CJ"
   },
@@ -256,8 +256,8 @@
     "value": "SS56",
     "footprint": "Diode_SMD:D_SMA",
     "mpn": "SS56",
-    "lcsc": "C65009",
-    "jlc_class": "Basic",
+    "lcsc": "C18199169",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
@@ -265,26 +265,26 @@
     "value": "SS56",
     "footprint": "Diode_SMD:D_SMA",
     "mpn": "SS56",
-    "lcsc": "C65009",
-    "jlc_class": "Basic",
+    "lcsc": "C18199169",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
     "ref": "D4",
-    "value": "SMCJ75CA",
+    "value": "SMCJ70CA",
     "footprint": "Diode_SMD:D_SMC",
-    "mpn": "SMCJ75CA",
-    "lcsc": "C115095",
+    "mpn": "SMCJ70CA",
+    "lcsc": "C438223",
     "jlc_class": "Extended",
-    "manufacturer": "Littelfuse"
+    "manufacturer": "MDD"
   },
   {
     "ref": "D5",
     "value": "SS56",
     "footprint": "Diode_SMD:D_SMA",
     "mpn": "SS56",
-    "lcsc": "C65009",
-    "jlc_class": "Basic",
+    "lcsc": "C18199169",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
@@ -292,26 +292,26 @@
     "value": "BAT54S",
     "footprint": "Package_TO_SOT_SMD:SOT-23",
     "mpn": "BAT54S",
-    "lcsc": "C37704",
-    "jlc_class": "Basic",
-    "manufacturer": "CJ"
+    "lcsc": "C7420333",
+    "jlc_class": "Preferred",
+    "manufacturer": "ST/CJ"
   },
   {
     "ref": "D7",
-    "value": "1N4148W",
-    "footprint": "Diode_SMD:D_SOD-123",
-    "mpn": "1N4148W",
-    "lcsc": "C81598",
-    "jlc_class": "Basic",
-    "manufacturer": "CJ"
+    "value": "BAT54S",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "mpn": "BAT54S",
+    "lcsc": "C7420333",
+    "jlc_class": "Preferred",
+    "manufacturer": "ST/CJ"
   },
   {
     "ref": "D8",
     "value": "SS56",
     "footprint": "Diode_SMD:D_SMA",
     "mpn": "SS56",
-    "lcsc": "C65009",
-    "jlc_class": "Basic",
+    "lcsc": "C18199169",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
@@ -328,8 +328,8 @@
     "value": "BZT52C12",
     "footprint": "Diode_SMD:D_SOD-123",
     "mpn": "BZT52C12",
-    "lcsc": "C8062",
-    "jlc_class": "Basic",
+    "lcsc": "C19077410",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
@@ -337,8 +337,8 @@
     "value": "BZT52C12",
     "footprint": "Diode_SMD:D_SOD-123",
     "mpn": "BZT52C12",
-    "lcsc": "C8062",
-    "jlc_class": "Basic",
+    "lcsc": "C19077410",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
@@ -346,54 +346,54 @@
     "value": "BZT52C12",
     "footprint": "Diode_SMD:D_SOD-123",
     "mpn": "BZT52C12",
-    "lcsc": "C8062",
-    "jlc_class": "Basic",
+    "lcsc": "C19077410",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
     "ref": "DZ4",
-    "value": "BZT52C8V2",
+    "value": "BZT52C12",
     "footprint": "Diode_SMD:D_SOD-123",
-    "mpn": "BZT52C8V2",
-    "lcsc": "C8066",
-    "jlc_class": "Basic",
+    "mpn": "BZT52C12",
+    "lcsc": "C19077410",
+    "jlc_class": "Preferred",
     "manufacturer": "CJ"
   },
   {
     "ref": "F1",
-    "value": "15A_75V",
+    "value": "15A_125V",
     "footprint": "Fuse:Fuse_2512_6332Metric",
-    "mpn": "0451015.MRL",
-    "lcsc": "C182441",
+    "mpn": "JFC2410-2150TS",
+    "lcsc": "C136393",
     "jlc_class": "Extended",
-    "manufacturer": "Littelfuse"
+    "manufacturer": "JDT Fuse"
   },
   {
     "ref": "F2",
     "value": "3A_30V",
     "footprint": "Fuse:Fuse_1812_4532Metric",
-    "mpn": "SMD1812P300TF",
-    "lcsc": "C70058",
+    "mpn": "1812L300/30GR",
+    "lcsc": "C48985875",
     "jlc_class": "Extended",
-    "manufacturer": "Polytronics"
+    "manufacturer": "Littelfuse"
   },
   {
     "ref": "F3",
     "value": "1.5A_30V",
     "footprint": "Fuse:Fuse_1812_4532Metric",
-    "mpn": "SMD1812P150TF",
-    "lcsc": "C70054",
+    "mpn": "1812L150/30GR",
+    "lcsc": "C52748007",
     "jlc_class": "Extended",
-    "manufacturer": "Polytronics"
+    "manufacturer": "Littelfuse"
   },
   {
     "ref": "J1",
     "value": "DOCK_18P_I2C_75V",
     "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x09_P2.54mm_Vertical",
-    "mpn": "61301821121",
+    "mpn": "HX-PZ2.54-2x9P-ZZ",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "Wurth Elektronik"
+    "manufacturer": "HX / Wurth 61301821121"
   },
   {
     "ref": "J2",
@@ -401,17 +401,17 @@
     "footprint": "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12",
     "mpn": "TYPE-C-31-M-12",
     "lcsc": "C165948",
-    "jlc_class": "Basic",
+    "jlc_class": "Extended",
     "manufacturer": "Korean Hroparts"
   },
   {
     "ref": "J4",
     "value": "LCD_2.4IN_IPS_SPI",
     "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
-    "mpn": "2.4IN-IPS-ST7789",
+    "mpn": "GMT024-08-SPI8P",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "Generic"
+    "manufacturer": "GoldenMorning/Generic"
   },
   {
     "ref": "J5",
@@ -434,9 +434,9 @@
   {
     "ref": "L1",
     "value": "10uH",
-    "footprint": "Inductor_SMD:L_Sunlord_MWSA0518S",
-    "mpn": "MWSA0518S-100MT",
-    "lcsc": "C408414",
+    "footprint": "Inductor_SMD:L_Sunlord_SWPA5040S",
+    "mpn": "SWPA5040S100MT",
+    "lcsc": "C84608",
     "jlc_class": "Extended",
     "manufacturer": "Sunlord"
   },
@@ -444,10 +444,10 @@
     "ref": "L2",
     "value": "2.2uH",
     "footprint": "Inductor_SMD:L_1008_2520Metric",
-    "mpn": "SWPA252012S2R2NT",
-    "lcsc": "C167825",
+    "mpn": "HEI252012A-2R2M-Q8",
+    "lcsc": "C412888",
     "jlc_class": "Extended",
-    "manufacturer": "Sunlord"
+    "manufacturer": "Chilisin"
   },
   {
     "ref": "LED1",
@@ -514,12 +514,12 @@
   },
   {
     "ref": "Q1",
-    "value": "SP60P11P8",
+    "value": "AO4421",
     "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-    "mpn": "SP60P11P8",
-    "lcsc": "C41355205",
+    "mpn": "AO4421",
+    "lcsc": "C33484",
     "jlc_class": "Extended",
-    "manufacturer": "Siliup"
+    "manufacturer": "Alpha & Omega"
   },
   {
     "ref": "Q10",
@@ -549,22 +549,31 @@
     "manufacturer": "CJ"
   },
   {
+    "ref": "Q13",
+    "value": "2N7002",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "mpn": "2N7002",
+    "lcsc": "C8545",
+    "jlc_class": "Basic",
+    "manufacturer": "CJ"
+  },
+  {
     "ref": "Q2",
-    "value": "AOD2910E",
+    "value": "SUD15N15-95-E3",
     "footprint": "Package_TO_SOT_SMD:TO-252-2",
-    "mpn": "AOD2910E",
-    "lcsc": "C20917",
+    "mpn": "SUD15N15-95-E3",
+    "lcsc": "C143041",
     "jlc_class": "Extended",
-    "manufacturer": "AOS"
+    "manufacturer": "Vishay"
   },
   {
     "ref": "Q3",
-    "value": "ZXMP10A13F",
+    "value": "SI2325DS",
     "footprint": "Package_TO_SOT_SMD:SOT-23",
-    "mpn": "ZXMP10A13F",
-    "lcsc": "C142849",
+    "mpn": "SI2325DS-T1-GE3",
+    "lcsc": "C60773",
     "jlc_class": "Extended",
-    "manufacturer": "Diodes Inc"
+    "manufacturer": "Vishay"
   },
   {
     "ref": "Q4",
@@ -577,21 +586,21 @@
   },
   {
     "ref": "Q5",
-    "value": "ZXMP10A13F",
-    "footprint": "Package_TO_SOT_SMD:SOT-23",
-    "mpn": "ZXMP10A13F",
-    "lcsc": "C142849",
+    "value": "AO4421",
+    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "mpn": "AO4421",
+    "lcsc": "C33484",
     "jlc_class": "Extended",
-    "manufacturer": "Diodes Inc"
+    "manufacturer": "Alpha & Omega"
   },
   {
     "ref": "Q6",
-    "value": "AO3401A",
-    "footprint": "Package_TO_SOT_SMD:SOT-23",
-    "mpn": "AO3401A",
-    "lcsc": "C15127",
-    "jlc_class": "Basic",
-    "manufacturer": "CJ"
+    "value": "AO4421",
+    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "mpn": "AO4421",
+    "lcsc": "C33484",
+    "jlc_class": "Extended",
+    "manufacturer": "Alpha & Omega"
   },
   {
     "ref": "Q7",
@@ -631,10 +640,10 @@
   },
   {
     "ref": "R10",
-    "value": "9.1k",
+    "value": "5.1k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F9101T5E",
-    "lcsc": "C17873",
+    "mpn": "0805W8F5101T5E",
+    "lcsc": "C27834",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -643,7 +652,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -652,7 +661,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -796,7 +805,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -823,7 +832,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -841,7 +850,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_1206_3216Metric",
     "mpn": "1206W4F1003T5E",
-    "lcsc": "C17901",
+    "lcsc": "C17900",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -850,7 +859,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_1206_3216Metric",
     "mpn": "1206W4F1003T5E",
-    "lcsc": "C17901",
+    "lcsc": "C17900",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -876,8 +885,8 @@
     "ref": "R35",
     "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF1500T4E",
-    "lcsc": "C25445",
+    "mpn": "FRC2512F1500TS",
+    "lcsc": "C2934049",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -885,8 +894,8 @@
     "ref": "R36",
     "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF1500T4E",
-    "lcsc": "C25445",
+    "mpn": "FRC2512F1500TS",
+    "lcsc": "C2934049",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -894,8 +903,8 @@
     "ref": "R37",
     "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF1500T4E",
-    "lcsc": "C25445",
+    "mpn": "FRC2512F1500TS",
+    "lcsc": "C2934049",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -903,8 +912,8 @@
     "ref": "R38",
     "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF1500T4E",
-    "lcsc": "C25445",
+    "mpn": "FRC2512F1500TS",
+    "lcsc": "C2934049",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -912,8 +921,8 @@
     "ref": "R39",
     "value": "10mR_1%",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "LR2512-23R010F4",
-    "lcsc": "C25387",
+    "mpn": "HoYLR2512-3W-10mR-1%",
+    "lcsc": "C5375464",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -922,7 +931,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1054,10 +1063,10 @@
   },
   {
     "ref": "R54",
-    "value": "270k",
-    "footprint": "Resistor_SMD:R_1206_3216Metric",
-    "mpn": "1206W4F2703T5E",
-    "lcsc": "C17954",
+    "value": "150k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1503T5E",
+    "lcsc": "C17470",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1111,7 +1120,7 @@
     "value": "100k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1003T5E",
-    "lcsc": "C17407",
+    "lcsc": "C149504",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1120,8 +1129,26 @@
     "value": "33R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
     "mpn": "25121WF330JT4E",
-    "lcsc": "C25457",
+    "lcsc": "C53728",
     "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R61",
+    "value": "150k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1503T5E",
+    "lcsc": "C17470",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R62",
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1002T5E",
+    "lcsc": "C17414",
+    "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
   {
@@ -1129,7 +1156,7 @@
     "value": "150k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1503T5E",
-    "lcsc": "C17471",
+    "lcsc": "C17470",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1144,10 +1171,10 @@
   },
   {
     "ref": "R9",
-    "value": "47k",
+    "value": "27k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F4702T5E",
-    "lcsc": "C17713",
+    "mpn": "0805W8F2702T5E",
+    "lcsc": "C17593",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1198,10 +1225,10 @@
   },
   {
     "ref": "U1",
-    "value": "ESP32-S3-WROOM-1-N16R8",
+    "value": "ESP32-S3-WROOM-1-N16R2",
     "footprint": "RF_Module:ESP32-S3-WROOM-1",
-    "mpn": "ESP32-S3-WROOM-1-N16R8",
-    "lcsc": "C2913202",
+    "mpn": "ESP32-S3-WROOM-1-N16R2",
+    "lcsc": "C2913205",
     "jlc_class": "Extended",
     "manufacturer": "Espressif Systems"
   },
@@ -1234,38 +1261,38 @@
   },
   {
     "ref": "U5",
-    "value": "NE555DR",
+    "value": "TLC555IDR",
     "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-    "mpn": "NE555DR",
-    "lcsc": "C46749",
-    "jlc_class": "Basic",
+    "mpn": "TLC555IDR",
+    "lcsc": "C6987",
+    "jlc_class": "Extended",
     "manufacturer": "Texas Instruments"
   },
   {
     "ref": "U6",
-    "value": "USBLC6-2SC6",
+    "value": "SRV05-4",
     "footprint": "Package_TO_SOT_SMD:SOT-23-6",
-    "mpn": "USBLC6-2SC6",
-    "lcsc": "C7519",
-    "jlc_class": "Basic",
-    "manufacturer": "STMicroelectronics"
+    "mpn": "SRV05-4",
+    "lcsc": "C7420376",
+    "jlc_class": "Preferred",
+    "manufacturer": "TECH PUBLIC"
   },
   {
     "ref": "U7",
     "value": "INA226AIDGSR",
     "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
     "mpn": "INA226AIDGSR",
-    "lcsc": "C48980",
+    "lcsc": "C49851",
     "jlc_class": "Extended",
     "manufacturer": "Texas Instruments"
   },
   {
     "ref": "U8",
-    "value": "USBLC6-2SC6",
+    "value": "SRV05-4",
     "footprint": "Package_TO_SOT_SMD:SOT-23-6",
-    "mpn": "USBLC6-2SC6",
-    "lcsc": "C7519",
-    "jlc_class": "Basic",
-    "manufacturer": "STMicroelectronics"
+    "mpn": "SRV05-4",
+    "lcsc": "C7420376",
+    "jlc_class": "Preferred",
+    "manufacturer": "TECH PUBLIC"
   }
 ]

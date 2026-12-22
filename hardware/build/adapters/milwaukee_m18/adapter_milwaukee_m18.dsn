@@ -39,7 +39,7 @@
       (place C4 22000 11500 front 0 (PN 100nF))
     )
     (component "SOIC-8_3.9x4.9mm_P1.27mm"
-      (place U2 -4500 11500 front 0 (PN AT24C02_0x02))
+      (place U2 -4500 11500 front 0 (PN M24C02_0x02))
       (place U3 15000 10500 front 0 (PN TJA1027T))
     )
     (component "TSSOP-20_4.4x6.5mm_P0.65mm"
@@ -484,7 +484,7 @@
       (pins C3-2 C2-2 C1-2 U2-1 U2-2 U2-3 U2-4 U2-7 U1-5 D1-2 C4-2 U3-5 J1-11)
     )
     (net ADAPT_VBUS
-      (pins C4-1 U3-7 U3-8 J1-12)
+      (pins C4-1 U3-7 J1-12)
     )
     (net ADAPT_3V3
       (pins C2-1 C1-1 U2-8 U1-4 R2-1 R1-1 J1-13)

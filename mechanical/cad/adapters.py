@@ -292,7 +292,7 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
         .center(spec.pocket_x_mm, 0.0)
         .box(spec.pocket_l_mm, spec.pocket_w_mm, shoe_h + 2.0, centered=(True, True, False))
     )
-    # Dedicated flexible 14AWG + JST-XH pigtail harness tunnel from back of terminal pocket up into PCB cavity
+    # Dedicated flexible 14AWG + JST-XH pigtail harness tunnel w/ stepped labyrinth baffle against metal swarf
     wire_tunnel = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 3.5)
@@ -300,6 +300,21 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
         .box(22.0, min(spec.pocket_w_mm - 4.0, 34.0), 4.0, centered=(True, True, False))
     )
     shoe = shoe.cut(block_seat).cut(blade_thru).cut(wire_tunnel)
+    # Stepped 2-bend Z-labyrinth swarf baffles fused into BOTH +/-Y walls of the lower shoe!
+    baffle_w = min(spec.pocket_w_mm + 4.0, spec.deck_width_mm - 6.0)
+    baffle_floor = (
+        cq.Workplane("XY")
+        .workplane(offset=z_top - 3.6)
+        .center(-9.0, 0.0)
+        .box(2.0, baffle_w, 1.7, centered=(True, True, False))
+    )
+    baffle_roof = (
+        cq.Workplane("XY")
+        .workplane(offset=z_top - 1.4)
+        .center(-2.5, 0.0)
+        .box(2.0, baffle_w, 1.4, centered=(True, True, False))
+    )
+    shoe = shoe.union(baffle_floor).union(baffle_roof)
 
     # Brand-Specific Researched Slide-Rail / Bayonet Interface on Bottom Face (-Z)!
     rail_len = spec.deck_len_mm - 12.0

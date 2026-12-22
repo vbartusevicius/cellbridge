@@ -1,4 +1,4 @@
-# CellBridge EVT Rev A.3 — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
+# CellBridge EVT Rev B — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
 # These OEM / aftermarket replacement tool-side battery terminal blade blocks are NOT carried by LCSC/JLCPCB.
 #
 # HARDENED MECHANICAL & ELECTRICAL INTEGRATION (Zero PCB Stress!):
@@ -117,17 +117,17 @@ vendor_connectors:
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B2B-XH-A), J3 (B7B-XH-A 6S Probe)"
 
   - adapter_id: "universal_base_dock"
-    brand: "CellBridge Base <-> Adapter Universal Vertical Dock (All 5 Adapters)"
-    part_role: "Matched 2x12 (24P) 2.54mm Gold-Plated Blind-Mate Vertical Header & Socket Pair (3A/pin -> 12A cont / 20A pulse)"
-    oem_mpn: "Wurth 61302421121 / 61302421821"
-    alt_mpns: ["BOOMELE DC3-24P-2.54-V", "LCSC C492401 / C225500"]
-    pins: 24
-    pinout: ["1-4: PACK+ (4x parallel)", "5-6: NC HV Guard (5.08mm)", "7-10: PACK- (4x parallel)", "11-12: NC SELV Guard", "13-24: SGND / Auto-ID / VBUS / COM / NTC / ID / BAL_C1-C4"]
+    brand: "CellBridge Base <-> Adapter Universal 18P Vertical I2C + 0-70V Dock (All 5 Adapters)"
+    part_role: "Matched 2x9 (18P) 2.54mm Gold-Plated Blind-Mate Vertical Header & Socket Pair (3A/pin -> 9A cont / 15A pulse)"
+    oem_mpn: "HX PZ2.54-2x9P ZZ (Base) / HC-PM254-8.5H-2x9PZ (Adapters)"
+    alt_mpns: ["Wurth 61301821121 / 61301821821 (Mouser 710-61301821121)", "LCSC C42372517 (2,625 stk) / C22373914 (3,377 stk)"]
+    pins: 18
+    pinout: ["1-3: PACK+ (3x parallel)", "4-5: NC HV Guard (5.08mm)", "6-8: PACK- (3x parallel)", "9-10: NC SELV Guard", "11: SGND", "12: ADAPT_VBUS", "13: ADAPT_3V3", "14-15: I2C_DOCK_SDA/SCL", "16-17: ADAPT_NRST/BOOT0", "18: ADAPT_INT_N"]
     voltage_rating_v: 250
-    current_rating_a: 12
+    current_rating_a: 9
     blade_pitch_mm: "2.54 mm dual-row straight-down (-Z) blind-mate"
-    order_from: ["LCSC / Mouser / DigiKey (can also be hand-fitted during EVT)"]
-    est_unit_price_eur: 0.95
+    order_from: ["LCSC (C42372517 + C22373914)", "Mouser / DigiKey (Wurth 61301821121 dual-source)"]
+    est_unit_price_eur: 0.45
     lead_time_days: 5
     adapter_pcb_ref: "Base J1 / Adapter J1"
 
@@ -135,7 +135,7 @@ vendor_connectors:
     brand: "Hardened 2-Piece Adapter Clamp Fasteners & 14AWG Silicone Pigtail Kit (Per Adapter)"
     part_role: "4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black Silicone Wire + JST-XH Pigtail"
     oem_mpn: "RUTHEX-M3S + DIN912-M3x12-A2 + 14AWG-SIL-200C"
-    alt_mpns: ["CNC Kitchen M3 Standard", "JST XHP-2/3/6 Housing + SXH-001T-P0.6"]
+    alt_mpns: ["CNC Kitchen M3 Standard", "JST XHP-2/3/4/6 Housing + SXH-001T-P0.6"]
     pins: 0
     pinout: ["Clamps Upper Carrier <-> Lower Brand Shoe around OEM terminal block; flexible silicone pigtails isolate PCB from shock"]
     voltage_rating_v: 600
@@ -146,17 +146,17 @@ vendor_connectors:
     lead_time_days: 5
     adapter_pcb_ref: "Mechanical Clamp + P1/P2/J2 Harness"
 
-  - adapter_id: "base_display_and_dc_jack"
-    brand: "CellBridge Base Console HandFit Modules (2.8-inch IPS LCD + 5A DC Jack)"
-    part_role: "2.8-inch 320x240 SPI IPS TFT LCD (ST7789/ILI9341, 8-pin header) + CUI PJ-002AH 5A 5.5x2.1mm DC Barrel Jack"
-    oem_mpn: "MSP2807-ST7789-2.8IPS + CUI PJ-002AH"
-    alt_mpns: ["LCSC C5248483-class 2.8in SPI IPS", "DigiKey CP-002AH-ND"]
+  - adapter_id: "base_display_dc_and_ip54_sealing_kit"
+    brand: "CellBridge Rev B Base HandFit Modules (2.4in IPS LCD + 5A DC Jack + Complete IP54 Workshop Sealing Kit)"
+    part_role: "2.4-inch 240x320 SPI IPS TFT LCD (GMT024-08-SPI8P ST7789, 8-pin 2.54mm) + CUI PJ-002AH 5A DC Jack + Clear PC LCD Lens (52.2x40.0x0.75mm, fits 52.56x40.32x1.20mm recess) + Die-Cut 0.45mm 3M VHB Closed-Cell LCD Foam Gasket + 0.30mm TPU Button Slot Membrane + 2x Bumper Latch-Slot TPU Seals (13x6x0.3mm) + Tethered USB-C & 5.5x2.1mm DC Silicone Bungs"
+    oem_mpn: "GMT024-08-SPI8P + CUI PJ-002AH + PC-LENS-52.2x40.0x0.75 + VHB-LCD-GASKET-0.45 + TPU-SEALS-REV-B"
+    alt_mpns: ["Waveshare SKU 18366 (2.4in ST7789 SPI dual-source)", "DigiKey CP-002AH-ND", "LCSC C27438 1x8 socket (113k stk)"]
     pins: 8
-    pinout: ["J4 LCD: VCC, GND, CS, RST, DC, MOSI, SCK, BL", "J5 DC: +12..24V (5A), GND"]
+    pinout: ["J4 LCD (GMT024-08 1:1): 1:GND, 2:VCC(3.3V), 3:SCL, 4:SDA, 5:RST, 6:DC, 7:CS, 8:BL", "J5 DC: +12..24V (5A), GND"]
     voltage_rating_v: 24
     current_rating_a: 5
-    blade_pitch_mm: "2.54 mm 8-pin LCD + 5.5x2.1 mm DC jack"
-    order_from: ["AliExpress / Amazon / BuyDisplay (2.8in SPI IPS TFT)", "Mouser / DigiKey (CUI PJ-002AH 5A)"]
-    est_unit_price_eur: 5.50
+    blade_pitch_mm: "2.54 mm 8-pin LCD + 5.5x2.1 mm DC jack + IP54 workshop sealing kit"
+    order_from: ["AliExpress / Amazon / Waveshare (2.4in SPI IPS ST7789)", "Mouser / DigiKey (CUI PJ-002AH 5A & silicone port plugs)"]
+    est_unit_price_eur: 4.80
     lead_time_days: 7
-    adapter_pcb_ref: "J4 / J5"
+    adapter_pcb_ref: "J4 / J5 / Lid Bezel & Button Slots"

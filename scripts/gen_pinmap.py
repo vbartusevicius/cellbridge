@@ -36,7 +36,7 @@ NET_TO_CONST = {
     "LCD_BL_PWM": "kLcdBlPwm",
     "RLY_K1_WAKE": "kHvWakeRelay",
     "WAKE_CC_EN": "kWakeCcEn",
-    "PULSE_TRIG_N": "kPulseLoadTrigN",
+    "PULSE_TRIG": "kPulseLoadTrig",
     "LED_RGB_DIN": "kRgbLedData",
     "BUZZER_PWM": "kBuzzerPwm",
 }

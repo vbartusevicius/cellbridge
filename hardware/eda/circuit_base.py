@@ -187,7 +187,7 @@ def _bat54s(c: Circuit, ref: str, anode_gnd: Net, cathode_vcc: Net, mid: Net) ->
     p = _make_part(
         c, "BAT54S", "D", ref, "BAT54S", "Package_TO_SOT_SMD:SOT-23",
         [("1", "A1"), ("2", "K2"), ("3", "MID")],
-        mpn="BAT54S", lcsc="C37704", jlc_class="Basic", manufacturer="CJ",
+        mpn="BAT54S", lcsc="C7420333", jlc_class="Preferred", manufacturer="ST/CJ",
     )
     p["1"] += anode_gnd
     p["2"] += cathode_vcc
@@ -237,8 +237,8 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
         ("40", "GND2"), ("41", "EP_GND"),
     ]
     u1 = _make_part(
-        c, "ESP32-S3-WROOM-1-N16R8", "U", "U1", "ESP32-S3-WROOM-1-N16R8", "RF_Module:ESP32-S3-WROOM-1",
-        esp_pins, mpn="ESP32-S3-WROOM-1-N16R8", lcsc="C2913202", jlc_class="Extended", manufacturer="Espressif Systems",
+        c, "ESP32-S3-WROOM-1-N16R2", "U", "U1", "ESP32-S3-WROOM-1-N16R2", "RF_Module:ESP32-S3-WROOM-1",
+        esp_pins, mpn="ESP32-S3-WROOM-1-N16R2", lcsc="C2913205", jlc_class="Extended", manufacturer="Espressif Systems",
     )
     u1["1"] += gnd
     u1["40"] += gnd
@@ -273,7 +273,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u1["32"] += net("LCD_BL_PWM")
     u1["33"] += net("RLY_K1_WAKE")
     u1["34"] += net("WAKE_CC_EN")
-    u1["35"] += net("PULSE_TRIG_N")
+    u1["35"] += net("PULSE_TRIG")
     u1["36"] += net("UART0_RX")
     u1["37"] += net("UART0_TX")
     u1["39"] += net("BTN_ADC")
@@ -303,31 +303,31 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     j5["2"] += gnd
     j5["3"] += gnd
 
-    _diode_2pin(c, "D1", "5.0SMDJ26CA", gnd, vin_raw, fp="Diode_SMD:D_SMC", lcsc="C284112", mpn="5.0SMDJ26CA", jlc_class="Extended", manufacturer="Littelfuse")
+    _diode_2pin(c, "D1", "SMCJ26CA", gnd, vin_raw, fp="Diode_SMD:D_SMC", lcsc="C19077605", mpn="SMCJ26CA", jlc_class="Preferred", manufacturer="MDD")
     f2 = _make_part(
         c, "PPTC_3A", "F", "F2", "3A_30V", "Fuse:Fuse_1812_4532Metric",
-        [("1", "1"), ("2", "2")], mpn="SMD1812P300TF", lcsc="C70058", jlc_class="Extended", manufacturer="Polytronics",
+        [("1", "1"), ("2", "2")], mpn="1812L300/30GR", lcsc="C48985875", jlc_class="Extended", manufacturer="Littelfuse",
     )
     f2["1"] += vin_raw
     f2["2"] += vin_fused
 
     q1 = _make_part(
-        c, "SP60P11P8", "Q", "Q1", "SP60P11P8", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        c, "AO4421_SO8", "Q", "Q1", "AO4421", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
         [("1", "S1"), ("2", "S2"), ("3", "S3"), ("4", "G"), ("5", "D1"), ("6", "D2"), ("7", "D3"), ("8", "D4")],
-        mpn="SP60P11P8", lcsc="C41355205", jlc_class="Extended", manufacturer="Siliup",
+        mpn="AO4421", lcsc="C33484", jlc_class="Extended", manufacturer="Alpha & Omega",
     )
     for pin in ("5", "6", "7", "8"):
         q1[pin] += vin_fused
     for pin in ("1", "2", "3"):
         q1[pin] += vin_ext
     q1["4"] += net("Q1_GATE")
-    _diode_2pin(c, "DZ1", "BZT52C12", net("Q1_GATE"), vin_ext, lcsc="C8062", mpn="BZT52C12", jlc_class="Basic")
-    _res(c, "R3", "100k", net("Q1_GATE"), gnd, lcsc="C17407", mpn="0805W8F1003T5E")
+    _diode_2pin(c, "DZ1", "BZT52C12", net("Q1_GATE"), vin_ext, lcsc="C19077410", mpn="BZT52C12", jlc_class="Preferred")
+    _res(c, "R3", "100k", net("Q1_GATE"), gnd, lcsc="C149504", mpn="0805W8F1003T5E")
 
-    _diode_2pin(c, "D2", "SS56", vin_ext, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C65009", mpn="SS56", jlc_class="Basic")
-    _diode_2pin(c, "D3", "SS56", vbus_usb, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C65009", mpn="SS56", jlc_class="Basic")
+    _diode_2pin(c, "D2", "SS56", vin_ext, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
+    _diode_2pin(c, "D3", "SS56", vbus_usb, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
 
-    _res(c, "R4", "100k", vin_bus, net("ADC_VIN_BUS"), lcsc="C17407", mpn="0805W8F1003T5E")
+    _res(c, "R4", "100k", vin_bus, net("ADC_VIN_BUS"), lcsc="C149504", mpn="0805W8F1003T5E")
     _res(c, "R5", "10k", net("ADC_VIN_BUS"), gnd)
     _cap(c, "C4", "100nF", net("ADC_VIN_BUS"), gnd)
 
@@ -346,19 +346,19 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u2["4"] += net("BUCK5_RT")
     u2["5"] += net("BUCK5_FB")
     u2["6"] += net("BUCK5_COMP")
-    _res(c, "R6", "100k", vin_bus, net("BUCK5_EN"), lcsc="C17407", mpn="0805W8F1003T5E")
+    _res(c, "R6", "100k", vin_bus, net("BUCK5_EN"), lcsc="C149504", mpn="0805W8F1003T5E")
     _cap(c, "C5", "10uF_50V", vin_bus, gnd, pkg="1206", lcsc="C13585", mpn="CL31B106KBHNNNE")
     _cap(c, "C6", "100nF", vin_bus, gnd)
     _cap(c, "C7", "100nF", net("BUCK5_BOOT"), net("BUCK5_SW"))
-    _res(c, "R7", "150k", net("BUCK5_RT"), gnd, lcsc="C17471", mpn="0805W8F1503T5E")
+    _res(c, "R7", "150k", net("BUCK5_RT"), gnd, lcsc="C17470", mpn="0805W8F1503T5E")
     _res(c, "R8", "10k", net("BUCK5_COMP"), net("BUCK5_COMP_C"))
     _cap(c, "C8", "10nF", net("BUCK5_COMP_C"), gnd, lcsc="C1710", mpn="CL21B103KBANNNC")
-    _res(c, "R9", "47k", p5v, net("BUCK5_FB"), lcsc="C17713", mpn="0805W8F4702T5E")
-    _res(c, "R10", "9.1k", net("BUCK5_FB"), gnd, lcsc="C17873", mpn="0805W8F9101T5E")
-    _diode_2pin(c, "D5", "SS56", gnd, net("BUCK5_SW"), fp="Diode_SMD:D_SMA", lcsc="C65009", mpn="SS56", jlc_class="Basic")
+    _res(c, "R9", "27k", p5v, net("BUCK5_FB"), lcsc="C17593", mpn="0805W8F2702T5E")
+    _res(c, "R10", "5.1k", net("BUCK5_FB"), gnd, lcsc="C27834", mpn="0805W8F5101T5E")
+    _diode_2pin(c, "D5", "SS56", gnd, net("BUCK5_SW"), fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
     l1 = _make_part(
-        c, "L_10uH", "L", "L1", "10uH", "Inductor_SMD:L_Sunlord_MWSA0518S",
-        [("1", "1"), ("2", "2")], mpn="MWSA0518S-100MT", lcsc="C408414", jlc_class="Extended", manufacturer="Sunlord",
+        c, "L_10uH", "L", "L1", "10uH", "Inductor_SMD:L_Sunlord_SWPA5040S",
+        [("1", "1"), ("2", "2")], mpn="SWPA5040S100MT", lcsc="C84608", jlc_class="Extended", manufacturer="Sunlord",
     )
     l1["1"] += net("BUCK5_SW")
     l1["2"] += p5v
@@ -376,15 +376,15 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u3["3"] += net("BUCK33_LX")
     u3["4"] += p5v
     u3["5"] += net("BUCK33_FB")
-    _res(c, "R11", "100k", p5v, net("BUCK33_EN"), lcsc="C17407", mpn="0805W8F1003T5E")
+    _res(c, "R11", "100k", p5v, net("BUCK33_EN"), lcsc="C149504", mpn="0805W8F1003T5E")
     _cap(c, "C11", "10uF", p5v, gnd, lcsc="C15850", mpn="CL21A106KAYNNNE")
     l2 = _make_part(
         c, "L_2u2H", "L", "L2", "2.2uH", "Inductor_SMD:L_1008_2520Metric",
-        [("1", "1"), ("2", "2")], mpn="SWPA252012S2R2NT", lcsc="C167825", jlc_class="Extended", manufacturer="Sunlord",
+        [("1", "1"), ("2", "2")], mpn="HEI252012A-2R2M-Q8", lcsc="C412888", jlc_class="Extended", manufacturer="Chilisin",
     )
     l2["1"] += net("BUCK33_LX")
     l2["2"] += p3v3
-    _res(c, "R12", "100k", p3v3, net("BUCK33_FB"), lcsc="C17407", mpn="0805W8F1003T5E")
+    _res(c, "R12", "100k", p3v3, net("BUCK33_FB"), lcsc="C149504", mpn="0805W8F1003T5E")
     _res(c, "R13", "22k", net("BUCK33_FB"), gnd, lcsc="C17560", mpn="0805W8F2202T5E")
     _cap(c, "C12", "22uF", p3v3, gnd, pkg="1206", lcsc="C12891", mpn="CL31A226KAHNNNE")
 
@@ -399,7 +399,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
             ("A5", "CC1"), ("B5", "CC2"), ("A6", "DP1"), ("B6", "DP2"), ("A7", "DN1"), ("B7", "DN2"),
             ("A8", "SBU1"), ("B8", "SBU2"),
         ],
-        mpn="TYPE-C-31-M-12", lcsc="C165948", jlc_class="Basic", manufacturer="Korean Hroparts",
+        mpn="TYPE-C-31-M-12", lcsc="C165948", jlc_class="Extended", manufacturer="Korean Hroparts",
     )
     for pin in ("A1", "B12", "B1", "A12", "SH"):
         j2[pin] += gnd
@@ -415,9 +415,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R15", "5.1k", net("USB_CC2"), gnd, lcsc="C27834", mpn="0805W8F5101T5E")
 
     u6 = _make_part(
-        c, "USBLC6_2SC6", "U", "U6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6",
-        [("1", "IO1"), ("2", "GND"), ("3", "IO2"), ("4", "IO2B"), ("5", "VBUS"), ("6", "IO1B")],
-        mpn="USBLC6-2SC6", lcsc="C7519", jlc_class="Basic", manufacturer="STMicroelectronics",
+        c, "SRV05_4", "U", "U6", "SRV05-4", "Package_TO_SOT_SMD:SOT-23-6",
+        [("1", "IO1"), ("2", "GND"), ("3", "IO2"), ("4", "IO3"), ("5", "VCC"), ("6", "IO4")],
+        mpn="SRV05-4", lcsc="C7420376", jlc_class="Preferred", manufacturer="TECH PUBLIC",
     )
     u6["2"] += gnd
     u6["5"] += vbus_usb
@@ -460,7 +460,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
             ("14", "I2C_DOCK_SDA"), ("15", "I2C_DOCK_SCL"),
             ("16", "ADAPT_NRST"), ("17", "ADAPT_BOOT0"), ("18", "ADAPT_INT_N"),
         ],
-        mpn="61301821121", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="Wurth Elektronik",
+        mpn="HX-PZ2.54-2x9P-ZZ", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="HX / Wurth 61301821121",
     )
     for p in ("1", "2", "3"):
         j1[p] += pack_pos_raw
@@ -482,9 +482,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R22", "10k", net("ADAPT_BOOT0"), gnd)
     _res(c, "R23", "10k", net("ADAPT_INT_N"), p3v3)
     u8 = _make_part(
-        c, "USBLC6_2SC6", "U", "U8", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6",
-        [("1", "IO1"), ("2", "GND"), ("3", "IO2"), ("4", "IO2B"), ("5", "VBUS"), ("6", "IO1B")],
-        mpn="USBLC6-2SC6", lcsc="C7519", jlc_class="Basic", manufacturer="STMicroelectronics",
+        c, "SRV05_4", "U", "U8", "SRV05-4", "Package_TO_SOT_SMD:SOT-23-6",
+        [("1", "IO1"), ("2", "GND"), ("3", "IO2"), ("4", "IO3"), ("5", "VCC"), ("6", "IO4")],
+        mpn="SRV05-4", lcsc="C7420376", jlc_class="Preferred", manufacturer="TECH PUBLIC",
     )
     u8["2"] += gnd
     u8["5"] += p3v3
@@ -493,17 +493,26 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u8["3"] += net("I2C_DOCK_SCL")
     u8["4"] += net("I2C_DOCK_SCL")
 
-    # Switched 12-24V/5V Aux Power to Adapter (Pin 12, 1.5A PPTC + 8.2V Vgs clamp on AO3401A!)
-    _sot23_fet(c, "Q6", "AO3401A", net("Q6_G"), vin_bus, net("ADAPT_VBUS_PRE"), lcsc="C15127", mpn="AO3401A")
+    # Switched 12-24V/5V Aux Power to Adapter (Pin 12, 1.5A PPTC + -60V/6.2A AO4421 shared w/ Q1 & Q5 -> 2.1x Vds margin!)
+    q6 = _make_part(
+        c, "AO4421_SO8", "Q", "Q6", "AO4421", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        [("1", "S1"), ("2", "S2"), ("3", "S3"), ("4", "G"), ("5", "D1"), ("6", "D2"), ("7", "D3"), ("8", "D4")],
+        mpn="AO4421", lcsc="C33484", jlc_class="Extended", manufacturer="Alpha & Omega",
+    )
+    for pin in ("1", "2", "3"):
+        q6[pin] += vin_bus
+    for pin in ("5", "6", "7", "8"):
+        q6[pin] += net("ADAPT_VBUS_PRE")
+    q6["4"] += net("Q6_G")
     _res(c, "R24", "10k", vin_bus, net("Q6_G"))
-    _diode_2pin(c, "DZ4", "BZT52C8V2", net("Q6_G"), vin_bus, lcsc="C8066", mpn="BZT52C8V2", jlc_class="Basic")
+    _diode_2pin(c, "DZ4", "BZT52C12", net("Q6_G"), vin_bus, lcsc="C19077410", mpn="BZT52C12", jlc_class="Preferred")
     _res(c, "R25", "10k", net("Q6_G"), net("Q6_G_R"))
     _sot23_npn(c, "Q7", "MMBT5551", net("Q7_B"), gnd, net("Q6_G_R"))
     _res(c, "R26", "10k", net("ADAPT_VBUS_EN"), net("Q7_B"))
     _res(c, "R50", "10k", net("ADAPT_VBUS_EN"), gnd)
     f3 = _make_part(
         c, "PPTC_1A5", "F", "F3", "1.5A_30V", "Fuse:Fuse_1812_4532Metric",
-        [("1", "1"), ("2", "2")], mpn="SMD1812P150TF", lcsc="C70054", jlc_class="Extended", manufacturer="Polytronics",
+        [("1", "1"), ("2", "2")], mpn="1812L150/30GR", lcsc="C52748007", jlc_class="Extended", manufacturer="Littelfuse",
     )
     f3["1"] += net("ADAPT_VBUS_PRE")
     f3["2"] += adapt_vbus_out
@@ -516,24 +525,24 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _cap(c, "C14", "100nF", adapt_3v3, gnd)
 
     # =========================================================================
-    # 6. 0-75 V HV FRONT-END: 15A FUSE, 75V TVS, 10 mOhm KELVIN INA226 (Isolated I2C0),
-    #    HIGH-SIDE PACK VOLTAGE SENSE, NE555 HARDWARE 24.2 ms PULSE-IR LOAD, & SAFE WAKE
+    # 6. 0-70 V HV FRONT-END (125V FUSE, 70V/113V TVS, 150V HV FETs, 10 mOhm KELVIN INA226,
+    #    HIGH-SIDE PACK VOLTAGE SENSE, TLC555 CMOS 24.2 ms PULSE-IR LOAD w/ 5V LEVEL-SHIFT, & SAFE WAKE)
     # =========================================================================
     f1 = _make_part(
-        c, "FUSE_15A", "F", "F1", "15A_75V", "Fuse:Fuse_2512_6332Metric",
-        [("1", "1"), ("2", "2")], mpn="0451015.MRL", lcsc="C182441", jlc_class="Extended", manufacturer="Littelfuse",
+        c, "FUSE_15A", "F", "F1", "15A_125V", "Fuse:Fuse_2512_6332Metric",
+        [("1", "1"), ("2", "2")], mpn="JFC2410-2150TS", lcsc="C136393", jlc_class="Extended", manufacturer="JDT Fuse",
     )
     f1["1"] += pack_pos_raw
     f1["2"] += pack_pos
-    _diode_2pin(c, "D4", "SMCJ75CA", gnd, pack_pos, fp="Diode_SMD:D_SMC", lcsc="C115095", mpn="SMCJ75CA", jlc_class="Extended", manufacturer="Littelfuse")
-    _res(c, "R39", "10mR_1%", pack_neg, gnd, pkg="2512", lcsc="C25387", mpn="LR2512-23R010F4", jlc_class="Extended")
+    _diode_2pin(c, "D4", "SMCJ70CA", gnd, pack_pos, fp="Diode_SMD:D_SMC", lcsc="C438223", mpn="SMCJ70CA", jlc_class="Extended", manufacturer="MDD")
+    _res(c, "R39", "10mR_1%", pack_neg, gnd, pkg="2512", lcsc="C5375464", mpn="HoYLR2512-3W-10mR-1%", jlc_class="Extended")
 
     # U7 — INA226 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)
     u7 = _make_part(
         c, "INA226AIDGSR", "U", "U7", "INA226AIDGSR", "Package_SO:MSOP-10_3x3mm_P0.5mm",
         [("1", "A1"), ("2", "A0"), ("3", "ALERT"), ("4", "SDA"), ("5", "SCL"),
          ("6", "VS"), ("7", "GND"), ("8", "VBUS"), ("9", "IN-"), ("10", "IN+")],
-        mpn="INA226AIDGSR", lcsc="C48980", jlc_class="Extended", manufacturer="Texas Instruments",
+        mpn="INA226AIDGSR", lcsc="C49851", jlc_class="Extended", manufacturer="Texas Instruments",
     )
     u7["1"] += gnd
     u7["2"] += gnd
@@ -550,26 +559,27 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R18", "4.7k", net("I2C0_SCL"), p3v3, lcsc="C17673", mpn="0805W8F4701T5E")
     _res(c, "R53", "10k", net("INA_ALERT_N"), p3v3)
 
-    # High-side switched 0-75 V Pack Voltage Sense Divider (0 nA sleep leakage + 12 V Vgs Zener!)
-    _sot23_fet(c, "Q3", "ZXMP10A13F", net("Q_HVS_G"), pack_pos, net("HV_DIV_TOP"), lcsc="C142849", mpn="ZXMP10A13F", jlc_class="Extended", manufacturer="Diodes Inc")
-    _res(c, "R31", "100k", pack_pos, net("Q_HVS_G"), pkg="1206", lcsc="C17901", mpn="1206W4F1003T5E")
-    _diode_2pin(c, "DZ2", "BZT52C12", net("Q_HVS_G"), pack_pos, lcsc="C8062", mpn="BZT52C12", jlc_class="Basic")
-    _res(c, "R32", "100k", net("Q_HVS_G"), net("Q3_G_R"), pkg="1206", lcsc="C17901", mpn="1206W4F1003T5E")
+    # High-side switched 0-70 V Pack Voltage Sense Divider (150V P-FET SI2325DS >> 113V TVS clamp!)
+    _sot23_fet(c, "Q3", "SI2325DS", net("Q_HVS_G"), pack_pos, net("HV_DIV_TOP"), lcsc="C60773", mpn="SI2325DS-T1-GE3", jlc_class="Extended", manufacturer="Vishay")
+    _res(c, "R31", "100k", pack_pos, net("Q_HVS_G"), pkg="1206", lcsc="C17900", mpn="1206W4F1003T5E")
+    _diode_2pin(c, "DZ2", "BZT52C12", net("Q_HVS_G"), pack_pos, lcsc="C19077410", mpn="BZT52C12", jlc_class="Preferred")
+    _res(c, "R32", "100k", net("Q_HVS_G"), net("Q3_G_R"), pkg="1206", lcsc="C17900", mpn="1206W4F1003T5E")
     _sot23_npn(c, "Q4", "MMBT5551", net("Q4_B"), gnd, net("Q3_G_R"))
     _res(c, "R33", "10k", net("HV_SENSE_EN"), net("Q4_B"))
     _res(c, "R34", "10k", net("HV_SENSE_EN"), gnd)
-    _res(c, "R54", "270k", net("HV_DIV_TOP"), net("ADC_PACK_V"), pkg="1206", lcsc="C17954", mpn="1206W4F2703T5E")
+    _res(c, "R54", "150k", net("HV_DIV_TOP"), net("HV_DIV_MID"), lcsc="C17470", mpn="0805W8F1503T5E")
+    _res(c, "R61", "150k", net("HV_DIV_MID"), net("ADC_PACK_V"), lcsc="C17470", mpn="0805W8F1503T5E")
     _res(c, "R55", "10k", net("ADC_PACK_V"), gnd)
     _cap(c, "C16", "10nF", net("ADC_PACK_V"), gnd, lcsc="C1710", mpn="CL21B103KBANNNC")
     _bat54s(c, "D6", gnd, p3v3, net("ADC_PACK_V"))
 
-    # U5 — NE555DR Hardware Non-Retriggerable 24.2 ms Pulse-IR Safety Monostable (JLCPCB Basic C46749!)
-    # t_pulse = 1.1 * 22k * 1uF = 24.2 ms HARD CAP; Pin 4 RESET_N hard-wired to INA226 ALERT_N!
+    # U5 — TLC555IDR CMOS Rail-to-Rail (4.95V VOH) Hardware 24.2 ms Pulse-IR Safety Monostable!
+    # Q13 (2N7002) level-shifts 3.3V PULSE_TRIG -> full 5V->0V edge across C19 so NE555_TRIG dips to ~0V (<< 1.67V)!
     u5 = _make_part(
-        c, "NE555DR", "U", "U5", "NE555DR", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        c, "TLC555IDR", "U", "U5", "TLC555IDR", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
         [("1", "GND"), ("2", "TRIG"), ("3", "OUT"), ("4", "RESET_N"),
          ("5", "CV"), ("6", "THRES"), ("7", "DISCH"), ("8", "VCC")],
-        mpn="NE555DR", lcsc="C46749", jlc_class="Basic", manufacturer="Texas Instruments",
+        mpn="TLC555IDR", lcsc="C6987", jlc_class="Extended", manufacturer="Texas Instruments",
     )
     u5["1"] += gnd
     u5["8"] += p5v
@@ -581,16 +591,18 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u5["7"] += net("NE555_RC")
     _cap(c, "C17", "100nF", p5v, gnd)
     _cap(c, "C18", "10nF", net("NE555_CV"), gnd, lcsc="C1710", mpn="CL21B103KBANNNC")
-    _res(c, "R27", "100k", p5v, net("NE555_TRIG"), lcsc="C17407", mpn="0805W8F1003T5E")
-    _res(c, "R48", "10k", p3v3, net("PULSE_TRIG_N"))
-    _cap(c, "C19", "10nF", net("PULSE_TRIG_N"), net("NE555_TRIG"), lcsc="C1710", mpn="CL21B103KBANNNC")
-    _diode_2pin(c, "D7", "1N4148W", net("NE555_TRIG"), p5v)
+    _res(c, "R48", "10k", net("PULSE_TRIG"), gnd)
+    _sot23_fet(c, "Q13", "2N7002", net("PULSE_TRIG"), gnd, net("TRIG_5V_INV"))
+    _res(c, "R62", "10k", p5v, net("TRIG_5V_INV"))
+    _res(c, "R27", "100k", p5v, net("NE555_TRIG"), lcsc="C149504", mpn="0805W8F1003T5E")
+    _cap(c, "C19", "10nF", net("TRIG_5V_INV"), net("NE555_TRIG"), lcsc="C1710", mpn="CL21B103KBANNNC")
+    _bat54s(c, "D7", gnd, p5v, net("NE555_TRIG"))
     _res(c, "R28", "22k", p5v, net("NE555_RC"), lcsc="C17560", mpn="0805W8F2202T5E")
     _cap(c, "C20", "1uF", net("NE555_RC"), gnd, lcsc="C28323", mpn="CL21B105KBFNNNE")
 
     q2 = _make_part(
-        c, "AOD2910E", "Q", "Q2", "AOD2910E", "Package_TO_SOT_SMD:TO-252-2",
-        [("1", "G"), ("2", "D"), ("3", "S")], mpn="AOD2910E", lcsc="C20917", jlc_class="Extended", manufacturer="AOS",
+        c, "SUD15N15", "Q", "Q2", "SUD15N15-95-E3", "Package_TO_SOT_SMD:TO-252-2",
+        [("1", "G"), ("2", "D"), ("3", "S")], mpn="SUD15N15-95-E3", lcsc="C143041", jlc_class="Extended", manufacturer="Vishay",
     )
     q2["1"] += net("LOAD_GATE")
     q2["2"] += net("LOAD_SW_NODE")
@@ -598,9 +610,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R29", "100R", net("NE555_OUT"), net("LOAD_GATE"), lcsc="C17408", mpn="0805W8F1000T5E")
     _res(c, "R30", "10k", net("LOAD_GATE"), gnd)
     for i, rname in enumerate(("R35", "R36", "R37", "R38")):
-        _res(c, rname, "150R_1W", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C25445", mpn="25121WF1500T4E", jlc_class="Extended")
+        _res(c, rname, "150R_1W", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C2934049", mpn="FRC2512F1500TS", jlc_class="Extended")
 
-    # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 100V P-MOSFET -> 33R 1W -> US1M 1000V -> PACK_POS!)
+    # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 33R 1W -> US1M 1000V -> PACK_POS!)
     # KiCad 10 Relay_DPDT_Omron_G6K-2F-Y pad numbers: A1(COIL+), A2(COIL-), 11/12/14(COM1/NC1/NO1), 21/22/24(COM2/NC2/NO2)
     k1 = _make_part(
         c, "G6K_2F_Y", "K", "K1", "G6K-2F-Y-5V", "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y",
@@ -618,34 +630,43 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R46", "10k", net("RLY_K1_WAKE"), gnd)
     _diode_2pin(c, "D9", "1N4148W", net("K1_COIL_N"), p5v)
 
-    _diode_2pin(c, "D8", "SS56", net("WAKE_K1_OUT"), net("WAKE_PRE"), fp="Diode_SMD:D_SMA", lcsc="C65009", mpn="SS56", jlc_class="Basic")
-    _sot23_fet(c, "Q5", "ZXMP10A13F", net("Q_WAKE_G"), net("WAKE_PRE"), net("WAKE_SW"), lcsc="C142849", mpn="ZXMP10A13F", jlc_class="Extended", manufacturer="Diodes Inc")
+    _diode_2pin(c, "D8", "SS56", net("WAKE_K1_OUT"), net("WAKE_PRE"), fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
+    q5 = _make_part(
+        c, "AO4421_SO8", "Q", "Q5", "AO4421", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        [("1", "S1"), ("2", "S2"), ("3", "S3"), ("4", "G"), ("5", "D1"), ("6", "D2"), ("7", "D3"), ("8", "D4")],
+        mpn="AO4421", lcsc="C33484", jlc_class="Extended", manufacturer="Alpha & Omega",
+    )
+    for pin in ("1", "2", "3"):
+        q5[pin] += net("WAKE_PRE")
+    for pin in ("5", "6", "7", "8"):
+        q5[pin] += net("WAKE_SW")
+    q5["4"] += net("Q_WAKE_G")
     _res(c, "R56", "10k", net("WAKE_PRE"), net("Q_WAKE_G"))
-    _diode_2pin(c, "DZ3", "BZT52C12", net("Q_WAKE_G"), net("WAKE_PRE"), lcsc="C8062", mpn="BZT52C12", jlc_class="Basic")
+    _diode_2pin(c, "DZ3", "BZT52C12", net("Q_WAKE_G"), net("WAKE_PRE"), lcsc="C19077410", mpn="BZT52C12", jlc_class="Preferred")
     _res(c, "R57", "10k", net("Q_WAKE_G"), net("Q5_G_R"))
     _sot23_npn(c, "Q12", "MMBT5551", net("Q12_B"), gnd, net("Q5_G_R"))
     _res(c, "R58", "10k", net("WAKE_CC_EN"), net("Q12_B"))
     _res(c, "R59", "10k", net("WAKE_CC_EN"), gnd)
-    _res(c, "R60", "33R_1W", net("WAKE_SW"), net("WAKE_DIODE_IN"), pkg="2512", lcsc="C25457", mpn="25121WF330JT4E", jlc_class="Extended")
-    _diode_2pin(c, "D11", "US1M_1000V", net("WAKE_DIODE_IN"), pack_pos, fp="Diode_SMD:D_SMA", lcsc="C64898", mpn="US1M", jlc_class="Basic")
+    _res(c, "R60", "33R_1W", net("WAKE_SW"), net("WAKE_DIODE_IN"), pkg="2512", lcsc="C53728", mpn="25121WF330JT4E", jlc_class="Extended")
+    _diode_2pin(c, "D11", "US1M_1000V", net("WAKE_DIODE_IN"), pack_pos, fp="Diode_SMD:D_SMA", lcsc="C412437", mpn="US1M", jlc_class="Basic")
 
     # =========================================================================
-    # 7. COMPACT CONSOLE UI: 2.4" SPI IPS LCD (J4), 1-PIN ADC1 3-BUTTON LADDER (SW1-3),
-    #    3x HIDDEN-UNDER-PLASTIC SK6805 RGB LEDs (LED1-3), & SEALED BUZZER (BZ1)
+    # 7. COMPACT CONSOLE UI: 2.4" SPI IPS LCD (J4, GMT024-08-SPI8P 1:1 Pinout!),
+    #    1-PIN ADC1 3-BUTTON LADDER (SW1-3), 3x HIDDEN SK6805 RGB LEDs (LED1-3), & BUZZER (BZ1)
     # =========================================================================
     j4 = _make_part(
         c, "LCD_SPI_8P", "J", "J4", "LCD_2.4IN_IPS_SPI", "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
-        [("1", "VCC"), ("2", "GND"), ("3", "CS_N"), ("4", "RST_N"),
-         ("5", "DC"), ("6", "MOSI"), ("7", "SCK"), ("8", "BL_PWM")],
-        mpn="2.4IN-IPS-ST7789", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="Generic",
+        [("1", "GND"), ("2", "VCC"), ("3", "SCL"), ("4", "SDA"),
+         ("5", "RST"), ("6", "DC"), ("7", "CS"), ("8", "BL")],
+        mpn="GMT024-08-SPI8P", lcsc="HAND_FIT", jlc_class="HandFit", manufacturer="GoldenMorning/Generic",
     )
-    j4["1"] += p3v3
-    j4["2"] += gnd
-    j4["3"] += net("LCD_CS_N")
-    j4["4"] += net("LCD_RST_N")
-    j4["5"] += net("LCD_DC")
-    j4["6"] += net("SPI_MOSI")
-    j4["7"] += net("SPI_SCK")
+    j4["1"] += gnd
+    j4["2"] += p3v3
+    j4["3"] += net("SPI_SCK")
+    j4["4"] += net("SPI_MOSI")
+    j4["5"] += net("LCD_RST_N")
+    j4["6"] += net("LCD_DC")
+    j4["7"] += net("LCD_CS_N")
     j4["8"] += net("LCD_BL_PWM")
     _res(c, "R45", "10k", net("LCD_CS_N"), p3v3)
 
@@ -688,7 +709,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     # Sealed Workshop Buzzer (MLT-5020 driven by 2N7002 + 1N4148W flyback!)
     bz1 = _make_part(
         c, "MLT_5020", "BZ", "BZ1", "MLT-5020", "Buzzer_Beeper:MagneticBuzzer_ProSignal_ABI-009-RC",
-        [("1", "POS"), ("2", "NEG")], mpn="MLT-5020", lcsc="C94599", jlc_class="Extended", manufacturer="Jiangsu Huaneng",
+        [("1", "POS"), ("2", "NEG")], mpn="MLT-5020", lcsc="C94598", jlc_class="Extended", manufacturer="Jiangsu Huaneng",
     )
     bz1["1"] += p5v
     bz1["2"] += net("BZ1_DRV")

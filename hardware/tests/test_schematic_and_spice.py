@@ -54,8 +54,8 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     _, nets = erc.parse_kicad_netlist(BASE_NET)
     spec = yaml.safe_load(SPEC_YAML.read_text())
 
-    # 1. Single-MCU Rev B architecture: U1 is ESP32-S3-WROOM-1, ZERO obsolete STM32H723 / K2-K4 / Base CAN-LIN!
-    assert "ESP32-S3" in comps["U1"].value
+    # 1. Single-MCU Rev B architecture: U1 is ESP32-S3-WROOM-1-N16R2 (Quad PSRAM -> IO35-37 FREE!), ZERO obsolete K2-K4!
+    assert comps["U1"].value == "ESP32-S3-WROOM-1-N16R2"
     for obsolete_k in ("K2", "K3", "K4"):
         assert obsolete_k not in comps, f"Obsolete vendor mux relay {obsolete_k} must stay removed from Base!"
 
@@ -80,16 +80,16 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("J1", "16")] == "ADAPT_NRST"
     assert pin_to_net[("J1", "17")] == "ADAPT_BOOT0"
     assert pin_to_net[("J1", "18")] == "ADAPT_INT_N"
-    # Dock I2C ESD protection (U8 USBLC6-2SC6) + pull-ups present!
-    assert comps["U8"].value == "USBLC6-2SC6"
+    # Dock I2C ESD protection (U8 SRV05-4 Preferred $0) + pull-ups present!
+    assert comps["U8"].value == "SRV05-4"
     assert pin_to_net[("U8", "1")] == "I2C_DOCK_SDA"
     assert pin_to_net[("U8", "3")] == "I2C_DOCK_SCL"
 
-    # 4. 2.4-inch SPI IPS LCD (J4 1x08) — all 8 pins wired!
+    # 4. 2.4-inch SPI IPS LCD (J4 1x08, exact GMT024-08-SPI8P direct plug-in pinout!) — all 8 pins wired!
     assert "1x08" in comps["J4"].footprint
     expected_lcd = {
-        "1": "P3V3_MAIN", "2": "GND", "3": "LCD_CS_N", "4": "LCD_RST_N",
-        "5": "LCD_DC", "6": "SPI_MOSI", "7": "SPI_SCK", "8": "LCD_BL_PWM",
+        "1": "GND", "2": "P3V3_MAIN", "3": "SPI_SCK", "4": "SPI_MOSI",
+        "5": "LCD_RST_N", "6": "LCD_DC", "7": "LCD_CS_N", "8": "LCD_BL_PWM",
     }
     for p, n in expected_lcd.items():
         assert pin_to_net[("J4", p)] == n, f"LCD J4 pin {p} expected {n}, got {pin_to_net.get(('J4', p))}"
@@ -103,26 +103,31 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("BZ1", "1")] == "P5V_MAIN"
     assert pin_to_net[("BZ1", "2")] == "BZ1_DRV"
 
-    # 6. Hardware <=25 ms NE555DR Pulse-IR Monostable Safety Guard (U5) + INA226 ALERT hard reset!
-    assert comps["U5"].value == "NE555DR"
+    # 6. Hardware <=25 ms TLC555IDR CMOS Pulse-IR Monostable Safety Guard (U5) + Q13 5V Level-Shift + INA226 ALERT hard kill!
+    assert comps["U5"].value == "TLC555IDR"
     assert pin_to_net[("U5", "4")] == "INA_ALERT_N"  # Hardware over-current/fault aborts pulse immediately!
     assert pin_to_net[("U5", "3")] == "NE555_OUT"
     assert pin_to_net[("U5", "8")] == "P5V_MAIN"
+    assert pin_to_net[("Q13", "1")] == "PULSE_TRIG"
+    assert pin_to_net[("Q13", "3")] == "TRIG_5V_INV"
 
-    # 7. Low-side Kelvin shunt INA226 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 75V TVS/Fuse/Wake guards
+    # 7. Low-side Kelvin shunt INA226 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 125V Fuse / 70V(113V) TVS / 150V HV FETs!
     assert comps["U4"].value == "W25Q128JVSIQ"
     assert pin_to_net[("U4", "1")] == "FLASH_NCS"
     assert pin_to_net[("U7", "10")] == "PACK_NEG"
     assert pin_to_net[("U7", "8")] == "PACK_NEG"
     assert pin_to_net[("U7", "9")] == "GND"
-    assert comps["D4"].value == "SMCJ75CA"
+    assert comps["D4"].value == "SMCJ70CA"
+    assert comps["F1"].value == "15A_125V"
+    assert comps["Q2"].value == "SUD15N15-95-E3"
+    assert comps["Q3"].value == "SI2325DS"
     assert pin_to_net[("F1", "1")] == "PACK_POS_RAW"
     assert pin_to_net[("F1", "2")] == "PACK_POS"
     assert pin_to_net[("K1", "A1")] == "P5V_MAIN"
     assert pin_to_net[("K1", "A2")] == "K1_COIL_N"
     assert pin_to_net[("K1", "11")] == "VIN_BUS"
     assert pin_to_net[("K1", "14")] == "WAKE_K1_OUT"
-    assert any(c.value == "ZXMP10A13F" for c in comps.values())
+    assert any(c.value == "AO4421" for c in comps.values())
     assert any(c.value == "US1M_1000V" for c in comps.values())
     assert len([r for r in comps if r.startswith("DZ")]) >= 4
     assert ("U7", "8") in nets["PACK_NEG"]
@@ -134,7 +139,8 @@ def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
 * CellBridge Rev B 0-75V Front-End, 2A Pulse-IR Shunt & 1-Pin ADC1 Button Ladder SPICE Verification
 Vpack pack_pos 0 DC 75.0
 Rqhvs pack_pos pack_sw 0.5
-Rdiv1 pack_sw adc_pack_v 270k
+Rdiv1a pack_sw div_mid 150k
+Rdiv1b div_mid adc_pack_v 150k
 Rdiv2 adc_pack_v 0 10k
 
 * 2.0 A Short-Pulse IR Electronic Load @ 75V max pack (4x150R = 37.5R, Q_LOAD 16mR, R_SHUNT 10mR -> 1.999A)
@@ -155,16 +161,31 @@ Rpu12 v33 btn_c12 10k
 Rc12a btn_c12 0 2.2k
 Rc12b btn_c12 0 6.8k
 
-* Hardware NE555 Monostable RC Timing (R_T = 22k, C_T = 1uF -> 2/3 Vcc threshold at t = 1.0986*R*C = 24.17 ms <= 25 ms!)
+* Hardware TLC555 Monostable RC Timing + Q13 5V Level-Shifted AC Edge Trigger Verification!
+* Verifies: (a) 3.3V ESP32 rising edge drives Q13 (2N7002) -> pulls NE555_TRIG << 1.67V (< 0.5V!),
+*           (b) even if ESP32 hangs HIGH forever, NE555_TRIG recovers > 3.5V within 2 ms,
+*           (c) R_T=22k, C_T=1uF hits 2/3 Vcc at 24.17 ms <= 25.0 ms!
 V5v v5 0 DC 5.0
 Rne v5 rc_node 22k
 Cne rc_node 0 1u IC=0
 
-.tran 0.2m 30m UIC
+Vgpio pulse_trig 0 PULSE(0 3.3 1m 1u 1u 50m 100m)
+R48 pulse_trig 0 10k
+.model SW_2N7002 SW(Vt=1.6 Vh=0.1 Ron=2.0 Roff=10Meg)
+Sq13 trig_5v_inv 0 pulse_trig 0 SW_2N7002
+R62 v5 trig_5v_inv 10k
+C19 trig_5v_inv ne555_trig 10n IC=0
+R27 v5 ne555_trig 100k
+.model D_BAT54 D(Is=1e-7 N=1.05)
+D7_lo 0 ne555_trig D_BAT54
+D7_hi ne555_trig v5 D_BAT54
+
+.tran 0.05m 30m UIC
 .control
 run
-let t_cut = 0
 meas tran t_25ms WHEN v(rc_node)=3.3333
+meas tran v_trig_min MIN v(ne555_trig) FROM=0.9m TO=2.0m
+meas tran v_trig_rec FIND v(ne555_trig) AT=3.5m
 op
 print v(adc_pack_v) v(pack_neg) i(Vpack75_ld) v(btn_sw1) v(btn_sw2) v(btn_sw3) v(btn_c12)
 quit
@@ -185,8 +206,8 @@ quit
                     vals[k.strip().lower()] = float(v.strip().split()[0])
                 except ValueError:
                     pass
-        # 75 V * 10k / 280k = 2.6786 V (safely below 3.30 V ESP32-S3 ADC1 ceiling!)
-        assert 2.65 <= vals["v(adc_pack_v)"] <= 2.71
+        # 75 V * 10k / 310k = 2.4194 V (right inside ESP32-S3 ADC1 linear range, 2x 150k Basic 0805 = 300V rating!)
+        assert 2.39 <= vals["v(adc_pack_v)"] <= 2.45
         # 75 V / 37.526 Ohm = 1.999 A pulse; low-side shunt Vcm = 0.020 V (<< 36 V INA226 limit!)
         assert 0.018 <= vals["v(pack_neg)"] <= 0.022
         assert 1.95 <= abs(vals["i(vpack75_ld)"]) <= 2.05
@@ -195,7 +216,9 @@ quit
         assert 1.32 <= vals["v(btn_sw2)"] <= 1.36
         assert 2.24 <= vals["v(btn_sw3)"] <= 2.30
         assert 0.45 <= vals["v(btn_c12)"] <= 0.49
-        # NE555 hardware cutoff: 1.0986 * 22k * 1uF = 24.17 ms (strictly <= 25.0 ms even if ESP32 hangs!)
+        # TLC555 hardware cutoff + 5V level-shifted edge trigger verification!
         assert 0.022 <= vals["t_25ms"] <= 0.0255
+        assert vals["v_trig_min"] < 0.50, f"TLC555 TRIG dip too shallow: {vals['v_trig_min']} V (must be << 1.67 V!)"
+        assert vals["v_trig_rec"] > 4.00, f"TLC555 TRIG failed to recover under stuck-HIGH GPIO: {vals['v_trig_rec']} V"
     finally:
         cir_path.unlink(missing_ok=True)

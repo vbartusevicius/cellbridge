@@ -6,7 +6,7 @@ Outputs (written to hardware/build/render/, hardware/releases/evt-reva/board/ren
   - pcb_bottom.svg           : Bottom B.Cu mirrored + Gold Pads + B.Fab faint + crisp white B.SilkS (200% zoom)
   - pcb_in1_gnd.svg          : Inner Layer 1 (In1.Cu GND Plane + thermal reliefs + vias, 200% zoom)
   - pcb_in2_pwr.svg          : Inner Layer 2 (In2.Cu Power/Signal routing + vias, 200% zoom)
-  - pcb_all_layers_sheet.svg : Unified 2x2 high-contrast 4-layer engineering inspection sheet
+  - pcb_all_layers_sheet.svg : Unified single-coordinate translucent 4-layer X-ray overlay (200% zoom)
 """
 
 from __future__ import annotations
@@ -95,6 +95,19 @@ class BoardCanvas:
             f'font-size="{size:.2f}" fill="{fill}">{html.escape(label)}</text>'
         )
 
+    def rect(self, x: float, y: float, w: float, h: float, fill: str, opacity: float = 1.0, stroke: str | None = None, width: float = 0.14) -> None:
+        self.svg.append(
+            f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" rx="0.35" '
+            f'fill="{fill}" fill-opacity="{opacity:.2f}" stroke="{stroke or "none"}" stroke-width="{width:.2f}"/>'
+        )
+
+    def outline_stroke(self, rings: list[list[tuple[float, float]]], stroke: str, width: float = 0.22, opacity: float = 1.0) -> None:
+        valid = [r for r in rings if len(r) > 2]
+        if not valid:
+            return
+        d = " ".join("M " + " L ".join(f"{self.pt(*p)[0]:.2f} {self.pt(*p)[1]:.2f}" for p in r) + " Z" for r in valid)
+        self.svg.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{width:.2f}" stroke-opacity="{opacity:.2f}"/>')
+
     def inner_markup(self) -> str:
         return f'<rect width="{self.w:.2f}" height="{self.h:.2f}" fill="{self.background}"/>' + "".join(self.svg)
 
@@ -117,12 +130,20 @@ def _draw_board_outline(c: BoardCanvas, board: pcbnew.BOARD, fill: str) -> None:
         c.shape(rings, fill)
 
 
-def _draw_copper(c: BoardCanvas, board: pcbnew.BOARD, layer: int, color: str, opacity: float = 1.0) -> None:
+def _draw_copper(
+    c: BoardCanvas,
+    board: pcbnew.BOARD,
+    layer: int,
+    color: str,
+    opacity: float = 1.0,
+    zone_opacity: float | None = None,
+) -> None:
+    z_op = opacity if zone_opacity is None else zone_opacity
     for z in board.Zones():
         if z.GetIsRuleArea() or not z.IsOnLayer(layer):
             continue
         for rings in _outlines(z.GetFilledPolysList(layer)):
-            c.shape(rings, color, opacity)
+            c.shape(rings, color, z_op)
     for tr in board.GetTracks():
         if tr.Type() == pcbnew.PCB_TRACE_T and tr.IsOnLayer(layer):
             for rings in _item_shapes(tr, layer):
@@ -159,7 +180,26 @@ def _draw_fab_bodies(c: BoardCanvas, board: pcbnew.BOARD, fab_layer: int) -> Non
                     c.shape(rings, "#b7d8c2", opacity=0.20)
 
 
-def _draw_silk(c: BoardCanvas, board: pcbnew.BOARD, silk_layer: int) -> None:
+def _draw_pads_and_holes_overlay(c: BoardCanvas, board: pcbnew.BOARD) -> None:
+    for fp in board.Footprints():
+        for pad in fp.Pads():
+            is_npth = pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH
+            if not is_npth:
+                if pad.IsOnLayer(pcbnew.F_Cu) and pad.IsOnLayer(pcbnew.B_Cu):
+                    for rings in _item_shapes(pad, pcbnew.F_Cu):
+                        c.shape(rings, PAD, 0.90)
+                elif pad.IsOnLayer(pcbnew.F_Cu):
+                    for rings in _item_shapes(pad, pcbnew.F_Cu):
+                        c.shape(rings, PAD, 0.84)
+                elif pad.IsOnLayer(pcbnew.B_Cu):
+                    for rings in _item_shapes(pad, pcbnew.B_Cu):
+                        c.shape(rings, "#93c5fd", 0.52)
+            if pad.GetDrillSize().x > 0:
+                p = pad.GetPosition()
+                c.circle(_mm(p.x), _mm(p.y), _mm(pad.GetDrillSize().x) / 2.0, fill=HOLE)
+
+
+def _draw_silk(c: BoardCanvas, board: pcbnew.BOARD, silk_layer: int, color: str = SILK, opacity: float = 1.0) -> None:
     for item in board.GetDrawings():
         if item.GetLayer() != silk_layer:
             continue
@@ -167,21 +207,21 @@ def _draw_silk(c: BoardCanvas, board: pcbnew.BOARD, silk_layer: int) -> None:
             ps = pcbnew.SHAPE_POLY_SET()
             item.TransformTextToPolySet(ps, 0, pcbnew.FromMM(0.012), pcbnew.ERROR_INSIDE)
             for rings in _outlines(ps):
-                c.shape(rings, SILK)
+                c.shape(rings, color, opacity)
         else:
             for rings in _item_shapes(item, silk_layer):
-                c.shape(rings, SILK)
+                c.shape(rings, color, opacity)
     for fp in board.Footprints():
         for gi in fp.GraphicalItems():
             if gi.GetLayer() == silk_layer:
                 for rings in _item_shapes(gi, silk_layer):
-                    c.shape(rings, SILK)
+                    c.shape(rings, color, opacity)
         ref_txt = fp.Reference()
         if ref_txt.GetLayer() == silk_layer and ref_txt.IsVisible():
             ps = pcbnew.SHAPE_POLY_SET()
             ref_txt.TransformTextToPolySet(ps, 0, pcbnew.FromMM(0.012), pcbnew.ERROR_INSIDE)
             for rings in _outlines(ps):
-                c.shape(rings, SILK)
+                c.shape(rings, color, opacity)
 
 
 def _drc_summary() -> tuple[int, int]:
@@ -267,23 +307,52 @@ def render_all() -> list[Path]:
         (rel_board_dir / p.name).write_bytes(raw)
         (ASSETS_DIR / p.name).write_bytes(raw)
 
-    # 5. Unified 2x2 4-Layer Composite Sheet (200% crisp SVG!)
-    gap = 4.0
-    sw = c_top.w * 2 + gap
-    sh = c_top.h * 2 + gap
-    sheet_svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'width="{sw * 1.5:.2f}mm" height="{sh * 1.5:.2f}mm" '
-        f'viewBox="0 0 {sw:.2f} {sh:.2f}">'
-        f'<rect width="100%" height="100%" fill="#0b0e0d"/>'
-        f'<g transform="translate(0,0)">{c_top.inner_markup()}</g>'
-        f'<g transform="translate({c_top.w + gap:.2f},0)">{c_bot.inner_markup()}</g>'
-        f'<g transform="translate(0,{c_top.h + gap:.2f})">{c_in1.inner_markup()}</g>'
-        f'<g transform="translate({c_top.w + gap:.2f},{c_top.h + gap:.2f})">{c_in2.inner_markup()}</g>'
-        f'</svg>'
+    # 5. Unified Single-Coordinate Translucent 4-Layer X-Ray Overlay (Top-View 0.000mm Registration!)
+    legend_h = 4.2
+    c_ovl = BoardCanvas(bounds, mirror=False, background="#0b0f0d")
+    c_ovl.h += legend_h
+    _draw_board_outline(c_ovl, board, "#101714")
+    # Draw back-to-front in top-view coordinates so every pad, via, and hole aligns 1:1 across all 4 layers:
+    _draw_copper(c_ovl, board, pcbnew.In1_Cu, "#f59e0b", opacity=0.65, zone_opacity=0.16)  # L2 GND plane (faint amber)
+    _draw_copper(c_ovl, board, pcbnew.B_Cu,   "#818cf8", opacity=0.66, zone_opacity=0.22)  # L4 B.Cu X-ray (indigo)
+    _draw_copper(c_ovl, board, pcbnew.In2_Cu, "#22d3ee", opacity=0.68, zone_opacity=0.26)  # L3 In2.Cu Pwr/Sig (cyan)
+    _draw_copper(c_ovl, board, pcbnew.F_Cu,   "#f43f5e", opacity=0.78, zone_opacity=0.28)  # L1 F.Cu Top (KiCad red)
+    _draw_vias(c_ovl, board, pcbnew.F_Cu, VIA_RING)
+    _draw_pads_and_holes_overlay(c_ovl, board)
+    _draw_silk(c_ovl, board, pcbnew.B_SilkS, color="#c4b5fd", opacity=0.26)
+    _draw_silk(c_ovl, board, pcbnew.F_SilkS, color=SILK, opacity=0.88)
+    ps_edge = pcbnew.SHAPE_POLY_SET()
+    board.GetBoardPolygonOutlines(ps_edge, False)
+    for rings in _outlines(ps_edge):
+        c_ovl.outline_stroke(rings, "#64748b", width=0.25, opacity=0.90)
+    c_ovl.text(
+        MARGIN,
+        HEADER * 0.55,
+        f"4-LAYER X-RAY OVERLAY (Top-View 1:1) | {bw_mm:.0f} x {bh_mm:.0f} mm",
+        SILK,
+        1.80,
+        absolute=True,
+        anchor="start",
     )
-    sheet_p = OUT_DIR / "pcb_all_layers_sheet.svg"
-    sheet_p.write_text(sheet_svg, encoding="utf-8")
+    c_ovl.text(c_ovl.w - MARGIN, HEADER * 0.55, status, badge_col, 1.70, absolute=True, anchor="end")
+    # Crisp bottom color-key legend
+    ly = c_ovl.h - legend_h * 0.52
+    legend_items = [
+        ("#f43f5e", "L1 F.Cu"),
+        ("#f59e0b", "L2 In1.Cu GND"),
+        ("#22d3ee", "L3 In2.Cu"),
+        ("#818cf8", "L4 B.Cu (X-Ray)"),
+        (PAD,       "Pads/Vias"),
+        (SILK,      "F.SilkS"),
+    ]
+    lx = MARGIN
+    for col, lbl in legend_items:
+        c_ovl.rect(lx, ly - 0.95, 2.1, 1.9, col, opacity=0.92)
+        c_ovl.text(lx + 2.7, ly, lbl, "#e2e8f0", 1.45, absolute=True, anchor="start")
+        lx += 2.7 + len(lbl) * 0.92 + 2.8
+
+    sheet_p = c_ovl.save(OUT_DIR / "pcb_all_layers_sheet")
+    sheet_svg = sheet_p.read_text(encoding="utf-8")
     (REL_RENDERS / sheet_p.name).write_text(sheet_svg, encoding="utf-8")
     (rel_board_dir / sheet_p.name).write_text(sheet_svg, encoding="utf-8")
     (ASSETS_DIR / sheet_p.name).write_text(sheet_svg, encoding="utf-8")

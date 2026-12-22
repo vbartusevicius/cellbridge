@@ -1,50 +1,65 @@
-# CellBridge Rev A — System & Universal Bridge Architecture
+# CellBridge Rev B — Smart-Edge System & 18-Pin Vertical I²C Dock Architecture
 
-## 1. Architectural Partitioning: Smart 0–75 V Base + Keyed Swappable Adapters
+## 1. Architectural Partitioning: Single-MCU `0–70 V` Base + Brand-Encapsulated `STM32G031` Cartridges
 
-CellBridge separates **universal high-precision measurement, safety enforcement, and protocol engines** (in the rugged Base Unit) from **brand-specific mechanical rails, voltage step-up circuits, and mechanical interlocks** (in cheap €12–€20 swappable Adapter Cartridges):
+CellBridge Rev B enforces **100% hardware and firmware brand isolation**:
+- **Universal Base Console (`100 × 66 × 27 mm`, `86 × 54 mm` 4L PCB, `144` parts, `0805` SMDs):** Owns *only* the universal `0–70 V DC` power path (`125 V` fuse, `SMCJ70CA`, `10 mΩ` Kelvin `INA226`), `2.0 A` hardware-guarded `<= 25 ms` pulse-IR load (`TLC555IDR` + `Q13` + `150 V` `SUD15N15`), `<= 0.73 A` `K1` safe-wake pre-charge, `2.4"` IPS LCD + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs + sealed buzzer, `16 MB` `W25Q128` Snapshot Vault, `ESP32-S3-WROOM-1-N16R2` Wi-Fi/USB-C Web-UI, and the universal **`18P` (`2×9`) vertical blind-mate I²C dock**. It knows **nothing** about DeWalt `C1–C4`, Makita 1-Wire timing, Milwaukee `12 V` J2, or HiKOKI `42 V` boost.
+- **Swappable Brand Adapter Cartridge (`58 × 38 mm` 2L PCB inside 2-piece bolted shell):** Each brand cartridge runs its own **`STM32G031F8P6` (`C529334`) + `M24C02` (`C7562`)** acting as a standardized CRC-8 I²C slave to the Base and encapsulates 100% of that brand's OEM terminal block, voltage boost, protocol transceiver, cell-tap balancing, and mechanical interlocks.
 
 ```mermaid
-flowchart LR
-  PWR["Dual Power Input<br/>USB-C PD 5-20V + XT60 12-24V"] --> REG["Power Tree<br/>TPS54360B 5V · SY8089 3.3V<br/>TPS7A1633 Always-On MCU"]
-  MCU["STM32H723VGT6 (550 MHz)<br/>SafetyHealthGate · ADC · Protocols<br/>16MB W25Q128 Snapshot Vault"] --> REL["4x Omron G6K-2F-Y Relays<br/>+ 75V TVS/PPTC HV Front-End"]
-  MCU --> LOAD["10A Short-Pulse IR Load<br/>(<=50ms HW-Gated) + INA226 Shunt"]
-  MCU --> BAL["5S/6S Fused Balance &<br/>0.05-2A Safe CC Wake"]
-  MCU --> UI["1.3in OLED + 3x Living-Hinge<br/>Buttons + 3x RGB LED + 4kHz Buzzer"]
-  MCU <--> ESP["ESP32-S3-MINI-1-N8<br/>Zero-App USB-C CDC-NCM / Wi-Fi Web-UI<br/>+ Passive BLE Scanner (Festool/Parkside)"]
-  REL & LOAD & BAL --> DOCK["Keyed Universal Bridge Dock<br/>J1_PWR (2P 60A/75V) + J1_SIG (14P)"]
-  DOCK --> CART["Swappable Brand Adapter Cartridge<br/>DS28E07 Auto-ID + Brand Rails<br/>+ Local >24V Step-Up / Interlocks"]
+flowchart TB
+  PWR["Dual SELV Power<br/>USB-C 5V + DC Jack 12-24V 5A<br/>(AO4421 -60V Ideal-OR)"] --> REG["Power Tree<br/>TPS54360B 5.035V · SY8089 3.33V"]
+  MCU["ESP32-S3-WROOM-1-N16R2 (Quad PSRAM)<br/>SafetyHealthGate · Wi-Fi / USB-C WebUI<br/>16MB W25Q128 Snapshot Vault"] --> UI["2.4in SPI IPS LCD (GMT024-08)<br/>1-Pin ADC1 3-Button Ladder<br/>3x Hidden SK6805 LEDs · Sealed Buzzer"]
+  MCU --> GUARD["Hardware Safety Guard<br/>TLC555IDR + Q13 5V Trigger (24.2 ms Hard Cap)<br/>INA226 ALERT_N -> Pin 4 RESET"]
+  GUARD --> LOAD["0-70V Power Front-End<br/>125V 15A Fuse · SMCJ70CA (113V Clamp)<br/>SUD15N15 150V 2.0A Pulse-IR · K1 <=0.73A Wake<br/>10 mOhm Kelvin Shunt + INA226 (I2C0)"]
+  MCU --> DOCK["Keyed 18P (2x9) Vertical Blind-Mate I2C Dock (J1, C22373914)<br/>PACK+/- + Dual 70V NC Guards + Switched VBUS/3V3<br/>I2C_DOCK + NRST + BOOT0 + INT_N"]
+  LOAD --> DOCK
+  DOCK --> CART["Swappable Brand Cartridge (STM32G031F8P6 + M24C02)<br/>100% Brand-Local OEM Block, Boost, Transceivers, Interlocks & Balance<br/>Unbrickable <1.5s In-Dock Flashing via ST AN4221 (I2C 0x56)"]
 ```
 
-## 2. Universal Bridge Dock Pinout Specification (`J1_PWR` + `J1_SIG`)
+---
 
-Every current and future vendor adapter mates to the Base Unit through a **mechanically polarized 2+14-pin Universal Dock**:
+## 2. Universal `18P` (`2×9`) Vertical Blind-Mate I²C Dock Pinout (`J1`, `C22373914`)
 
-### High-Current Power Bay (`J1_PWR`, XT60PW-F / 60 A 75 V rated)
-| Pin | Net | Rating | Function |
-| --- | --- | --- | --- |
-| P1 | `PACK_POS` | `0..75 V DC`, 15 A fused / 10 A pulse | Pack positive terminal (80 V TVS clamped; high-side relay/MOSFET gated) |
-| P2 | `PACK_NEG` | `PGND` via `10 mΩ` Kelvin shunt | Pack negative return (`INA226` low-side current sense keeps Vcm < 0.2 V even on 75 V packs!) |
+Base PCB `J1` (`B.Cu`) mates straight down (`-Z`) onto Adapter PCB `J1` (`F.Cu`) with `< 0.05 mm` 1:1 pin-for-pin alignment:
 
-### Keyed 14-Pin Signal, Balance & Auto-ID Dock (`J1_SIG`, 2×7 2.54 mm shrouded gold header)
-| Pin | Net | Protection | Function & Multi-Vendor Mapping |
-| --- | --- | --- | --- |
-| 1 | `ADAPT_ID` | `10 kΩ` pull-up + ESD | Mandatory `DS28E07` 1-Wire EEPROM + ID resistor; firmware & hardware lock out relays if unknown |
-| 2 | `ADAPT_VBUS_OUT` | `1.5 A` PPTC fused | Switched `12–24 V` (from `VIN_EXT`) or `5 V` rail powering vendor-local boost/level-shift circuits inside cartridges |
-| 3 | `COM_A` | `G6K-2F-Y` + PPTC + TVS | Makita LXT 1-Wire (`Pin 2`) · Makita XGT `TR` · Milwaukee M18 `J1` RX · HiKOKI `T` · Metabo `D` / `CANH` · SMBus `SDA` |
-| 4 | `COM_B` | `G6K-2F-Y` + PPTC + TVS | Milwaukee M18 `J2` TX · Makita LXT Enable (`Pin 6`) · HiKOKI `LS` · Metabo `CANL` · SMBus `SCL` · Parkside `CS` |
-| 5 | `COM_C` | Series `1 kΩ` + clamp | HiKOKI `V` / `LD` · DeWalt FlexVolt **mechanical slide-switch sense interlock** · Dyson/Ryobi `SWDIO` |
-| 6 | `COM_D` | Series `1 kΩ` + clamp | Makita XGT `CS`/`DT` · Dyson/Ryobi `SWCLK` · Future vendor wake/control |
-| 7 | `NTC_SENSE` | `K4` selectable ref | Precision thermistor input (GND-referenced for Makita/Bosch/M12/Parkside/Metabo; `PACK_POS`-referenced via `K4` for DeWalt `TH`) |
-| 8 | `ID_RES_SENSE` | `10 kΩ` bridge + clamp | Analog pack ID resistor (DeWalt `320 Ω`/`800 Ω`, Bosch `2.37–13.46 kΩ`, HiKOKI `1–92 kΩ`) |
-| 9–13 | `BAL_C1`..`BAL_C5` | `500 mA` PPTC + 100 V divider + bleed | External cell-group taps: DeWalt 20V (`C1–C4`), Bosch 18V (`C1–C4`), Milwaukee M12 (`C1+, C2+`), Dyson 6S (`C1–C5`), or Universal Internal Balance Harness |
-| 14 | `SGND` | Kelvin return | Signal ground reference |
+| Pins | Net | Voltage / Rating | Role |
+|---|---|---|---|
+| **1–3** | `PACK_POS_RAW` | `0–70 V DC` continuous (`125 V` `15 A` fused) | Main `B+` (`3×` parallel pins) → Base `F1`, `SMCJ70CA`, `2.0 A` pulse-IR & `K1` safe-wake |
+| **4–5** | **NC Guard #1** | High-voltage creepage barrier | Unconnected `PACK+ ↔ PACK−` isolation pins |
+| **6–8** | `PACK_NEG` | `0–0.2 V` Kelvin return | Main `B−` (`3×` parallel pins) → Base `10 mΩ` `INA226` low-side Kelvin shunt |
+| **9–10** | **NC Guard #2** | `EN 61010-1` HV ↔ SELV barrier | Unconnected isolation barrier between battery power and logic bay |
+| **11** | `SGND` | `0 V` | Clean logic & analog ground reference |
+| **12** | `ADAPT_VBUS` | `5 V` or `12–24 V` (`1.5 A` PPTC, `AO4421` switched) | Powers cartridge-local HV boost (`42.5–50.2 V`) or `12 V` UART transceiver (`<= 18 V` for Milwaukee) |
+| **13** | `ADAPT_3V3` | `3.3 V` (`AO3401A` switched) | Switched clean logic rail for cartridge `STM32G031`, `M24C02`, NFC, or ADC |
+| **14–15** | `I2C_DOCK_SDA` / `SCL` | `3.3 V` hardware `I2C1` + `SRV05-4` ESD | **Dual-role bus:** runtime CRC-8 telemetry protocol **AND** `400 kHz` ST `AN4221` firmware flashing |
+| **16–17** | `ADAPT_NRST` / `ADAPT_BOOT0` | `3.3 V` Base-controlled | Hardware-forced entry into ST factory ROM I²C bootloader (100% unbrickable) |
+| **18** | `ADAPT_INT_N` | `3.3 V` open-drain interrupt | Instant cartridge alert (FlexVolt interlock trip, pack inserted, over-temp fault) |
 
-## 3. Vendor-Specific Step-Up & Interlock Strategy Inside Cartridges
+---
 
-Per architectural design, vendor-specific voltages and mechanical traps live **inside the inexpensive brand cartridge**, keeping the Base Unit compact, SELV-safe, and future-proof:
-- **Milwaukee M18 Cartridge:** Uses `ADAPT_VBUS_OUT` (`12 V`) with a local `2N7002`/`MMBT5551` open-drain level shifter to drive `J2` at `12 V` (`>= 8 V` threshold) while idling `J2` strictly `< 1 V` to avoid triggering Milwaukee's `0x901E` "dumb charge" counter.
-- **DeWalt 60 V FlexVolt Cartridge:** Embeds a **mechanical microswitch** engaged by the FlexVolt rail slide-switch wired to `COM_C`. Hardware + firmware refuse `60 V` mode unless the slide-switch is confirmed depressed *before* any `C1–C3` link — eliminating the instant-brick hazard. Optional local `24 V → 63 V` isolated boost module handles >24 V trickle wake.
-- **Makita XGT 40 V Cartridge:** Includes a `36 V`-clamped optical/MOSFET UART isolator on `TR` so counterfeit XGT clones driving `33 V` on `TR` can never damage `COM_A`.
-- **Dyson V6–V15 Cartridge:** Maps `BAL_C1..C5` + `PACK_POS` for full 6S (V6/V7/V8) cell voltage/imbalance triage and exposes `SWDIO`/`SWCLK` on `COM_C`/`COM_D` for clean `FW-Dyson-BMS` diagnostics.
-- **Universal Internal Balance & Service Harness:** Passive keyed cartridge breaking out `PACK_POS/NEG` + `BAL_C1..C5` + `NTC` + `SWD` to insulated spring test clips — enabling safe 5S/6S rebalancing of opened Milwaukee M18 8.0/12.0 HO, Festool BP 18, Metabo LiHD, Parkside, and Ryobi 18V packs.
+## 3. Unbrickable In-Dock Cartridge Flashing (`ST AN4221`)
+
+1. Blank `STM32G031F8P6` cartridge snaps straight into the Base underside bay — zero ST-Link, SWD header, or pogo jig required.
+2. Base enables `ADAPT_3V3`, reads the cartridge's **`M24C02` ID EEPROM (`I2C 0x50`)** to identify the brand (`makita_lxt`, `dewalt_20v_60v`, `milwaukee_m18`, `hikoki_multivolt`, `dyson_v6_v15`, or future `hilti_nuron`).
+3. If the cartridge is blank or outdated, Base asserts **`ADAPT_BOOT0 = HIGH`**, pulses **`ADAPT_NRST = LOW → HIGH`**, and streams the verified brand image from its `16 MB` `W25Q128` Vault (or Wi-Fi Web-UI) to ST's permanent factory ROM I²C bootloader at **`0x56`** in `< 1.5 s` (`firmware/include/cellbridge/SmartAdapterProtocol.hpp`).
+4. Base releases `ADAPT_BOOT0 = LOW`, resets `ADAPT_NRST`, and validates the cartridge's CRC-8 capability banner before enabling any pack operation.
+
+---
+
+## 4. Brand-Encapsulated Cartridge Hardware (First Revision + Future)
+
+Every OEM terminal block is mechanically clamped inside a **2-piece bolted shell** (`4× M3` bolts into heat-set inserts) with `4 mm` solid backstops, a **2-bend Z-labyrinth wire tunnel**, `14 AWG` silicone pigtails to strain-relieved `P1/P2` cups, and a keyed `JST-XH` (`J2`) signal harness:
+
+- **Makita 18V LXT:** Full 6-pin `DC18RC` charger block (`643832-8`: `B+`, Star, 1-Wire DATA, TH, `CHG_EN`, `B−`) + local `5 V / 470 Ω` strong pull-up stage.
+- **Milwaukee M18:** 5-pin block (`4931465347`) + local **`TJA1027T`** `12 V` J2 UART transceiver (`Pin 8` NC per NXP datasheet; keep `ADAPT_VBUS <= 18 V`) keeping idle `J2 < 1 V` to avoid dumb-charge logs.
+- **HiKOKI / Hitachi MultiVolt (18/36V):** 5-pin block (`339383`) + local **`XL6019E1`** **`42.5 V`** `C+` wake boost + `LD` UART + `T` thermistor.
+- **DeWalt 20V MAX / 60V FlexVolt:** 8-pin block (`N438683`) + mechanical FlexVolt slide-switch boss & **`SW1` interlock** + local `C1–C4` 5S sensing/bleed (`<= 50 mA`) + local **`XL6019E1`** **`50.2 V`** wake boost routed safely to `PACK_POS` via `R17 (100 Ω 1206)` + `D3 (US1M 1000 V)`.
+- **Dyson V7/V8:** Centered 4-blade bayonet shoe (`967834-02`) + `J3` 6S internal probe header.
+- **Future Plug-In Cartridges (Zero Base Redesign):** **Hilti Nuron B22** (`STM32G0B1` FDCAN + `TJA1462` + I²C NFC frontend — strictly read-only), **Bosch 18V**, **Makita XGT 40V**, **EGO 56V**, **Festool BP 18**, **Metabo CAS**, **Parkside**, and **Universal Internal Balance Clip**.
+
+---
+
+## 5. Workshop Ingress & Safety Hardening (Target `IP54`)
+
+- **Base Enclosure (`100 × 66 × 27 mm`):** Captive snap-fit `18P` undocked blanking plug (`accessories/cellbridge_dock_blank_plug.step`), closed `0.80 mm` latch-pocket bottom floor, `0.75 mm` Z-overlap clamshell tongue-and-groove, flush `1.20 mm` LCD recess (`52.2 × 40.0 × 0.75 mm` clear PC lens + `0.45 mm` 3M VHB closed-cell foam gasket), `0.30 mm` TPU button-slot & bumper-release membranes, tightened USB-C/DC bores with tethered silicone bungs, and **mandatory EVT acrylic conformal coat** (masked off contacts/buttons/shunt).

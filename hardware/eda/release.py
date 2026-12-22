@@ -20,31 +20,31 @@ BOM_JSON = BUILD / "bom_base.json"
 
 # Per-LCSC JLCPCB 0-deg CCW rotation offsets (verified 1:1 against scripts/jlc_cpl_audit.py)
 JLC_ROT_OFFSET: dict[str, float] = {
-    "C2913202": 0.0,    # ESP32-S3-WROOM-1-N16R8
-    "C165948": 0.0,     # HRO TYPE-C-31-M-12
-    "C8545": 180.0,     # 2N7002 SOT-23
-    "C15127": 180.0,    # AO3401A SOT-23
-    "C2145": 180.0,     # MMBT5551 SOT-23
-    "C37704": 180.0,    # BAT54S SOT-23
-    "C142849": 180.0,   # ZXMP10A13F SOT-23
-    "C81598": 0.0,      # 1N4148W SOD-123
-    "C8598": 0.0,       # B5819W SOD-123
-    "C8062": 0.0,       # BZT52C12 SOD-123
-    "C8066": 0.0,       # BZT52C8V2 SOD-123
-    "C65009": 0.0,      # SS56 SMA
-    "C64898": 0.0,      # US1M SMA
-    "C284112": 0.0,     # 5.0SMDJ26CA bidirectional SMC
-    "C115095": 0.0,     # SMCJ75CA bidirectional SMC
-    "C2890036": 270.0,  # SK6805-EC20
-    "C2982926": 270.0,  # Omron G6K-2F-Y
-    "C41355205": 270.0, # SP60P11P8 SOP-8L
-    "C97521": 270.0,    # W25Q128JVSIQ SOIC-8-208mil
-    "C46749": 270.0,    # NE555DR SOIC-8
-    "C7519": 270.0,     # USBLC6-2SC6 SOT-23-6
-    "C524806": 270.0,   # TPS54360B HSOIC-8
-    "C78988": 270.0,    # SY8089AAAC SOT-23-5
-    "C48980": 270.0,    # INA226AIDGSR MSOP-10
-    "C20917": 0.0,      # AOD2910E TO-252
+    "C2913205": 0.0,     # ESP32-S3-WROOM-1-N16R2 (Quad PSRAM -> IO35-37 free!)
+    "C165948": 0.0,      # HRO TYPE-C-31-M-12
+    "C8545": 180.0,      # 2N7002 SOT-23 (Basic)
+    "C15127": 180.0,     # AO3401A SOT-23 (Basic)
+    "C2145": 180.0,      # MMBT5551 SOT-23 (Basic)
+    "C7420333": 180.0,   # BAT54S SOT-23 (Preferred $0)
+    "C60773": 180.0,     # SI2325DS-T1-GE3 SOT-23 (-150V P-FET)
+    "C81598": 0.0,       # 1N4148W SOD-123 (Basic)
+    "C8598": 0.0,        # B5819W SOD-123 (Basic)
+    "C19077410": 0.0,    # BZT52C12 SOD-123 (Preferred $0)
+    "C19077406": 0.0,    # BZT52C8V2 SOD-123 (Preferred $0)
+    "C18199169": 0.0,    # SS56 SMA (Preferred $0)
+    "C412437": 0.0,      # US1M SMA (Basic)
+    "C19077605": 0.0,    # SMCJ26CA bidirectional SMC (Preferred $0)
+    "C438223": 0.0,      # SMCJ70CA bidirectional SMC (Vrwm=70V, Vc=113V)
+    "C2890036": 270.0,   # SK6805-EC20
+    "C2982926": 270.0,   # Omron G6K-2F-Y
+    "C33484": 270.0,     # AO4421 SOIC-8 (-60V / 6.2A P-FET, Q1/Q5/Q6 unified)
+    "C97521": 270.0,     # W25Q128JVSIQ SOIC-8-208mil (Basic)
+    "C6987": 270.0,      # TLC555IDR CMOS SOIC-8 (Rail-to-Rail 4.95V VOH)
+    "C7420376": 270.0,   # SRV05-4 SOT-23-6L (Preferred $0)
+    "C524806": 270.0,    # TPS54360B HSOIC-8
+    "C78988": 270.0,     # SY8089AAAC SOT-23-5
+    "C49851": 270.0,     # INA226AIDGSR VSSOP-10
+    "C143041": 0.0,      # SUD15N15-95-E3 TO-252 (150V Logic-Level N-FET)
 }
 
 

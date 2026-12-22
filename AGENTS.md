@@ -2,38 +2,42 @@
 
 This repository is governed by `hardware-product-os`. All core laws in the plugin operating charter apply, plus the product-specific rules below.
 
-**Current Stage:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` (`0` physical EVT units built). Stage gates pass **only** on real bench measurements committed under `bench/results/` or cited datasheets/vendor quotes. Keep EVT shells unbranded until EUIPO/USPTO trademark clearance is completed (`docs/compliance/legal-risk-register.md`).
+**Current Stage:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` (`0` physical EVT units built; Rev B pre-EVT-5 gate = `CONDITIONAL-GO` pending JLCPCB 3D review and physical bench proofs). Stage gates pass **only** on real bench measurements committed under `bench/results/` or cited datasheets/vendor quotes. Keep EVT shells unbranded until EUIPO/USPTO trademark clearance is completed (`docs/compliance/legal-risk-register.md`).
 
 ---
 
-## Binding Product Requirements (Customer Pain Pillars)
+## Binding Product Requirements (Rev B Smart-Edge Architecture)
 
-1. **Non-Bypassable Anti-Fire & Anti-Brick Hardware Health Gate:** Every write/reset, trickle-wake, or cell-balance command passes through `SafetyHealthGate` + hardware watchdog/comparator. Hard-refuse charge or PF reset if any cell `< 2.50 V`, pack is shorted, `ΔV > 500 mV` on blind wake, or pack temperature is outside `5..45 °C`. Mandatory pre-write raw EEPROM snapshot committed with CRC-32 into the onboard **16 MB SPI NOR Snapshot Vault (`W25Q128JVSIQ` Basic `C97521`)** before mutating BMS memory.
-2. **Future-Proof Universal Bridge Interface (`0–75 V` Rated From Rev A):** Rugged Smart Base (`STM32H723VGT6` + `ESP32-S3-MINI-1-N8`) exposing a keyed 2-pin high-current (`PACK_POS`/`PACK_NEG`, 75 V / 60 A) + 14-pin signal/balance/auto-ID Universal Dock (`J1_PWR` + `J1_SIG`). Hardware `ADAPT_ID` (1-Wire `DS28E07` + precision resistor) validates adapter family & voltage envelope before closing any Omron `G6K-2F-Y` relay. Vendor-specific >24 V step-up charging or mechanical interlocks (Milwaukee M18 12 V `J2`, DeWalt FlexVolt 60 V slide-switch interlock, Makita XGT 33 V clone guard) live inside cheap keyed swappable adapters.
-3. **Garage-Ready Dual Power & Standalone + Zero-App Web-UI:** Dual power input via **USB-C PD (5–20 V)** + **12–24 V XT60/DC Barrel** with ideal-OR switching. Recessed **1.3" OLED (`SH1106`/`SSD1306`)** + 3 living-hinge tactile buttons (Nav/Select/Physical Write-Arm) + opaque-baffled RGB status lightbar + sealed `4 kHz` buzzer for standalone garage pass/fail verdicts, plus **zero-app browser Web-UI** served by `ESP32-S3` over driverless USB-C `CDC-NCM` (`192.168.7.1`) and Wi-Fi AP (`192.168.4.1`).
-4. **Active Diagnostics Beyond Passive $49 OBI Dongles:** Includes a `10 A` short-pulse electronic load (hardware-limited `<= 50 ms` pulse) for true under-load Internal Resistance (`mΩ`) & counterfeit-cell detection, `0.05–2.0 A` controlled CC wake, and `5S/6S` fused external cell-tap balancing (`BAL_C1..C5`) plus an optional Universal Internal Balance Harness for tapless packs (Milwaukee M18 HO 8.0/12.0, Festool, Dyson, Metabo, Parkside).
-5. **Highest-Impact Multi-Vendor Coverage (Including 60 V+ & Bad-Behaving Vendors):** Day-1 protocol/adapter support for Makita LXT 18V, Milwaukee M18/M12, HiKOKI 18V/36V MultiVolt, DeWalt 20V MAX/XR & 60V FlexVolt, Bosch 18V Pro/ProCORE, Makita XGT 40V, Dyson V6–V15, Festool 18V (BLE `v7` firmware triage), EGO 56V / Greenworks 60V (75 V HV envelope), plus Ryobi 18V & Universal Internal Harness.
-6. **Clean SOLID / OOP Modularity:** Strict dependency inversion, Open/Closed `IBatteryProtocol` + `ProtocolRegistry`, zero composition-root business logic, zero RefactoringGuru code smells, strict typing (`-Wall -Wextra -Werror` C++17 + `ruff` / typed Python 3.12).
+1. **Non-Bypassable Anti-Fire & Anti-Brick Hardware Health Gate:** Every write/reset, trickle-wake, or cell-balance command passes through `SafetyHealthGate` **plus** a standalone **`TLC555IDR` (`C6987`) + `Q13` (`2N7002`) `5 V` level-shifted hardware monostable (`24.2 ms <= 25 ms` hard pulse-IR cutoff)** wired directly to **`INA226 ALERT_N` (`RESET`)** so a frozen MCU can never latch the `70 V` load on. Hard-refuse charge or PF reset if any cell `< 2.50 V`, pack is shorted, `ΔV > 500 mV` on blind wake, or pack temperature is outside `5..45 °C`. Mandatory pre-write raw EEPROM snapshot committed with CRC-32 into the onboard **16 MB SPI NOR Snapshot Vault (`W25Q128JVSIQ` Basic `C97521`)** before mutating BMS memory.
+2. **True Brand Encapsulation via `18P` Vertical I²C Dock (`0–70 V DC` Continuous):** Compact single-MCU **`ESP32-S3-WROOM-1-N16R2`** (`C2913205`, Quad PSRAM → `IO35–37` free) Base PCB (`86 × 54 mm`, 4-layer, `144` parts, `0805` SMDs) mating straight down (`-Z`) via a keyed **`18P` (`2×9`, `2.54 mm`) blind-mate vertical dock (`C22373914`)** with dual `70 V` NC isolation guards (`Pins 4–5`, `9–10`), `PACK_POS/NEG`, switched `ADAPT_VBUS`/`ADAPT_3V3`, hardware `I2C_DOCK_SDA/SCL`, `ADAPT_NRST`, `ADAPT_BOOT0`, and `ADAPT_INT_N`. Protection stack: **`125 V / 15 A` fuse (`C136393`)**, **`SMCJ70CA` (`C438223`, `113 V` max clamp)**, **`150 V` HV FETs (`Q2` `SUD15N15`, `Q3` `SI2325DS`)**, and **`-60 V` `AO4421` (`Q1`/`Q5`/`Q6`)**.
+3. **Smart-Edge `STM32G031` Brand Cartridges (Unbrickable In-Dock Flashing):** Each swappable 2-piece bolted adapter cartridge (`58 × 38 mm` PCB) owns **100%** of its brand's physical rails, OEM terminal block, voltage boost (`42.5 V` HiKOKI / `50.2 V` DeWalt), local transceivers (`TJA1027` Milwaukee — restrict wake PSU `<= 18 V`), FlexVolt interlock (`SW1`), and external `C1–C4` cell balancing, driven by **`STM32G031F8P6` (`C529334`) + `M24C02` (`C7562`)**. Base automatically flashes blank cartridges over `I2C` in `< 1.5 s` via ST's factory ROM bootloader (`AN4221`, address `0x56`) — zero ST-Link needed.
+4. **Compact IP54-Hardened Garage Console (`100 × 66 × 27 mm`) + Zero-App Wi-Fi/USB-C Web-UI:** Dual SELV power via **USB-C (`5 V`)** + **`12–24 V` `5 A` DC barrel jack (`CUI PJ-002AH`)**. Standalone **`2.4"` `240×320` SPI IPS LCD (`GMT024-08-SPI8P`)** behind a flush **`52.2 × 40.0 × 0.75 mm` PC lens + `0.45 mm` VHB foam gasket**, **3× hidden `0.40 mm`-skin `SK6805` RGB LEDs**, **3× C-shaped living-hinge buttons on a 1-pin `ADC1` resistor ladder** backed by a `0.30 mm` TPU swarf membrane, sealed `0.90 mm` buzzer diaphragm, closed `0.80 mm` latch-pocket floor, `0.75 mm` clamshell tongue-and-groove, captive snap-fit `18P` blanking plug, `2`-bend adapter wire-tunnel Z-labyrinth, and **mandatory EVT acrylic conformal coat** — plus offline **`ESP32-S3` Wi-Fi / USB-C Web-UI**.
+5. **Active Diagnostics & Multi-Vendor Coverage:** `2.0 A @ 0–70 V` (`<= 25 ms` hardware-capped) pulse-IR load, `<= 0.73 A` `K1` safe-wake pre-charge, and cartridge-local cell balancing. First-revision cartridges: **Makita LXT 18V** (6-pin `DC18RC` block), **Milwaukee M18**, **HiKOKI MultiVolt 18/36V**, **DeWalt 20V/60V FlexVolt**, and **Dyson V7/V8**; protocol packs & future `18P` I²C extensibility for **Hilti Nuron B22** (read-only CAN-FD/NFC), **Bosch 18V**, **Makita XGT 40V**, **Festool 18V**, **EGO 56V**, **Metabo CAS**, **Parkside**, and **Ryobi**.
+6. **Clean SOLID / OOP Modularity:** Strict dependency inversion (`II2cBus`, `IAdapterFlasher`, `IAdapterBridge`, `IBatteryProtocol`, `ProtocolRegistry`), generated `firmware/include/cellbridge/PinMap.hpp` synced 1:1 to `hardware/product/spec.yaml`, `-Wall -Wextra -Werror` C++17 + `ruff` / typed Python 3.12.
 7. **Honest Legal & Safety Red Lines (`LEG-1`..`LEG-6`):** Never ship cryptographic authentication bypasses, Hilti Fleet/stolen-asset unlocks, OEM binary firmware/EEPROM golden dumps, blind PF-flag override buttons, cells `< 2.0 V` forced charging, or cycle-count/date forgery.
 
 ---
 
 ## Single Sources of Truth & Repository Layout
 
-- **Hardware Spec (Rev A SSOT):** `hardware/product/spec.yaml`
+- **Hardware Spec (Rev B SSOT):** `hardware/product/spec.yaml` & `hardware/product/vendor_connectors_bom.yaml`
 - **Product Ledgers & Gate Reviews:** `product/state.yaml`, `product/economics.yaml`, `product/reviews/`
 - **Hardware EDA & EVT Release Pack:** `hardware/eda/`, `hardware/tests/`, `hardware/releases/evt-reva/`
-- **Mechanical CAD (Base + Swappable Adapters):** `mechanical/cad/`, `mechanical/tests/`, `mechanical/drawings/`
-- **Embedded Firmware & On-Device Web-UI:** `firmware/` (C++17 STM32H723 core + generated `BoardPins.hpp`) and `webui/` (gzipped offline ESP32-S3 console)
-- **Companion Workbench, HIL Battery Simulator & Vendor Packs:** `software/`
+- **Mechanical CAD (Base + 18P Blanking Plug + 5 Bolted Adapters):** `mechanical/cad/`, `mechanical/tests/`, `mechanical/drawings/`
+- **Embedded Firmware:** `firmware/` (C++17 core + generated `PinMap.hpp`, `SmartAdapterProtocol.hpp`, `ButtonLadderDecoder.hpp`)
+- **Companion Workbench, HIL Battery Simulator & 10 Vendor Packs:** `software/`
 
 ---
 
 ## Docker-First Verification Commands
 
-Run all EDA, CAD, firmware, software, and lint commands inside pinned Docker services via `scripts/drun.py`:
+Run all EDA, CAD, firmware, software, and lint commands inside pinned Docker services via `scripts/drun.py` (never install or invoke project toolchains on the host; never write firmware build artifacts into the working tree):
 
-- **Hardware EDA, ERC & SPICE:** `python3 scripts/drun.py eda "pytest -q hardware/tests/"`
-- **Mechanical CAD & Single-Solid Audit:** `python3 scripts/drun.py cad "pytest -q mechanical/tests/"`
-- **Firmware C++17 (ASan/UBSan + Cortex-M7 `-Werror`):** `python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build && cmake --build /tmp/fw-build && ctest --test-dir /tmp/fw-build --output-on-failure"`
-- **Companion Software, Vendor Packs & Lint:** `python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/"`
+- **Pinmap + Base & 5 Adapter PCBs + ERC + `jlc_cpl_audit` + `ngspice` (`hardware/tests/`):**
+  `python3 scripts/drun.py eda "python3 scripts/gen_pinmap.py && python3 hardware/eda/gen_circuits.py && python3 hardware/eda/build_pcb.py && python3 hardware/eda/release.py && python3 hardware/eda/build_adapters_pcb.py && pytest -q hardware/tests/"`
+- **Mechanical CAD + Single-Solid / Zero-Clash / SVG Audits:**
+  `python3 scripts/drun.py cad "pytest -q mechanical/tests/ && python3 scripts/cad_audit.py --ignore-prefix cellbridge_exploded hardware/releases/evt-reva/enclosure && python3 scripts/cad_audit.py hardware/releases/evt-reva/enclosure/accessories/cellbridge_dock_blank_plug.step && python3 scripts/cad_audit.py --check-svg hardware/releases/evt-reva/enclosure"`
+- **Firmware C++17 (ASan/UBSan inside named Docker volume `/tmp/fw-build`):**
+  `python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build -DCMAKE_BUILD_TYPE=Debug && cmake --build /tmp/fw-build && /tmp/fw-build/cellbridge_tests"`
+- **Companion Software, Lint & README Audit:**
+  `python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ mechanical/ hardware/tests/ scripts/drun.py scripts/gen_pinmap.py && python3 scripts/readme_audit.py ."`

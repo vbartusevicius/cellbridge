@@ -169,6 +169,20 @@ ADAPTER_SPECS: list[AdapterSpec] = [
 ]
 
 
+ADAPTER_JLC_ROT_OFFSET: dict[str, float] = {
+    "C529334": 270.0,   # STM32G031F8P6 TSSOP-20
+    "C7562": 270.0,     # M24C02-RMN6TP SOIC-8
+    "C194371": 270.0,   # TJA1027T SOIC-8
+    "C7420376": 270.0,  # SRV05-4 SOT-23-6L
+    "C8545": 180.0,     # 2N7002 SOT-23
+    "C15127": 180.0,    # AO3401A SOT-23
+    "C7420333": 180.0,  # BAT54S SOT-23
+    "C412437": 0.0,     # US1M SMA
+    "C237304": 0.0,     # SS310 SMA
+    "C73332": 0.0,      # XL6019E1 TO-263-5
+}
+
+
 def _load_fp(lib_colon_name: str, ref: str, val: str, x: float, y: float, rot: float = 0.0) -> pcbnew.FOOTPRINT:
     lib, name = lib_colon_name.split(":", 1)
     fp = pcbnew.FootprintLoad(str(FP_LIB_DIR / f"{lib}.pretty"), name)
@@ -274,7 +288,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     place_part(
         "Connector_PinSocket_2.54mm:PinSocket_2x09_P2.54mm_Vertical",
         "J1", "DOCK_18P_SOCKET", -10.16, -1.27, 90.0, dock_pin_map,
-        "Wurth 61301821821", "C225497", "HandFit / Order-Elsewhere",
+        "HC-PM254-8.5H-2x9PZ", "C22373914", "HandFit / Order-Elsewhere",
     )
 
     # 3. Hardened Battery Harness: P1/P2 14AWG Power Lugs w/ NPTH Strain-Relief + Keyed JST-XH J2
@@ -290,7 +304,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         "14AWG-SILICONE-BLK-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (OEM B-)",
     )
     nsig = len(spec.sig_pins)
-    jst_lcsc = {2: "C157989", 3: "C157990", 4: "C157991", 6: "C158007"}.get(nsig, "C157990")
+    jst_lcsc = {2: "C158012", 3: "C144394", 4: "C144395", 6: "C144397", 7: "C144398"}.get(nsig, "C144394")
     j_sig_fp = f"Connector_JST:JST_XH_B{nsig}B-XH-A_1x0{nsig}_P2.50mm_Vertical"
     j_sig_x0 = -2.0 - (nsig - 1) * 2.50 / 2.0
     place_part(
@@ -298,7 +312,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         dict(spec.sig_pins), f"B{nsig}B-XH-A ({spec.vendor_mpn.split()[0]})", jst_lcsc, "HandFit (Keyed Signal Harness)",
     )
 
-    # 4. Universal Smart-Edge Core: U1 (STM32G031F8P6 TSSOP-20, DS12992) + U2 (AT24C02 Basic I2C ID EEPROM)
+    # 4. Universal Smart-Edge Core: U1 (STM32G031F8P6 TSSOP-20, DS12992) + U2 (M24C02 Preferred I2C ID EEPROM)
     #    Verified ST DS12992 + AN2606 pinout:
     #      Pin 1 (PB7) = I2C1_SDA (AN4221 ROM Bootloader), Pin 20 (PB6) = I2C1_SCL (AN4221 ROM Bootloader)
     #      Pin 3 (PC15) = ADAPT_INT_N, Pin 4 = VDD, Pin 5 = VSS, Pin 6 = PF2-NRST, Pin 19 = PA14-BOOT0
@@ -322,20 +336,20 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Package_TO_SOT_SMD:SOT-23", "Q2", "AO3401A", 21.0, -11.5, 0.0, {"1": "MAK_SPU_EN", "2": "ADAPT_3V3", "3": "MAK_SPU_SW"}, "AO3401A", "C15127")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "470R", 21.0, -6.0, 0.0, {"1": "MAK_SPU_SW", "2": "MAK_1W"}, "0805W8F4700T5E", "C17710")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 21.0, -2.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_TH"}, "0805W8F1002T5E", "C17414")
-        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 21.0, 3.0, 0.0, {"1": "MAK_1W", "2": "SGND"}, "SMF24A", "C113367")
+        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 21.0, 3.0, 0.0, {"1": "MAK_1W", "2": "SGND"}, "SMF24A", "C19077514")
 
     elif spec.kind == "milwaukee":
         # Milwaukee M18: Dedicated TJA1027T 12V HV Single-Wire UART transceiver (U3) + J1 wake + TH/ID divider!
         u1_pins.update({"7": "MIL_TH_ID", "9": "MIL_TXD", "10": "MIL_RXD", "11": "MIL_SLP_N", "12": "MIL_J1_WAKE"})
         place_part(
             "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U3", "TJA1027T", 15.0, -10.5, 0.0,
-            {"1": "MIL_RXD", "2": "MIL_SLP_N", "3": "MIL_SLP_N", "4": "MIL_TXD", "5": "SGND", "6": "MIL_J2_HVUART", "7": "ADAPT_VBUS", "8": "ADAPT_VBUS"},
+            {"1": "MIL_RXD", "2": "MIL_SLP_N", "3": "MIL_SLP_N", "4": "MIL_TXD", "5": "SGND", "6": "MIL_J2_HVUART", "7": "ADAPT_VBUS"},
             "TJA1027T/20", "C194371",
         )
-        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -11.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B104KBCNNNC", "C49678")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -11.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -7.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_RXD"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, -3.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_TH_ID"}, "0805W8F1002T5E", "C17414")
-        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 1.5, 0.0, {"1": "MIL_J2_HVUART", "2": "SGND"}, "SMF24A", "C113367")
+        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 1.5, 0.0, {"1": "MIL_J2_HVUART", "2": "SGND"}, "SMF24A", "C19077514")
 
     elif spec.kind == "hikoki":
         # HiKOKI 18V/36V MultiVolt: STM32-gated XL6019 42.5V wake boost (C+) + LD UART + T NTC!
@@ -343,75 +357,78 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part(
             "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U3", "XL6019_42V", 17.5, -13.0, 0.0,
             {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
-            "XL6019E1", "C73012",
+            "XL6019E1", "C73018",
         )
-        place_part("Inductor_SMD:L_6.3x6.3_H3", "L1", "47uH_3A", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "CDRH6D28-470MC", "C167217")
-        place_part("Diode_SMD:D_SMA", "D2", "SS310_100V", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C22452")
-        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "10uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "CL31B106KCHNNNE", "C13585")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R1", "33k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F3302T5E", "C17624")
+        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "SWPA6045S470MT", "C36414")
+        place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
+        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R1", "33k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F3302T5E", "C17633")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "1k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1001T5E", "C17513")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 5.5, -13.5, 0.0, {"1": "ADAPT_3V3", "2": "HIK_T_NTC"}, "0805W8F1002T5E", "C17414")
         place_part("Resistor_SMD:R_0805_2012Metric", "R4", "10k", 5.5, -9.5, 0.0, {"1": "BST_EN", "2": "SGND"}, "0805W8F1002T5E", "C17414")
 
     elif spec.kind == "dewalt":
         # DeWalt 20V XR & 60V FlexVolt ONLY: Local 5S C1-C4 HV Sense Dividers + 4x 2N7002 Bleed FETs
-        # + FlexVolt SW1 Interlock + XL6019 50.0V Wake Boost + TH/ID! (Zero DeWalt logic on Base or Milwaukee!)
+        # + FlexVolt SW1 Interlock + XL6019 50.2V Wake Boost + TH/ID! (Zero DeWalt logic on Base or Milwaukee!)
         u1_pins.update({
             "7": "ADC_C1", "8": "ADC_C2", "9": "ADC_C3", "10": "ADC_C4",
             "11": "BLD_1", "12": "BLD_2", "13": "BLD_3", "14": "BLD_4",
             "15": "DW_FV_SW", "16": "DW_TH", "17": "DW_ID", "2": "BST_EN",
         })
-        # 4x C1..C4 sense dividers & bleed FETs cleanly on B.Cu (100% clear of J1/J2/P1/P2 THT pins!)
+        # 4x C1..C4 sense dividers & bleed FETs cleanly on B.Cu (200k/10k Basic 0805 -> 60V maps to 2.86V < 3.3V!)
         for idx in range(1, 5):
             bx = -22.5 + (idx - 1) * 9.5
-            place_part("Resistor_SMD:R_1206_3216Metric", f"R{idx}", "270k", bx, 6.2, 0.0, {"1": f"DW_C{idx}", "2": f"ADC_C{idx}"}, "1206W4F2703T5E", "C17954", flip_b=True)
+            place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx}", "200k", bx, 6.2, 0.0, {"1": f"DW_C{idx}", "2": f"ADC_C{idx}"}, "0805W8F2003T5E", "C17539", flip_b=True)
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 4}", "10k", bx, 9.8, 0.0, {"1": f"ADC_C{idx}", "2": "SGND"}, "0805W8F1002T5E", "C17414", flip_b=True)
             place_part("Package_TO_SOT_SMD:SOT-23", f"Q{idx}", "2N7002", bx, -14.0, 0.0, {"1": f"BLD_{idx}", "2": "SGND", "3": f"BLD_D{idx}"}, "2N7002", "C8545", flip_b=True)
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 8}", "1k", bx, -9.5, 0.0, {"1": f"DW_C{idx}", "2": f"BLD_D{idx}"}, "0805W8F1001T5E", "C17513", flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R13", "10k", 20.0, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_TH"}, "0805W8F1002T5E", "C17414", flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", 20.0, -10.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_ID"}, "0805W8F1002T5E", "C17414", flip_b=True)
-        # FlexVolt mechanical slide-switch interlock (F.Cu left bay)
+        # FlexVolt mechanical interlock switch (F.Cu left bay, exact TS-1187A Basic footprint!)
         place_part(
-            "Button_Switch_SMD:SW_SPST_CK_RS282G05A3", "SW1", "FLEXVOLT_SW", -23.5, 2.0, 0.0,
+            "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "SW1", "FLEXVOLT_SW", -23.5, 2.0, 0.0,
             {"1": "DW_FV_SW", "2": "SGND"}, "TS-1187A-B-A-B", "C318884",
         )
-        # Local 50.0 V wake boost stage (F.Cu right bay)
+        # Local 50.2 V wake boost stage (F.Cu right bay; 1.25 * (1 + 47k / 1.2k) = 50.21 V, 100% Basic passives!)
         place_part(
             "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U3", "XL6019_50V", 17.5, -13.0, 0.0,
             {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
-            "XL6019E1", "C73012",
+            "XL6019E1", "C73018",
         )
-        place_part("Inductor_SMD:L_6.3x6.3_H3", "L1", "47uH_3A", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "CDRH6D28-470MC", "C167217")
-        place_part("Diode_SMD:D_SMA", "D2", "SS310_100V", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C22452")
-        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "10uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "CL31B106KCHNNNE", "C13585")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R15", "39k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F3902T5E", "C17654")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R16", "1k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1001T5E", "C17513")
+        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "SWPA6045S470MT", "C36414")
+        place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
+        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R15", "47k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F4702T5E", "C17713")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R16", "1.2k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1201T5E", "C17379")
+        # Route 50.2 V wake boost safely onto PACK_POS (B+) through 100R current-limit + US1M 1000V reverse-block diode (B.Cu right bay)!
+        place_part("Resistor_SMD:R_1206_3216Metric", "R17", "100R", 17.5, 11.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "1206W4F1000T5E", "C17901", flip_b=True)
+        place_part("Diode_SMD:D_SMA", "D3", "US1M", 17.5, 6.0, 0.0, {"1": "PACK_POS", "2": "DW_WAKE_R"}, "US1M", "C412437", flip_b=True)
 
     elif spec.kind == "dyson":
         # Dyson V7/V8: Single-wire comms + TH/TRIG + Optional 6S Internal Service Probe (J3) into STM32 ADC!
         u1_pins.update({"7": "DYS_TH", "8": "DYS_DATA", "9": "DYS_C1", "10": "DYS_C2", "11": "DYS_C3", "12": "DYS_C4", "13": "DYS_C5"})
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_DATA"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, 0.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_TH"}, "0805W8F1002T5E", "C17414")
-        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 4.5, 0.0, {"1": "DYS_DATA", "2": "SGND"}, "SMF24A", "C113367")
+        place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 4.5, 0.0, {"1": "DYS_DATA", "2": "SGND"}, "SMF24A", "C19077514")
         place_part(
             "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 2.5, -12.0, 0.0,
             {"1": "PACK_NEG", "2": "DYS_C1", "3": "DYS_C2", "4": "DYS_C3", "5": "DYS_C4", "6": "DYS_C5", "7": "PACK_POS"},
-            "B7B-XH-A", "C158008", "HandFit",
+            "B7B-XH-A", "C144398", "HandFit",
         )
 
-    # Place U1 (STM32G031F8P6), U2 (AT24C02), and 0805 decoupling caps cleanly in top-left smart-edge bay!
+    # Place U1 (STM32G031F8P6), U2 (M24C02 Preferred $0), and 0805 decoupling caps cleanly in top-left smart-edge bay!
     place_part(
         "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm", "U1", "STM32G031F8P6", -18.5, -10.5, 90.0,
-        u1_pins, "STM32G031F8P6", "C529332",
+        u1_pins, "STM32G031F8P6", "C529334",
     )
     place_part(
-        "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U2", f"AT24C02_0x{spec.brand_code:02X}", -4.5, -11.5, 0.0,
+        "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U2", f"M24C02_0x{spec.brand_code:02X}", -4.5, -11.5, 0.0,
         {"1": "SGND", "2": "SGND", "3": "SGND", "4": "SGND", "5": "I2C_DOCK_SDA", "6": "I2C_DOCK_SCL", "7": "SGND", "8": "ADAPT_3V3"},
-        "AT24C02N-SH-T", "C6200",
+        "M24C02-WMN6TP", "C7562",
     )
-    place_part("Capacitor_SMD:C_0805_2012Metric", "C1", "100nF", -11.5, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CL21B104KBCNNNC", "C49678")
+    place_part("Capacitor_SMD:C_0805_2012Metric", "C1", "100nF", -11.5, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
     place_part("Capacitor_SMD:C_0805_2012Metric", "C2", "1uF", -11.5, -10.5, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
-    place_part("Capacitor_SMD:C_0805_2012Metric", "C3", "100nF", -11.5, -7.0, 0.0, {"1": "ADAPT_NRST", "2": "SGND"}, "CL21B104KBCNNNC", "C49678")
+    place_part("Capacitor_SMD:C_0805_2012Metric", "C3", "100nF", -11.5, -7.0, 0.0, {"1": "ADAPT_NRST", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
 
     # Assign strict 0.65 mm HV_75V + heavy 0.80 mm power netclasses BEFORE Specctra DSN export!
     ds.m_TrackMinWidth = pcbnew.FromMM(0.15)
@@ -506,10 +523,60 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         w = csv.DictWriter(f, fieldnames=["Designator", "Value", "Footprint", "MPN", "LCSC", "Source"])
         w.writeheader()
         w.writerows(bom_rows)
-    with (out_rel / f"adapter_{spec.slug}_cpl_jlc.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["Designator", "Val", "Package", "Mid X", "Mid Y", "Rotation", "Layer"])
-        w.writeheader()
-        w.writerows(cpl_rows)
+    # Grouped JLCPCB SMT BOM (strictly 1 row per unique LCSC Part #, excluding HandFit/THT parts!)
+    grouped: dict[str, dict] = {}
+    for row in bom_rows:
+        lc = row["LCSC"]
+        if not lc or lc in ("HAND_FIT", "DNP") or "HandFit" in row["Source"] or "Hardened" in row["Source"]:
+            continue
+        if lc not in grouped:
+            grouped[lc] = {"comment": row["Value"], "footprint": row["Footprint"], "refs": []}
+        elif len(row["Value"]) < len(grouped[lc]["comment"]):
+            grouped[lc]["comment"] = row["Value"]
+        grouped[lc]["refs"].append(row["Designator"])
+    with (out_rel / f"adapter_{spec.slug}_bom_jlc.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for lc, g in sorted(grouped.items()):
+            w.writerow([g["comment"], ",".join(sorted(g["refs"])), g["footprint"], lc])
+    # Export JLCPCB CPL with true copper pad-bbox centroid, Top/Bottom layer case, B.Cu 180-deg flip & JLC offsets!
+    smt_lcsc = {
+        row["Designator"]: row["LCSC"]
+        for row in bom_rows
+        if row["LCSC"] and row["LCSC"] not in ("HAND_FIT", "DNP") and "HandFit" not in row["Source"] and "Hardened" not in row["Source"]
+    }
+    cpl_csv = out_rel / f"adapter_{spec.slug}_cpl_jlc.csv"
+    bom_jlc_csv = out_rel / f"adapter_{spec.slug}_bom_jlc.csv"
+    with cpl_csv.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        for fp in sorted(board.Footprints(), key=lambda x: x.GetReference()):
+            ref = fp.GetReference()
+            if ref not in smt_lcsc:
+                continue
+            lcsc = smt_lcsc[ref]
+            cu_pads = [p for p in fp.Pads() if p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH]
+            if cu_pads:
+                xs = [pcbnew.ToMM(p.GetPosition().x) for p in cu_pads]
+                ys = [pcbnew.ToMM(p.GetPosition().y) for p in cu_pads]
+                x_mm = (min(xs) + max(xs)) / 2.0
+                y_mm = -((min(ys) + max(ys)) / 2.0)
+            else:
+                pos = fp.GetPosition()
+                x_mm = pcbnew.ToMM(pos.x)
+                y_mm = -pcbnew.ToMM(pos.y)
+            flipped = fp.IsFlipped()
+            kicad_rot = fp.GetOrientationDegrees()
+            base_rot = (180.0 - kicad_rot) % 360.0 if flipped else (kicad_rot % 360.0)
+            rot = (base_rot + ADAPTER_JLC_ROT_OFFSET.get(lcsc, 0.0)) % 360.0
+            w.writerow([ref, f"{x_mm:.3f}mm", f"{y_mm:.3f}mm", "Bottom" if flipped else "Top", f"{rot:.1f}"])
+    # Hard JLCPCB CPL audit gate on EVERY Adapter PCB (0 FAILs required!)
+    cpl_audit = subprocess.run(
+        [sys.executable, str(Path(__file__).resolve().parent.parent.parent / "scripts" / "jlc_cpl_audit.py"), str(pcb_path), str(bom_jlc_csv), str(cpl_csv)],
+        check=False, capture_output=True, text=True,
+    )
+    if cpl_audit.returncode != 0:
+        raise RuntimeError(f"Adapter [{spec.slug}] jlc_cpl_audit FAILED:\n{cpl_audit.stdout}\n{cpl_audit.stderr}")
 
     _render_adapter_layer(
         board, pcbnew.F_Cu, pcbnew.F_SilkS, pcbnew.F_Fab,

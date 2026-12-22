@@ -270,7 +270,7 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
     // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (27 GPIOs!)
     assert(pins::kIna226AlertN.gpio == 7U && pins::kIna226AlertN.module_pad == 7U);
-    assert(pins::kPulseLoadTrigN.gpio == 42U && pins::kPulseLoadTrigN.module_pad == 35U);
+    assert(pins::kPulseLoadTrig.gpio == 42U && pins::kPulseLoadTrig.module_pad == 35U);
     assert(pins::kBuzzerPwm.gpio == 47U && pins::kBuzzerPwm.module_pad == 24U);
     assert(pins::kRgbLedData.gpio == 48U && pins::kRgbLedData.module_pad == 25U);
     assert(pins::kBtnLadderAdc.gpio == 1U && pins::kBtnLadderAdc.module_pad == 39U);

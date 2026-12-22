@@ -148,43 +148,43 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     tray = tray.cut(dock_pocket).cut(asym_top).cut(asym_bot).cut(v_dock18_port)
 
     # Dual +/-X BASE-OWNED INTEGRATED SPRING-CLICK & PUSH-TO-RELEASE SEESAW LATCHES!
-    # (Adapters stay 100% rigid with ONLY passive recessed catch notches — zero breakable moving arms on adapters!)
+    # SEALED FLOOR: latch_pkt starts at Z=+0.80 mm (leaving a continuous 0.80 mm closed bottom floor blocking swarf!)
     for sign in (-1.0, 1.0):
-        # 1. Open latch pocket inside lower Base Tray deck (Z = -0.2 .. 4.7 mm -> 0.9 mm sealed ceiling below PCB!)
+        # 1. Sealed-bottom latch pocket inside lower Base Tray deck (Z = +0.80 .. 4.70 mm -> 0.80 mm floor + 0.90 mm ceiling!)
         latch_pkt = (
             cq.Workplane("XY")
-            .workplane(offset=-0.2)
+            .workplane(offset=0.80)
             .center(sign * 41.6, 6.75)
-            .box(17.6, 29.0, 4.9, centered=(True, True, False))
+            .box(17.6, 29.0, 3.90, centered=(True, True, False))
         )
         tray = tray.cut(latch_pkt)
 
         # 2. Rigid Fulcrum Anchor Post hanging down from solid Base Tray ceiling at (sign*46.8, +7.2)
         fulcrum_post = (
             cq.Workplane("XY")
-            .workplane(offset=0.8)
+            .workplane(offset=1.05)
             .center(sign * 46.8, 7.2)
-            .box(3.0, 3.6, 4.4, centered=(True, True, False))
+            .box(3.0, 3.6, 4.15, centered=(True, True, False))
         )
         # 3. Compliant Fulcrum Flexure Strap (1.0 mm Y-thick x 7.5 mm X-long -> <=1.7% bending strain!)
         flex_strap = (
             cq.Workplane("XY")
-            .workplane(offset=0.8)
+            .workplane(offset=1.05)
             .center(sign * 43.0, 7.2)
-            .box(7.5, 1.0, 3.4, centered=(True, True, False))
+            .box(7.5, 1.0, 3.30, centered=(True, True, False))
         )
-        # 4. Main Seesaw Lever Spine (Y = -5.5 .. +19.0, |X| = 38.0 .. 41.8, Z = 0.8 .. 4.2)
+        # 4. Main Seesaw Lever Spine (Y = -5.5 .. +19.0, |X| = 38.0 .. 41.8, Z = 1.05 .. 4.35)
         lever_spine = (
             cq.Workplane("XY")
-            .workplane(offset=0.8)
+            .workplane(offset=1.05)
             .center(sign * 39.9, 6.75)
-            .box(3.8, 24.5, 3.4, centered=(True, True, False))
+            .box(3.8, 24.5, 3.30, centered=(True, True, False))
         )
-        # 5. Inward 45-deg Cam-Bevelled Click-Hook (|X| = 30.6 .. 38.5, Y = -5.5 .. +4.5, Z = 0.90 .. 2.30)
+        # 5. Inward 45-deg Cam-Bevelled Click-Hook (|X| = 30.6 .. 38.5, Y = -5.5 .. +4.5, Z = 1.10 .. 2.30)
         h_profile = (
-            [(30.6, 1.65), (31.4, 0.90), (38.5, 0.90), (38.5, 2.30), (30.6, 2.30)]
+            [(30.6, 1.75), (31.4, 1.10), (38.5, 1.10), (38.5, 2.30), (30.6, 2.30)]
             if sign > 0
-            else [(-30.6, 1.65), (-31.4, 0.90), (-38.5, 0.90), (-38.5, 2.30), (-30.6, 2.30)]
+            else [(-30.6, 1.75), (-31.4, 1.10), (-38.5, 1.10), (-38.5, 2.30), (-30.6, 2.30)]
         )
         click_hook = (
             cq.Workplane("XZ")
@@ -196,22 +196,22 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         # 6. External Textured Push-In Release Button (Y = +10.0 .. +19.0, |X| = 41.4 .. 51.4, recessed inside TPU bumper!)
         release_btn = (
             cq.Workplane("XY")
-            .workplane(offset=0.8)
+            .workplane(offset=1.05)
             .center(sign * 46.4, 14.5)
-            .box(10.0, 9.0, 3.4, centered=(True, True, False))
+            .box(10.0, 9.0, 3.30, centered=(True, True, False))
         )
         # 7. Integral Return Spring Stop & Optional Ø3.8 mm Coil-Spring Seat
         spring_stop = (
             cq.Workplane("XY")
-            .workplane(offset=0.8)
+            .workplane(offset=1.05)
             .center(sign * 34.2, 14.5)
-            .box(2.2, 6.2, 4.4, centered=(True, True, False))
+            .box(2.2, 6.2, 4.15, centered=(True, True, False))
         )
         spring_pocket = (
             cq.Workplane("YZ")
             .workplane(offset=sign * 34.5 if sign > 0 else sign * 38.9)
-            .center(14.5, 2.5)
-            .circle(1.9)
+            .center(14.5, 2.65)
+            .circle(1.75)
             .extrude(4.4)
         )
         tray = (
@@ -263,18 +263,24 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             )
             tray = tray.union(cboss).cut(cbore)
 
-    # Left Wall (-X = -50.0 mm): Flush 5V USB-C (Y=+10.0) & 5.5x2.1mm DC Barrel Jack (Y=-10.0)
+    # IP54 Clamshell Tongue-and-Groove Dust Labyrinth Lips fused straight onto the 2.5 mm Tray perimeter wall!
+    for sy in (-31.0, 31.0):
+        tray = tray.union(cq.Workplane("XY").workplane(offset=split_z - 0.6).center(0.0, sy).box(74.0, 1.0, 1.4, centered=(True, True, False)))
+    for sx in (-48.0, 48.0):
+        tray = tray.union(cq.Workplane("XY").workplane(offset=split_z - 0.6).center(sx, 0.0).box(1.0, 42.0, 1.4, centered=(True, True, False)))
+
+    # Left Wall (-X = -50.0 mm): Tightened Flush 5V USB-C (9.0x3.4) & 5.5x2.1mm DC Barrel Jack (Ø9.0) w/ Tethered Plugs
     usbc_cut = (
         cq.Workplane("XY")
-        .workplane(offset=pcb_z1 - 0.3)
+        .workplane(offset=pcb_z1 + 0.1)
         .center(-L / 2.0, 10.0)
-        .box(wall * 3.0, 9.8, 4.4, centered=(True, True, False))
+        .box(wall * 3.0, 9.0, 3.4, centered=(True, True, False))
     )
     dc_jack_cut = (
         cq.Workplane("YZ")
         .workplane(offset=-L / 2.0 - 2.0)
         .center(-10.0, pcb_z1 + 4.8)
-        .circle(4.8)
+        .circle(4.5)
         .extrude(wall * 3.0)
     )
     tray = tray.cut(usbc_cut).cut(dc_jack_cut)
@@ -298,8 +304,13 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .edges("|Z").fillet(2.0)
     )
     lid = lid.cut(lid_cav)
+    # Matching IP54 tongue-and-groove mating channel cut into Lid bottom rim (0.30 mm radial & Z clearance to Tray lip!)
+    for sy in (-31.0, 31.0):
+        lid = lid.cut(cq.Workplane("XY").workplane(offset=lid_z0 - 0.2).center(0.0, sy).box(75.0, 1.6, 1.1, centered=(True, True, False)))
+    for sx in (-48.0, 48.0):
+        lid = lid.cut(cq.Workplane("XY").workplane(offset=lid_z0 - 0.2).center(sx, 0.0).box(1.6, 43.0, 1.1, centered=(True, True, False)))
 
-    # A. Crisp 2.4-inch IPS TFT LCD Viewport (48.96 x 36.72 mm active, 1.0 mm anti-scratch bezel recess)
+    # A. Crisp 2.4-inch IPS TFT LCD Viewport (48.96 x 36.72 mm active, 1.20 mm flush recess for 0.75 mm PC lens + 0.45 mm VHB gasket!)
     lcd_win = (
         cq.Workplane("XY")
         .workplane(offset=H - lid_t - 1.0)
@@ -308,9 +319,9 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     )
     lcd_bezel = (
         cq.Workplane("XY")
-        .workplane(offset=H - 1.0)
+        .workplane(offset=H - 1.20)
         .center(LCD_CX, LCD_CY)
-        .box(LCD_ACTIVE_W + 4.0, LCD_ACTIVE_H + 4.0, 1.5, centered=(True, True, False))
+        .box(LCD_ACTIVE_W + 3.6, LCD_ACTIVE_H + 3.6, 1.6, centered=(True, True, False))
     )
     lcd_cradle = (
         cq.Workplane("XY")
@@ -465,9 +476,41 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     }
 
 
+def build_dock_blank_plug() -> cq.Workplane:
+    """Captive Snap-Fit 18P Undocked Dust & Swarf Blanking Plug (seals 70V dock port when no adapter is mounted!)."""
+    plate = (
+        cq.Workplane("XY")
+        .workplane(offset=-2.5)
+        .center(0.0, 0.0)
+        .box(65.4, 45.4, 6.4, centered=(True, True, False))
+        .edges("|Z").fillet(2.5)
+    )
+    # Central plug boss sealing the 26x9 mm 18P dock aperture flush against conductive swarf
+    port_seal = (
+        cq.Workplane("XY")
+        .workplane(offset=3.8)
+        .center(0.0, 0.0)
+        .box(25.2, 8.2, 2.2, centered=(True, True, False))
+        .edges("|Z").fillet(1.0)
+    )
+    # 4x tapered guide posts + passive +/-X catch notches matching Base Tray spring-click latches
+    plug = plate.union(port_seal)
+    for gx in (-27.0, 27.0):
+        for gy in (-17.0, 17.0):
+            plug = plug.union(
+                cq.Workplane("XY").workplane(offset=3.8).center(gx, gy).circle(2.2).extrude(3.0)
+            )
+    for sign in (-1.0, 1.0):
+        plug = plug.cut(
+            cq.Workplane("XY").workplane(offset=0.55).center(sign * 31.6, -0.5).box(3.2, 13.0, 2.10, centered=(True, True, False))
+        )
+    return plug
+
+
 def export_base_enclosure() -> list[Path]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     REL_DIR.mkdir(parents=True, exist_ok=True)
+    (REL_DIR / "accessories").mkdir(parents=True, exist_ok=True)
     for obsolete in (OUT_DIR / "cellbridge_rgb_diffuser.step", REL_DIR / "cellbridge_rgb_diffuser.step", REL_DIR / "cellbridge_rgb_diffuser.stl"):
         obsolete.unlink(missing_ok=True)
     parts = build_base_parts()
@@ -479,7 +522,10 @@ def export_base_enclosure() -> list[Path]:
         if not name.endswith("_ref"):
             cq.exporters.export(wp, str(REL_DIR / f"{name}.stl"))
             cq.exporters.export(wp, str(REL_DIR / f"{name}.step"))
-    print(f"Exported {len(written)} Compact RevB Base Enclosure STEPs/STLs to {OUT_DIR} & {REL_DIR}")
+    plug = build_dock_blank_plug()
+    cq.exporters.export(plug, str(REL_DIR / "accessories" / "cellbridge_dock_blank_plug.step"))
+    cq.exporters.export(plug, str(REL_DIR / "accessories" / "cellbridge_dock_blank_plug.stl"))
+    print(f"Exported {len(written)} Compact RevB Base Enclosure STEPs/STLs + 18P Blanking Plug to {OUT_DIR} & {REL_DIR}")
     return written
 
 
