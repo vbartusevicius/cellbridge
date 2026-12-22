@@ -103,40 +103,164 @@ def _add_antenna_keepout(board: pcbnew.BOARD, u2_fp: pcbnew.FOOTPRINT) -> None:
 
 
 def _apply_klc_silkscreen_hygiene(board: pcbnew.BOARD, bw: float, bh: float) -> None:
-    """Enforce zero silk_over_copper, zero silk_edge_clearance, zero silk_overlap (KLC F5.1/F5.2)."""
-    hx, hy = bw / 2.0 - 0.60, bh / 2.0 - 0.60
+    """Place crisp, legible KLC F5.1/F5.2 F.SilkS & B.SilkS RefDes, Pin-1 dots, body outlines & port legends.
+
+    Guarantees zero silk_over_copper, zero silk_edge_clearance, and zero silk_overlap by checking
+    every placed label and silk line against all board pad copper bboxes, board edges, and placed silk boxes.
+    """
+    hx, hy = bw / 2.0 - 0.70, bh / 2.0 - 0.70
+
+    # Collect pad + solder-mask copper exclusion boxes per side (mm)
+    pad_boxes: dict[str, list[tuple[float, float, float, float]]] = {"F": [], "B": []}
+    for fp in board.Footprints():
+        for pad in fp.Pads():
+            bb = pad.GetBoundingBox()
+            x0, y0 = pcbnew.ToMM(bb.GetLeft()) - 0.30, pcbnew.ToMM(bb.GetTop()) - 0.30
+            x1, y1 = pcbnew.ToMM(bb.GetRight()) + 0.30, pcbnew.ToMM(bb.GetBottom()) + 0.30
+            if pad.IsOnLayer(pcbnew.F_Cu) or pad.GetDrillSize().x > 0:
+                pad_boxes["F"].append((x0, y0, x1, y1))
+            if pad.IsOnLayer(pcbnew.B_Cu) or pad.GetDrillSize().x > 0:
+                pad_boxes["B"].append((x0, y0, x1, y1))
+
+    # Also keep clear of via annular rings on silk layers
+    for tr in board.GetTracks():
+        if tr.Type() == pcbnew.PCB_VIA_T:
+            p = tr.GetPosition()
+            vx, vy = pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
+            r = pcbnew.ToMM(tr.GetWidth()) / 2.0 + 0.25
+            for s in ("F", "B"):
+                pad_boxes[s].append((vx - r, vy - r, vx + r, vy + r))
+
+    placed_silk: dict[str, list[tuple[float, float, float, float]]] = {"F": [], "B": []}
+
+    def _overlaps(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+        return not (a[2] <= b[0] or a[0] >= b[2] or a[3] <= b[1] or a[1] >= b[3])
+
+    def _is_clear(box: tuple[float, float, float, float], side: str) -> bool:
+        if box[0] < -hx or box[2] > hx or box[1] < -hy or box[3] > hy:
+            return False
+        if any(_overlaps(box, pb) for pb in pad_boxes[side]):
+            return False
+        if any(_overlaps(box, sb) for sb in placed_silk[side]):
+            return False
+        return True
+
+    def _add_dot(x: float, y: float, silk_lyr: int, side: str) -> None:
+        box = (x - 0.25, y - 0.25, x + 0.25, y + 0.25)
+        if not _is_clear(box, side):
+            return
+        dot = pcbnew.PCB_SHAPE(board)
+        dot.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        dot.SetLayer(silk_lyr)
+        dot.SetFilled(True)
+        dot.SetWidth(pcbnew.FromMM(0.12))
+        dot.SetCenter(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y)))
+        dot.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x + 0.22), pcbnew.FromMM(y)))
+        board.Add(dot)
+        placed_silk[side].append(box)
+
+    def _place_text(
+        label: str, cx: float, cy: float, silk_lyr: int, side: str, *,
+        size: float = 0.80, thick: float = 0.14, candidates: list[tuple[float, float]] | None = None,
+    ) -> bool:
+        tw = max(len(label) * size * 0.68, 1.2)
+        th = size * 1.15
+        pts = candidates if candidates is not None else [(cx, cy)]
+        for tx, ty in pts:
+            box = (tx - tw / 2.0 - 0.15, ty - th / 2.0 - 0.15, tx + tw / 2.0 + 0.15, ty + th / 2.0 + 0.15)
+            if _is_clear(box, side):
+                t = pcbnew.PCB_TEXT(board)
+                t.SetText(label)
+                t.SetLayer(silk_lyr)
+                t.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(tx), pcbnew.FromMM(ty)))
+                t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
+                t.SetTextThickness(pcbnew.VECTOR2I(pcbnew.FromMM(thick), pcbnew.FromMM(thick)).x)
+                if side == "B":
+                    t.SetMirrored(True)
+                board.Add(t)
+                placed_silk[side].append(box)
+                return True
+        return False
 
     for fp in board.Footprints():
         ref = fp.GetReference()
-        is_major = ref.startswith(("U", "K", "J", "SW", "LED", "BZ", "Y", "F", "L")) or ref in {"Q1", "Q_LOAD", "D1", "D4"}
+        side = "B" if fp.IsFlipped() else "F"
+        silk_lyr = pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS
+        fab_lyr = pcbnew.B_Fab if side == "B" else pcbnew.F_Fab
+        is_major = ref.startswith(("U", "K", "J", "SW", "LED", "BZ", "Y", "F", "L")) or ref in {"Q1", "Q_LOAD", "Q_WAKE", "D1", "D4", "R_SHUNT"}
+
         ref_txt = fp.Reference()
         val_txt = fp.Value()
         val_txt.SetVisible(False)
-        # Keep passive RefDes cleanly on F.Fab / B.Fab (zero dense silk overlap!)
-        if not is_major:
-            ref_txt.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
-            ref_txt.SetVisible(False)
-        else:
-            ref_txt.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
-            ref_txt.SetVisible(True)
-            ref_txt.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.70), pcbnew.FromMM(0.70)))
-            ref_txt.SetTextThickness(pcbnew.FromMM(0.12))
 
-        # Move any footprint silkscreen graphics that touch pads or board edge onto Fab layer
+        # Keep stock footprint silkscreen segments ONLY if they clear all pads & board edge; otherwise demote to Fab!
         for item in list(fp.GraphicalItems()):
             lyr = item.GetLayer()
             if lyr not in (pcbnew.F_SilkS, pcbnew.B_SilkS):
                 continue
-            item.SetLayer(pcbnew.B_Fab if lyr == pcbnew.B_SilkS else pcbnew.F_Fab)
+            ibb = item.GetBoundingBox()
+            ibox = (
+                pcbnew.ToMM(ibb.GetLeft()), pcbnew.ToMM(ibb.GetTop()),
+                pcbnew.ToMM(ibb.GetRight()), pcbnew.ToMM(ibb.GetBottom()),
+            )
+            if _is_clear(ibox, side):
+                item.SetLayer(silk_lyr)
+                placed_silk[side].append(ibox)
+            else:
+                item.SetLayer(fab_lyr)
 
-    # Add clean board title on F.SilkS in open corner away from copper
-    title = pcbnew.PCB_TEXT(board)
-    title.SetText("CellBridge RevA 0-75V")
-    title.SetLayer(pcbnew.F_SilkS)
-    title.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(-36.0), pcbnew.FromMM(-27.0)))
-    title.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.85), pcbnew.FromMM(0.85)))
-    title.SetTextThickness(pcbnew.FromMM(0.13))
-    board.Add(title)
+        # Move built-in RefDes to Fab (so we place our own DRC-clean silkscreen RefDes outside pads!)
+        ref_txt.SetLayer(fab_lyr)
+        ref_txt.SetVisible(False)
+        if not is_major or ref.startswith("MH"):
+            continue
+
+        # Compute footprint bounding box in mm
+        fbb = fp.GetBoundingBox(False, False)
+        fx0, fy0 = pcbnew.ToMM(fbb.GetLeft()), pcbnew.ToMM(fbb.GetTop())
+        fx1, fy1 = pcbnew.ToMM(fbb.GetRight()), pcbnew.ToMM(fbb.GetBottom())
+        fcx, fcy = (fx0 + fx1) / 2.0, (fy0 + fy1) / 2.0
+        size = 0.90 if ref.startswith(("U", "J", "K", "SW", "BZ")) else 0.72
+        # Candidate offsets tightly hugging the footprint outside pads (top, bottom, left, right, plus outer ring)
+        cands: list[tuple[float, float]] = []
+        for pad_off in (0.95, 1.55, 2.25):
+            cands.extend([
+                (fcx, fy0 - pad_off),
+                (fcx, fy1 + pad_off),
+                (fx0 - pad_off - len(ref) * size * 0.3, fcy),
+                (fx1 + pad_off + len(ref) * size * 0.3, fcy),
+            ])
+        _place_text(ref, fcx, fcy, silk_lyr, side, size=size, thick=0.14, candidates=cands)
+
+        # Place Pin-1 filled orientation dot on polarized/indexed parts (Pin 3 GND chamfer for SK6805 LEDs!)
+        if ref.startswith(("U", "K", "J", "LED", "Q", "D")):
+            idx_pin = "3" if ref.startswith("LED") else ("A1" if ref.startswith("K") else "1")
+            target_pad = next((p for p in fp.Pads() if p.GetNumber() == idx_pin), None)
+            if target_pad is not None:
+                pp = target_pad.GetPosition()
+                px, py = pcbnew.ToMM(pp.x), pcbnew.ToMM(pp.y)
+                for dx, dy in ((-0.9, -0.9), (-0.9, 0.9), (0.9, -0.9), (0.9, 0.9), (0.0, -1.2), (-1.2, 0.0)):
+                    if _is_clear((px + dx - 0.25, py + dy - 0.25, px + dx + 0.25, py + dy + 0.25), side):
+                        _add_dot(px + dx, py + dy, silk_lyr, side)
+                        break
+
+    # Clean board title & port legends on F.SilkS and B.SilkS (auto-checked for zero overlap!)
+    _place_text(
+        "CellBridge RevA.1 0-75V", -18.0, -28.5, pcbnew.F_SilkS, "F", size=1.10, thick=0.16,
+        candidates=[(-18.0, -28.5), (-18.0, 28.5), (0.0, 28.5), (18.0, 28.5), (-10.0, -28.5)],
+    )
+    _place_text(
+        "CellBridge RevA.1 (BOT DOCK)", 0.0, -28.5, pcbnew.B_SilkS, "B", size=1.10, thick=0.16,
+        candidates=[(0.0, -28.5), (0.0, 28.5), (-16.0, -28.5), (16.0, -28.5)],
+    )
+    _place_text(
+        "75V XT60 DOCK", -16.0, 10.5, pcbnew.B_SilkS, "B", size=0.90, thick=0.15,
+        candidates=[(-16.0, 10.5), (-16.0, -10.5), (-16.0, 12.5), (-16.0, -12.5)],
+    )
+    _place_text(
+        "14P SIGNAL DOCK", 14.0, 10.5, pcbnew.B_SilkS, "B", size=0.90, thick=0.15,
+        candidates=[(14.0, 10.5), (14.0, -10.5), (14.0, 12.5), (14.0, -12.5)],
+    )
 
 
 def _run_drc(pcb_path: Path) -> tuple[int, int, dict]:
@@ -194,16 +318,24 @@ def build_pcb() -> int:
     ns.SetNetclass("VIN_28V", nc_vin)
 
     nc_hv = pcbnew.NETCLASS("HV_75V")
-    nc_hv.SetTrackWidth(pcbnew.FromMM(0.40))
+    nc_hv.SetTrackWidth(pcbnew.FromMM(0.50))
     nc_hv.SetViaDiameter(pcbnew.FromMM(0.60))
     nc_hv.SetViaDrill(pcbnew.FromMM(0.30))
     nc_hv.SetClearance(pcbnew.FromMM(0.52))
     ns.SetNetclass("HV_75V", nc_hv)
 
+    nc_hc = pcbnew.NETCLASS("HC_10A")
+    nc_hc.SetTrackWidth(pcbnew.FromMM(0.65))
+    nc_hc.SetViaDiameter(pcbnew.FromMM(0.65))
+    nc_hc.SetViaDrill(pcbnew.FromMM(0.35))
+    nc_hc.SetClearance(pcbnew.FromMM(0.20))
+    ns.SetNetclass("HC_10A", nc_hc)
+
     _add_rounded_outline(board, bw, bh, brad)
 
     # Register all nets and bind explicit netclass assignments
     vin_28v_nets = {"VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS"}
+    hc_10a_nets = {"PACK_NEG"}
     net_objs: dict[str, pcbnew.NETINFO_ITEM] = {}
     for idx, nname in enumerate(sorted(nets.keys()), start=1):
         ni = pcbnew.NETINFO_ITEM(board, nname, idx)
@@ -211,6 +343,8 @@ def build_pcb() -> int:
         net_objs[nname] = ni
         if nname in HV_NETS:
             ns.SetNetclassPatternAssignment(nname, "HV_75V")
+        elif nname in hc_10a_nets:
+            ns.SetNetclassPatternAssignment(nname, "HC_10A")
         elif nname in vin_28v_nets:
             ns.SetNetclassPatternAssignment(nname, "VIN_28V")
 

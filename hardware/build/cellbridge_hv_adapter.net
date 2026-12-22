@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_circuits.py")
-    (date "12/21/2026 09:59 PM")
+    (date "12/22/2026 05:25 AM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -65,7 +65,7 @@
         (field
           (name "SKiDL Tag") "C_ADAPT_IN")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "C"))
@@ -97,7 +97,7 @@
         (field
           (name "SKiDL Tag") "D_XGT_TVS")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "D"))
@@ -129,7 +129,7 @@
         (field
           (name "SKiDL Tag") "J_BATT")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "BATT_BLADES"))
@@ -161,7 +161,7 @@
         (field
           (name "SKiDL Tag") "J_BOOST_HV")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "BOOST_OPT"))
@@ -193,7 +193,7 @@
         (field
           (name "SKiDL Tag") "J_DOCK_PWR")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "XT60PW_M"))
@@ -225,7 +225,7 @@
         (field
           (name "SKiDL Tag") "J_DOCK_SIG")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "DOCK_14P_M"))
@@ -257,7 +257,7 @@
         (field
           (name "SKiDL Tag") "Q_HV_TX")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "Q_MOS"))
@@ -289,7 +289,7 @@
         (field
           (name "SKiDL Tag") "R_CART_ID")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -321,7 +321,7 @@
         (field
           (name "SKiDL Tag") "R_HV_TX_PD")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -353,7 +353,7 @@
         (field
           (name "SKiDL Tag") "R_HV_TX_PU")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "R"))
@@ -385,7 +385,7 @@
         (field
           (name "SKiDL Tag") "SW_FV")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "SW_FLEXVOLT"))
@@ -417,7 +417,7 @@
         (field
           (name "SKiDL Tag") "U_ID")
         (field
-          (name "SKiDL Line") "circuit_base.py:37"))
+          (name "SKiDL Line") "circuit_base.py:44"))
       (libsource
         (lib "NO_LIB")
         (part "DS28E07"))

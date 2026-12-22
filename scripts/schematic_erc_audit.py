@@ -502,12 +502,17 @@ def audit_netlist(path: Path, vbat_max: float = 28.0) -> list[Finding]:
                     f"Inductive/low-Z coil {ref} ({c.value}) is driven directly by MCU {sorted(set(mcus))} on net {cn} "
                     "with no driver transistor. Add a low-side MOSFET + flyback diode.",
                 ))
-        # Flyback diode check across coil nets
+        # Flyback diode check across coil nets (discrete D* OR ULN2003/TBD62003 IC with COM tied to coil rail!)
         if len(coil_nets) == 2 and coil_nets[0] != coil_nets[1]:
             c_pair = set(coil_nets)
             has_flyback = any(
                 _is_diode(dref, dc) and c_pair.issubset(set(comp_pins.get(dref, {}).values()))
                 for dref, dc in comps.items()
+            ) or any(
+                uref.startswith("U")
+                and any(k in _comp_text(uc) for k in ("ULN2003", "ULN2803", "TBD62003"))
+                and c_pair.issubset(set(comp_pins.get(uref, {}).values()))
+                for uref, uc in comps.items()
             )
             if not has_flyback:
                 findings.append(Finding(

@@ -76,3 +76,10 @@ def test_evt_release_pack_and_jlc_cpl_audit_pass() -> None:
     )
     assert res.returncode == 0, f"jlc_cpl_audit.py failed:\n{res.stdout}\n{res.stderr}"
     assert "0 FAILs" in res.stdout
+
+    # Verify ALL 5 crisp 200% PCB SVGs exist directly in hardware/releases/evt-reva/board/ & parse as valid XML!
+    import xml.etree.ElementTree as ET
+    for name in ("pcb_top.svg", "pcb_bottom.svg", "pcb_in1_gnd.svg", "pcb_in2_pwr.svg", "pcb_all_layers_sheet.svg"):
+        p = REL / name
+        assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny release PCB SVG: {p}"
+        ET.fromstring(p.read_text(encoding="utf-8"))

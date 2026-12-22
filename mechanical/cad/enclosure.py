@@ -44,8 +44,8 @@ LED_Y = 18.0          # Top row of right column (aligned near LCD top edge Y=+21
 LED_XS = (29.5, 37.5, 45.5)
 BTN_X = 38.5          # 3x C-shaped buttons stacked vertically in right column aligned w/ LCD soft-keys!
 BTN_YS = (6.0, -6.5, -19.0)
-BZ_X = 37.5
-BZ_Y = 27.5           # Tucked cleanly above LEDs along top shoulder
+BZ_X = 24.0
+BZ_Y = -22.5          # Synced 1:1 with PCB BZ1 (KiCad Y=+22.5 = CadQuery Y=-22.5!)
 
 
 def load_spec() -> dict[str, Any]:

@@ -75,14 +75,19 @@ def test_independent_pinout_chirality_and_safety_interlocks() -> None:
     assert pin_to_net[("U10", "1")] == "FLASH_NCS"
     assert pin_to_net[("U10", "6")] == "FLASH_SCK"
 
-    # 5. Verify all 4 Omron G6K-2F-Y relays have flyback diode (K=P5V_MAIN, A=coil_n) & 2N7002 driver
-    for kref in ("K1", "K2", "K3", "K4"):
+    # 5. Verify all 4 Omron G6K-2F-Y relays are driven by ULN2003ADR U11 with COM pin 9 -> P5V_MAIN (built-in flyback!)
+    assert comps["U11"].value == "ULN2003ADR"
+    assert pin_to_net[("U11", "8")] == "GND"
+    assert pin_to_net[("U11", "9")] == "P5V_MAIN"
+    for ch, kref in enumerate(("K1", "K2", "K3", "K4"), start=1):
         assert pin_to_net[(kref, "A1")] == "P5V_MAIN"
         coil_n = pin_to_net[(kref, "A2")]
-        assert pin_to_net[(f"D_{kref}", "1")] == "P5V_MAIN"  # Cathode -> +5V
-        assert pin_to_net[(f"D_{kref}", "2")] == coil_n      # Anode -> Coil-
-        assert pin_to_net[(f"Q_{kref}", "3")] == coil_n      # Drain -> Coil-
-        assert pin_to_net[(f"Q_{kref}", "2")] == "GND"       # Source -> GND
+        assert pin_to_net[("U11", str(17 - ch))] == coil_n
+
+    # 5b. Verify vertical underside dock connectors (XT60-F Vertical + 2x7 Vertical) & 2.8" SPI LCD header J4
+    assert "Vertical" in comps["J1_PWR"].footprint
+    assert "Vertical" in comps["J1_SIG"].footprint
+    assert "1x08" in comps["J4"].footprint
 
     # 6. Verify 75 V Pack TVS (SMCJ70CA) and 15 A Fuse protect PACK_POS
     assert comps["D4"].value == "SMCJ70CA"

@@ -11,6 +11,7 @@ Outputs (written to hardware/build/render/, hardware/releases/evt-reva/board/ren
 
 from __future__ import annotations
 
+import html
 import json
 import subprocess
 from pathlib import Path
@@ -91,7 +92,7 @@ class BoardCanvas:
         self.svg.append(
             f'<text x="{tx:.2f}" y="{ty:.2f}" text-anchor="{anchor}" dominant-baseline="central" '
             f'font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-weight="700" '
-            f'font-size="{size:.2f}" fill="{fill}">{label}</text>'
+            f'font-size="{size:.2f}" fill="{fill}">{html.escape(label)}</text>'
         )
 
     def inner_markup(self) -> str:
@@ -160,7 +161,14 @@ def _draw_fab_bodies(c: BoardCanvas, board: pcbnew.BOARD, fab_layer: int) -> Non
 
 def _draw_silk(c: BoardCanvas, board: pcbnew.BOARD, silk_layer: int) -> None:
     for item in board.GetDrawings():
-        if item.GetLayer() == silk_layer:
+        if item.GetLayer() != silk_layer:
+            continue
+        if isinstance(item, pcbnew.PCB_TEXT):
+            ps = pcbnew.SHAPE_POLY_SET()
+            item.TransformTextToPolySet(ps, 0, pcbnew.FromMM(0.012), pcbnew.ERROR_INSIDE)
+            for rings in _outlines(ps):
+                c.shape(rings, SILK)
+        else:
             for rings in _item_shapes(item, silk_layer):
                 c.shape(rings, SILK)
     for fp in board.Footprints():
@@ -250,11 +258,14 @@ def render_all() -> list[Path]:
         ("pcb_in2_pwr", c_in2),
     ]
     written: list[Path] = []
+    rel_board_dir = REL_RENDERS.parent
     for stem_name, cv in canvases:
         p = cv.save(OUT_DIR / stem_name)
         written.append(p)
-        (REL_RENDERS / p.name).write_bytes(p.read_bytes())
-        (ASSETS_DIR / p.name).write_bytes(p.read_bytes())
+        raw = p.read_bytes()
+        (REL_RENDERS / p.name).write_bytes(raw)
+        (rel_board_dir / p.name).write_bytes(raw)
+        (ASSETS_DIR / p.name).write_bytes(raw)
 
     # 5. Unified 2x2 4-Layer Composite Sheet (200% crisp SVG!)
     gap = 4.0
@@ -274,10 +285,11 @@ def render_all() -> list[Path]:
     sheet_p = OUT_DIR / "pcb_all_layers_sheet.svg"
     sheet_p.write_text(sheet_svg, encoding="utf-8")
     (REL_RENDERS / sheet_p.name).write_text(sheet_svg, encoding="utf-8")
+    (rel_board_dir / sheet_p.name).write_text(sheet_svg, encoding="utf-8")
     (ASSETS_DIR / sheet_p.name).write_text(sheet_svg, encoding="utf-8")
-    # Also update legacy top/bottom filenames in release dir with the crisp 200% renders!
-    (REL_RENDERS.parent / "cellbridge_base_top.svg").write_bytes((OUT_DIR / "pcb_top.svg").read_bytes())
-    (REL_RENDERS.parent / "cellbridge_base_bottom.svg").write_bytes((OUT_DIR / "pcb_bottom.svg").read_bytes())
+    # Also update legacy top/bottom filenames directly in hardware/releases/evt-reva/board/ & docs/assets/!
+    (rel_board_dir / "cellbridge_base_top.svg").write_bytes((OUT_DIR / "pcb_top.svg").read_bytes())
+    (rel_board_dir / "cellbridge_base_bottom.svg").write_bytes((OUT_DIR / "pcb_bottom.svg").read_bytes())
     (ASSETS_DIR / "cellbridge_base_top.svg").write_bytes((OUT_DIR / "pcb_top.svg").read_bytes())
     (ASSETS_DIR / "cellbridge_base_bottom.svg").write_bytes((OUT_DIR / "pcb_bottom.svg").read_bytes())
     written.append(sheet_p)
