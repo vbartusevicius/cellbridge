@@ -5,26 +5,37 @@
 
 namespace cellbridge::pins {
 
-struct GpioPin {
-    char port;
-    uint8_t pin;
-    uint8_t lqfp100_pin;
+struct Esp32Pin {
+    uint8_t gpio;
+    uint8_t module_pad;
 };
 
-constexpr GpioPin kWakeCcEn{'C', 3U, 18U};  // PC3_C (WAKE_CC_EN)
-constexpr GpioPin kRgbLedData{'E', 13U, 43U};  // PE13 (LED_RGB_DIN)
-constexpr GpioPin kBuzzerPwm{'B', 10U, 46U};  // PB10 (BUZZER_PWM)
-constexpr GpioPin kPulseLoadEn{'B', 11U, 47U};  // PB11 (PULSE_LOAD_EN)
-constexpr GpioPin kAdapterId1W{'B', 13U, 52U};  // PB13 (ADAPT_1W_IO)
-constexpr GpioPin kHvWakeRelay{'D', 8U, 55U};  // PD8 (RLY_K1_WAKE)
-constexpr GpioPin kFlexVoltInt{'D', 12U, 59U};  // PD12 (COM_C_IO)
-constexpr GpioPin kOneWireTx{'C', 6U, 63U};  // PC6 (OW_1W_TX)
-constexpr GpioPin kOneWireRx{'C', 7U, 64U};  // PC7 (OW_1W_RX)
-constexpr GpioPin kIna226AlertN{'A', 8U, 67U};  // PA8 (INA_ALERT_N)
-constexpr GpioPin kCanFdRx{'D', 0U, 81U};  // PD0 (FDCAN1_RX)
-constexpr GpioPin kCanFdTx{'D', 1U, 82U};  // PD1 (FDCAN1_TX)
-constexpr GpioPin kInterlockFault{'D', 2U, 83U};  // PD2 (INTERLOCK_FAULT)
-constexpr GpioPin kOledScl{'B', 6U, 92U};  // PB6 (I2C1_SCL)
-constexpr GpioPin kOledSda{'B', 7U, 93U};  // PB7 (I2C1_SDA)
+constexpr Esp32Pin kAdcPackV{4U, 4U};  // GPIO4 (ADC_PACK_V)
+constexpr Esp32Pin kAdcVinBus{5U, 5U};  // GPIO5 (ADC_VIN_BUS)
+constexpr Esp32Pin kHvSenseEn{6U, 6U};  // GPIO6 (HV_SENSE_EN)
+constexpr Esp32Pin kIna226AlertN{7U, 7U};  // GPIO7 (INA_ALERT_N)
+constexpr Esp32Pin kDockI2cSda{15U, 8U};  // GPIO15 (I2C_DOCK_SDA)
+constexpr Esp32Pin kDockI2cScl{16U, 9U};  // GPIO16 (I2C_DOCK_SCL)
+constexpr Esp32Pin kAdapterNrst{17U, 10U};  // GPIO17 (ADAPT_NRST)
+constexpr Esp32Pin kAdapterBoot0{18U, 11U};  // GPIO18 (ADAPT_BOOT0)
+constexpr Esp32Pin kInternalI2cSda{8U, 12U};  // GPIO8 (I2C0_SDA)
+constexpr Esp32Pin kInternalI2cScl{9U, 17U};  // GPIO9 (I2C0_SCL)
+constexpr Esp32Pin kFlashNcs{10U, 18U};  // GPIO10 (FLASH_NCS)
+constexpr Esp32Pin kSpiMosi{11U, 19U};  // GPIO11 (SPI_MOSI)
+constexpr Esp32Pin kSpiSck{12U, 20U};  // GPIO12 (SPI_SCK)
+constexpr Esp32Pin kSpiMiso{13U, 21U};  // GPIO13 (SPI_MISO)
+constexpr Esp32Pin kLcdCsN{14U, 22U};  // GPIO14 (LCD_CS_N)
+constexpr Esp32Pin kAdapterIntN{21U, 23U};  // GPIO21 (ADAPT_INT_N)
+constexpr Esp32Pin kBuzzerPwm{47U, 24U};  // GPIO47 (BUZZER_PWM)
+constexpr Esp32Pin kRgbLedData{48U, 25U};  // GPIO48 (LED_RGB_DIN)
+constexpr Esp32Pin kAdapterVbusEn{35U, 28U};  // GPIO35 (ADAPT_VBUS_EN)
+constexpr Esp32Pin kAdapter3v3En{36U, 29U};  // GPIO36 (ADAPT_3V3_EN)
+constexpr Esp32Pin kLcdDc{37U, 30U};  // GPIO37 (LCD_DC)
+constexpr Esp32Pin kLcdRstN{38U, 31U};  // GPIO38 (LCD_RST_N)
+constexpr Esp32Pin kLcdBlPwm{39U, 32U};  // GPIO39 (LCD_BL_PWM)
+constexpr Esp32Pin kHvWakeRelay{40U, 33U};  // GPIO40 (RLY_K1_WAKE)
+constexpr Esp32Pin kWakeCcEn{41U, 34U};  // GPIO41 (WAKE_CC_EN)
+constexpr Esp32Pin kPulseLoadTrigN{42U, 35U};  // GPIO42 (PULSE_TRIG_N)
+constexpr Esp32Pin kBtnLadderAdc{1U, 39U};  // GPIO1 (BTN_ADC)
 
 }  // namespace cellbridge::pins

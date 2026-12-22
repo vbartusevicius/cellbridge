@@ -29,8 +29,8 @@ PCB_PATH = BUILD / "cellbridge_base.kicad_pcb"
 DRU_PATH = EDA_DIR / "cellbridge.kicad_dru"
 ZONES_PATH = EDA_DIR / "layout_zones.yaml"
 
-POWER_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_NEG", "PACK_LOAD_DRAIN", "PACK_WAKE_SRC", "VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS", "P5V_MAIN", "P3V3_MAIN", "P3V3_ESP", "ADAPT_VBUS_OUT"}
-HV_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_WAKE_SRC", "PACK_LOAD_DRAIN"}
+POWER_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_NEG", "LOAD_SW_NODE", "WAKE_DIODE_IN", "VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS", "P5V_MAIN", "P3V3_MAIN", "ADAPT_VBUS_OUT", "ADAPT_3V3"}
+HV_NETS = {"PACK_POS_RAW", "PACK_POS", "WAKE_DIODE_IN", "LOAD_SW_NODE", "HV_DIV_TOP", "Q_HVS_G", "Q_WAKE_G"}
 
 
 def _add_rounded_outline(board: pcbnew.BOARD, w: float, h: float, r: float) -> None:
@@ -112,8 +112,8 @@ def _apply_klc_silkscreen_hygiene(board: pcbnew.BOARD, bw: float, bh: float) -> 
         bw,
         bh,
         legends=[
-            ("CellBridge RevA.2 0-75V", "F", -18.0, -29.0, 1.00),
-            ("CellBridge RevA.2", "B", 0.0, -29.0, 1.00),
+            ("CellBridge RevB 0-75V", "F", 0.0, 24.5, 0.90),
+            ("CellBridge RevB 18P-I2C", "B", 0.0, -24.5, 0.90),
         ],
     )
     print(
@@ -226,9 +226,49 @@ def build_pcb() -> int:
         if fp.GetLocalClearance() is not None and fp.GetLocalClearance() > pcbnew.FromMM(0.15):
             fp.SetLocalClearance(None)
         for pad in fp.Pads():
+            # Keep stock RF module thermal PTH drills >= JLCPCB free 0.25 mm standard drill
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and pad.GetDrillSize().x < pcbnew.FromMM(0.25):
+                pad.SetDrillSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.25), pcbnew.FromMM(0.25)))
+                if pad.GetSize().x < pcbnew.FromMM(0.45):
+                    pad.SetSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.45), pcbnew.FromMM(0.45)))
             pnum = pad.GetNumber()
             if (ref, pnum) in pin_to_net:
                 pad.SetNet(net_objs[pin_to_net[(ref, pnum)]])
+        # Trim stock WROOM's 15mm off-board free-air halo courtyard/zone to physical module + antenna nose
+        if "WROOM" in fp_spec.upper():
+            for item in list(fp.GraphicalItems()):
+                if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                    fp.Remove(item)
+            for z in list(fp.Zones()):
+                fp.Remove(z)
+            # Draw exact physical 18.4 x 25.8 mm module F.CrtYd (pads y=[-5.26..12.50], antenna y=[-12.8..-5.26])
+            cpts = [(-9.2, -12.8), (9.2, -12.8), (9.2, 13.0), (-9.2, 13.0)]
+            for i in range(4):
+                p0, p1 = cpts[i], cpts[(i + 1) % 4]
+                seg = pcbnew.PCB_SHAPE(fp)
+                seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+                seg.SetLayer(pcbnew.F_CrtYd)
+                seg.SetWidth(pcbnew.FromMM(0.05))
+                seg.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(p0[0]), pcbnew.FromMM(p0[1])))
+                seg.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(p1[0]), pcbnew.FromMM(p1[1])))
+                fp.Add(seg)
+            # Add exact physical antenna-only 4-layer copper keepout (y=[-12.8..-5.5])
+            az = pcbnew.ZONE(fp)
+            az.SetIsRuleArea(True)
+            for meth in ("SetDoNotAllowCopperPour", "SetDoNotAllowPour", "SetDoNotAllowCopperPours"):
+                if hasattr(az, meth):
+                    getattr(az, meth)(True)
+            az.SetDoNotAllowTracks(True)
+            az.SetDoNotAllowVias(True)
+            lset = pcbnew.LSET()
+            for lyr in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+                lset.AddLayer(lyr)
+            az.SetLayerSet(lset)
+            poly = az.Outline()
+            poly.NewOutline()
+            for x, y in [(-9.0, -12.8), (9.0, -12.8), (9.0, -5.8), (-9.0, -5.8)]:
+                poly.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
+            fp.Add(az)
         board.Add(fp)
 
     # Run deterministic 2-stage Google OR-Tools CP-SAT placement

@@ -5,7 +5,7 @@
       "Application": "Pcbnew",
       "Version": "10.0.8-10.0.8~ubuntu24.04.1"
     },
-    "CreationDate": "2026-12-22T10:52:48+00:00"
+    "CreationDate": "2026-12-22T11:55:09+00:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
@@ -14,8 +14,8 @@
       "Revision": "rev?"
     },
     "Size": {
-      "X": 68.15,
-      "Y": 42.15
+      "X": 60.15,
+      "Y": 38.15
     },
     "LayerNumber": 2,
     "BoardThickness": 1.6,

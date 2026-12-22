@@ -30,19 +30,20 @@ def _fp_pad_box_rel_mm(fp: pcbnew.FOOTPRINT, margin_mm: float = 0.35) -> tuple[f
         ys0.append(pcbnew.ToMM(bb.GetTop()) - oy)
         xs1.append(pcbnew.ToMM(bb.GetRight()) - ox)
         ys1.append(pcbnew.ToMM(bb.GetBottom()) - oy)
-    for item in fp.GraphicalItems():
-        if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
-            bb = item.GetBoundingBox()
-            xs0.append(pcbnew.ToMM(bb.GetLeft()) - ox)
-            ys0.append(pcbnew.ToMM(bb.GetTop()) - oy)
-            xs1.append(pcbnew.ToMM(bb.GetRight()) - ox)
-            ys1.append(pcbnew.ToMM(bb.GetBottom()) - oy)
-    for z in fp.Zones():
-        bb = z.GetBoundingBox()
-        xs0.append(pcbnew.ToMM(bb.GetLeft()) - ox)
-        ys0.append(pcbnew.ToMM(bb.GetTop()) - oy)
-        xs1.append(pcbnew.ToMM(bb.GetRight()) - ox)
-        ys1.append(pcbnew.ToMM(bb.GetBottom()) - oy)
+    is_wroom = "WROOM" in fp.GetFPIDAsString().upper()
+    if is_wroom:
+        xs0.append(-13.0)
+        ys0.append(-9.2)
+        xs1.append(13.0)
+        ys1.append(9.2)
+    else:
+        for item in fp.GraphicalItems():
+            if item.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                bb = item.GetBoundingBox()
+                xs0.append(pcbnew.ToMM(bb.GetLeft()) - ox)
+                ys0.append(pcbnew.ToMM(bb.GetTop()) - oy)
+                xs1.append(pcbnew.ToMM(bb.GetRight()) - ox)
+                ys1.append(pcbnew.ToMM(bb.GetBottom()) - oy)
     if not xs0:
         return (-1.0, -1.0, 2.0, 2.0)
     x0 = min(xs0) - margin_mm

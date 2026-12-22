@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Auto-generate firmware/include/cellbridge/PinMap.hpp from hardware/product/spec.yaml."""
+"""Auto-generate firmware/include/cellbridge/PinMap.hpp from hardware/product/spec.yaml (ESP32-S3 Rev B)."""
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import yaml
@@ -13,19 +12,31 @@ SPEC = ROOT / "hardware" / "product" / "spec.yaml"
 OUT = ROOT / "firmware" / "include" / "cellbridge" / "PinMap.hpp"
 
 NET_TO_CONST = {
-    "OW_1W_TX": "kOneWireTx",
-    "OW_1W_RX": "kOneWireRx",
+    "ADC_PACK_V": "kAdcPackV",
+    "ADC_VIN_BUS": "kAdcVinBus",
+    "BTN_ADC": "kBtnLadderAdc",
+    "HV_SENSE_EN": "kHvSenseEn",
+    "INA_ALERT_N": "kIna226AlertN",
+    "I2C0_SDA": "kInternalI2cSda",
+    "I2C0_SCL": "kInternalI2cScl",
+    "I2C_DOCK_SDA": "kDockI2cSda",
+    "I2C_DOCK_SCL": "kDockI2cScl",
+    "ADAPT_NRST": "kAdapterNrst",
+    "ADAPT_BOOT0": "kAdapterBoot0",
+    "ADAPT_INT_N": "kAdapterIntN",
+    "ADAPT_VBUS_EN": "kAdapterVbusEn",
+    "ADAPT_3V3_EN": "kAdapter3v3En",
+    "FLASH_NCS": "kFlashNcs",
+    "SPI_MOSI": "kSpiMosi",
+    "SPI_SCK": "kSpiSck",
+    "SPI_MISO": "kSpiMiso",
+    "LCD_CS_N": "kLcdCsN",
+    "LCD_DC": "kLcdDc",
+    "LCD_RST_N": "kLcdRstN",
+    "LCD_BL_PWM": "kLcdBlPwm",
     "RLY_K1_WAKE": "kHvWakeRelay",
     "WAKE_CC_EN": "kWakeCcEn",
-    "PULSE_LOAD_EN": "kPulseLoadEn",
-    "FDCAN1_RX": "kCanFdRx",
-    "FDCAN1_TX": "kCanFdTx",
-    "ADAPT_1W_IO": "kAdapterId1W",
-    "COM_C_IO": "kFlexVoltInt",
-    "INA_ALERT_N": "kIna226AlertN",
-    "INTERLOCK_FAULT": "kInterlockFault",
-    "I2C1_SCL": "kOledScl",
-    "I2C1_SDA": "kOledSda",
+    "PULSE_TRIG_N": "kPulseLoadTrigN",
     "LED_RGB_DIN": "kRgbLedData",
     "BUZZER_PWM": "kBuzzerPwm",
 }
@@ -42,30 +53,27 @@ def generate() -> None:
         "",
         "namespace cellbridge::pins {",
         "",
-        "struct GpioPin {",
-        "    char port;",
-        "    uint8_t pin;",
-        "    uint8_t lqfp100_pin;",
+        "struct Esp32Pin {",
+        "    uint8_t gpio;",
+        "    uint8_t module_pad;",
         "};",
         "",
     ]
     found: set[str] = set()
-    for pin_num, info in sorted(pins.items()):
+    for pad_num, info in sorted(pins.items()):
         net = str(info["net"])
         if net in NET_TO_CONST:
-            port_str = str(info["port"])
-            m = re.match(r"P([A-Z])(\d+)", port_str)
-            assert m, f"Unexpected GPIO port {port_str}"
             cname = NET_TO_CONST[net]
+            gpio = int(info["gpio"])
             lines.append(
-                f"constexpr GpioPin {cname}{{'{m.group(1)}', {int(m.group(2))}U, {int(pin_num)}U}};  // {port_str} ({net})"
+                f"constexpr Esp32Pin {cname}{{{gpio}U, {int(pad_num)}U}};  // GPIO{gpio} ({net})"
             )
             found.add(net)
     missing = set(NET_TO_CONST.keys()) - found
     assert not missing, f"Missing nets in spec.yaml derived.mcu_pins: {missing}"
     lines.extend(["", "}  // namespace cellbridge::pins", ""])
     OUT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"Generated {OUT.relative_to(ROOT)} ({len(found)} pins verified against spec.yaml)")
+    print(f"Generated {OUT.relative_to(ROOT)} ({len(found)} ESP32-S3 pins verified against spec.yaml)")
 
 
 if __name__ == "__main__":

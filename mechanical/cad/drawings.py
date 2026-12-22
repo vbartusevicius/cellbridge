@@ -3,15 +3,15 @@
 
   1. cellbridge_stack_assembly.png/.svg  — TRUE 3D Shaded TOP-DOWN Exploded & Locked
      Straight-Down (-Z) Vertical Drop-In Stack:
-       [TOP]    2.8" IPS LCD Console Lid + Hidden LEDs + C-Buttons
-       [MID-1]  Signal Orange Drop Bumper + 4L Base PCB (w/ downward 2x12 gold pins!)
+       [TOP]    2.4" IPS LCD Console Lid + Hidden LEDs + C-Buttons
+       [MID-1]  Signal Orange Drop Bumper + 4L Base PCB (w/ downward 2x9 gold pins!)
        [MID-2]  Base Tray (4 corner guide sockets + dual +/-X snap latches)
-       [MID-3]  Brand Adapter Cartridge (4 guide pins + upward 2x12 socket + Adapter PCB)
+       [MID-3]  Brand Adapter Cartridge (4 guide pins + upward 2x9 socket + Adapter PCB)
        [BOTTOM] Cordless Battery Pack sitting flat on the bench
   2. cellbridge_adapters_sheet.png/.svg  — TRUE 3D Shaded Studio Gallery of ALL 5
      Brand Adapters FLIPPED VENDOR-SIDE UP (vendor-specific slide rails, brass blades,
      DeWalt FlexVolt orange interlock boss & Dyson pistol cradle clearly ON TOP!), plus
-     a 6th tile showing the Universal Straight-Down (+Z) 2x12 Blind-Mate Dock Side!
+     a 6th tile showing the Universal Straight-Down (+Z) 2x9 Blind-Mate Dock Side!
   3. cellbridge_enclosure_sheet.png/.svg — TRUE 3D Shaded 2x2 Sheet of Base Enclosure
      parts (Top Console Lid, Base Tray underside drop-in bay, Orange Bumper, Assembled Base).
   4. cellbridge_exploded_with_adapter.step — Full 3D Exploded STEP assembly with Makita Adapter.
@@ -52,7 +52,7 @@ COL_TRAY = (72, 82, 98)           # Slightly lighter graphite tray for contrast
 COL_ORANGE = (240, 92, 26)        # Signal Orange TPU Drop Bumper & FlexVolt Boss
 COL_PCB_GREEN = (26, 118, 62)     # ENIG Green Soldermask PCB
 COL_GOLD = (232, 186, 56)         # Gold / Brass Pins & Vendor Terminal Blades
-COL_LCD_SCREEN = (16, 165, 224)   # Glowing 2.8" IPS TFT LCD Screen
+COL_LCD_SCREEN = (16, 165, 224)   # Glowing 2.4" IPS TFT LCD Screen
 COL_ADAPTER = (32, 108, 178)      # Precision Cobalt Blue Upper Dock Carrier
 COL_SHOE = (52, 66, 86)           # Reinforced PA-CF Slate Lower Brand Battery Shoe
 COL_BATTERY = (38, 44, 52)        # Heavy Charcoal Cordless Battery Pack
@@ -88,13 +88,13 @@ def _lcd_screen_solid(H: float) -> cq.Workplane:
 
 
 def _dock24_header_solid(z_base: float, downward: bool = True) -> tuple[cq.Workplane, cq.Workplane]:
-    """Visual 2x12 (24P) blind-mate shroud + gold pin array for unambiguous 3D mating clarity."""
+    """Visual 2x9 (18P) blind-mate I2C + 0-75V shroud + gold pin array for unambiguous 3D mating clarity."""
     if downward:
-        shroud = cq.Workplane("XY").workplane(offset=z_base - 4.2).center(0.0, 0.0).box(31.5, 6.6, 4.2, centered=(True, True, False))
-        pins = cq.Workplane("XY").workplane(offset=z_base - 6.8).center(0.0, 0.0).box(29.0, 3.6, 3.2, centered=(True, True, False))
+        shroud = cq.Workplane("XY").workplane(offset=z_base - 4.2).center(0.0, 0.0).box(23.8, 6.4, 4.2, centered=(True, True, False))
+        pins = cq.Workplane("XY").workplane(offset=z_base - 6.8).center(0.0, 0.0).box(21.4, 3.6, 3.2, centered=(True, True, False))
     else:
-        shroud = cq.Workplane("XY").workplane(offset=z_base).center(0.0, 0.0).box(31.5, 7.2, 5.2, centered=(True, True, False))
-        pins = cq.Workplane("XY").workplane(offset=z_base + 4.4).center(0.0, 0.0).box(29.0, 3.8, 1.4, centered=(True, True, False))
+        shroud = cq.Workplane("XY").workplane(offset=z_base).center(0.0, 0.0).box(23.8, 7.0, 5.2, centered=(True, True, False))
+        pins = cq.Workplane("XY").workplane(offset=z_base + 4.4).center(0.0, 0.0).box(21.4, 3.8, 1.4, centered=(True, True, False))
     return shroud, pins
 
 
@@ -163,7 +163,7 @@ def generate_stack_assembly_sheet() -> None:
     exploded_assy = cq.Assembly(name="CellBridge_Vertical_DropIn_Exploded_With_Makita_Adapter")
     exploded_assy.add(parts["cellbridge_base_lid"].translate((0, 0, 56)), name="01_Base_Top_Console_Lid_2_8in_LCD")
     exploded_assy.add(parts["cellbridge_bumper_frame"].translate((0, 0, 38)), name="02_Drop_Bumper_ExoArmor")
-    exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x12_Vertical_Dock")
+    exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x9_Vertical_Dock")
     exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
     exploded_assy.add(mak_upper.translate((0, 0, -14)), name="05a_Makita_Adapter_Upper_Dock_Carrier")
     exploded_assy.add(adp_pcb.translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
@@ -208,8 +208,8 @@ def generate_stack_assembly_sheet() -> None:
     canvas = Image.new("RGB", (1520, 960), (241, 245, 249))
     _draw_header(
         canvas,
-        "CellBridge Rev A.2 — True 3D Shaded Straight-Down (-Z) Vertical Drop-In Stack",
-        "ZERO horizontal sliding across pins! 4 tapered corner guide posts align +/-0.15mm before 2x12 (24P) gold pins engage -> dual +/-X snap latches CLICK locked.",
+        "CellBridge Rev B — True 3D Shaded Straight-Down (-Z) Vertical Drop-In Stack",
+        "ZERO horizontal sliding across pins! 4 tapered corner guide posts align +/-0.15mm before 2x9 (18P) gold pins engage -> dual +/-X snap latches CLICK locked.",
     )
     draw = ImageDraw.Draw(canvas)
 
@@ -219,7 +219,7 @@ def generate_stack_assembly_sheet() -> None:
     canvas.paste(img_exp, (330, 134))
     callouts = [
         (210, "1. Top Console Lid", "2.8\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
-        (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x12 Gold Dock Pins", COL_PCB_GREEN, 370),
+        (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x9 Gold Dock Pins", COL_PCB_GREEN, 370),
         (465, "3. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches + USB-C", COL_TRAY, 485),
         (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Passive Notches + 2L PCB", COL_ADAPTER, 615),
         (755, "5. Cordless Battery Pack", "Heavy Weighted Base Flat on Bench", COL_BATTERY, 770),
@@ -241,7 +241,7 @@ def generate_stack_assembly_sheet() -> None:
     lines = [
         "HOW THE PINNED CONNECTOR MATES SAFELY:",
         "  • Motion is 100% straight-down (-Z) — ZERO lateral pin shear!",
-        "  • 4 corner guide posts engage ~4.3 mm BEFORE the 24 pins touch.",
+        "  • 4 corner guide posts engage ~4.3 mm BEFORE the 18 pins touch.",
         "  • Dual spring-click push-release latches live on the BASE TRAY;",
         "    all adapters stay 100% rigid with passive recessed catch notches.",
         "  • Squeeze the Base Tray's +/-X buttons to swap adapters in 1 sec.",
@@ -304,7 +304,7 @@ def generate_adapters_sheet() -> None:
         canvas.paste(img, (x0 + 12, y0 + 58))
         draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/adapters/{aspec.slug.replace('adapter_', '')}/", fill=(71, 85, 105), font=_load_font(11))
 
-    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Passive Notches + 2x12 Gold Socket!
+    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Passive Notches + 2x9 Gold Socket!
     x0 = 28 + 2 * (tile_w + 20)
     y0 = 96 + 1 * (tile_h + 22)
     mak_up, mak_lo = build_adapter_parts(ADAPTER_SPECS[0])
@@ -320,7 +320,7 @@ def generate_adapters_sheet() -> None:
     img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
     draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)
     draw.text((x0 + 16, y0 + 12), "6. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
-    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Passive Notches + 2x12 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
+    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Passive Notches + 2x9 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
     canvas.paste(img6, (x0 + 12, y0 + 58))
     draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on ALL 5 brand adapters!", fill=(2, 132, 199), font=_load_font(11, bold=True))
 
@@ -338,7 +338,7 @@ def generate_enclosure_sheet() -> None:
     _draw_header(
         canvas,
         "CellBridge Base Console Enclosure — True 3D Shaded Studio Renders",
-        "2.8\" IPS LCD + 3x Hidden 0.40mm Through-Plastic LEDs + 3x C-Buttons | Underside Straight-Down (-Z) Drop-In Bay w/ Compact 2x12 Dock.",
+        "2.8\" IPS LCD + 3x Hidden 0.40mm Through-Plastic LEDs + 3x C-Buttons | Underside Straight-Down (-Z) Drop-In Bay w/ Compact 2x9 Dock.",
     )
     draw = ImageDraw.Draw(canvas)
 
@@ -349,7 +349,7 @@ def generate_enclosure_sheet() -> None:
             -46.0, 38.0,
         ),
         (
-            "2. BASE TRAY UNDERSIDE (Dual Spring-Click Push-Release Latches + 2x12 Port)",
+            "2. BASE TRAY UNDERSIDE (Dual Spring-Click Push-Release Latches + 2x9 Port)",
             [RenderItem(parts["cellbridge_base_tray"].rotate((0, 0, 0), (1, 0, 0), 180.0), COL_TRAY, spec=0.28)],
             -46.0, 36.0,
         ),
@@ -386,7 +386,7 @@ def generate_drawings() -> list[Path]:
     generate_stack_assembly_sheet()
     generate_adapters_sheet()
     generate_enclosure_sheet()
-    # Keep 2.8" LCD UI mockup synced in release folder too
+    # Keep 2.4" LCD UI mockup synced in release folder too
     ui_src = DOCS_ASSETS / "cellbridge_lcd_2_8in_ui.svg"
     if ui_src.is_file():
         shutil.copy2(ui_src, REL_ENC_DIR / "cellbridge_lcd_2_8in_ui.svg")

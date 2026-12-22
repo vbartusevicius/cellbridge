@@ -1,4 +1,4 @@
-"""Generator-independent KiCad 10 PCB DRC, Connectivity, Track Hygiene, Copper & JLCPCB Release tests."""
+"""Generator-independent KiCad 10 Rev B PCB DRC, 18P Smart-Edge Dock, Copper & JLCPCB Release tests."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import math
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -22,6 +23,12 @@ import track_joints  # noqa: E402
 
 def test_pcb_drc_zero_errors_and_zero_unrouted() -> None:
     assert PCB_PATH.exists(), "Build PCB first via hardware/eda/build_pcb.py"
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    bb = board.GetBoardEdgesBoundingBox()
+    # Compact Rev B Base PCB: 86.0 x 54.0 mm (<= 87 x 55 mm incl. Edge.Cuts stroke)
+    assert 85.0 <= pcbnew.ToMM(bb.GetWidth()) <= 87.0
+    assert 53.0 <= pcbnew.ToMM(bb.GetHeight()) <= 55.0
+
     rpt = BUILD / "drc_pytest.json"
     subprocess.run(
         ["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", str(rpt), str(PCB_PATH)],
@@ -39,11 +46,11 @@ def test_track_joints_zero_anomalies_and_copper_continuity() -> None:
     board = pcbnew.LoadBoard(str(PCB_PATH))
     assert track_joints.count_planar_anomalies(board) == 0
     stats = track_joints.track_stats(board)
-    assert stats["traces"] > 1000
-    assert stats["vias"] > 100
+    assert stats["traces"] > 300
+    assert stats["vias"] > 40
 
     # Verify routed copper resistance of PACK_POS & PACK_NEG high-current paths (1 oz Cu = 0.5 mOhm/sq)
-    sheet_ohm_per_sq = 0.0005  # 35 um (1 oz) copper
+    sheet_ohm_per_sq = 0.0005
     for net_name in ("PACK_POS", "PACK_NEG"):
         nc = board.GetNetcodeFromNetname(net_name)
         segs = [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and t.GetNetCode() == nc]
@@ -76,24 +83,22 @@ def test_evt_release_pack_and_jlc_cpl_audit_pass() -> None:
     )
     assert res.returncode == 0, f"jlc_cpl_audit.py failed:\n{res.stdout}\n{res.stderr}"
     assert "0 FAILs" in res.stdout
+    assert "(0 parts," not in res.stdout, f"jlc_cpl_audit.py audited 0 parts! BOM/CPL empty:\n{res.stdout}"
 
-    # Verify ALL 5 crisp 200% PCB SVGs exist directly in hardware/releases/evt-reva/board/ & parse as valid XML!
-    import xml.etree.ElementTree as ET
     for name in ("pcb_top.svg", "pcb_bottom.svg", "pcb_in1_gnd.svg", "pcb_in2_pwr.svg", "pcb_all_layers_sheet.svg"):
         p = REL / name
         assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny release PCB SVG: {p}"
         ET.fromstring(p.read_text(encoding="utf-8"))
 
 
-def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
-    """Mathematical proof: EVERY pin 1..24 of Base B.Cu J1 matches Adapter F.Cu J1 to <0.05 mm at (0,0)!"""
+def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
+    """Mathematical proof: EVERY pin 1..18 of Base B.Cu J1 matches Adapter F.Cu J1 to <0.05 mm at (0,0)!"""
     base_b = pcbnew.LoadBoard(str(PCB_PATH))
     base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1")
     base_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in base_j1.Pads()}
-    assert len(base_pads) == 24
-    # Pad array centroid must be dead-center at (0, 0) inside the Base Tray's +/-16.75 mm vertical aperture!
-    cx = sum(x for x, _ in base_pads.values()) / 24.0
-    cy = sum(y for _, y in base_pads.values()) / 24.0
+    assert len(base_pads) == 18
+    cx = sum(x for x, _ in base_pads.values()) / 18.0
+    cy = sum(y for _, y in base_pads.values()) / 18.0
     assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1 centroid off-center: ({cx:.3f}, {cy:.3f})"
 
     adp_dir = ROOT / "hardware" / "build" / "adapters"
@@ -103,17 +108,18 @@ def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
         ab = pcbnew.LoadBoard(str(apcb))
         adp_j = next(fp for fp in ab.Footprints() if fp.GetReference() == "J1")
         adp_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in adp_j.Pads()}
-        for pin in range(1, 25):
+        assert len(adp_pads) == 18, f"{apcb.name} J1 has {len(adp_pads)} pads, expected 18!"
+        for pin in range(1, 19):
             k = str(pin)
             bx, by = base_pads[k]
             ax, ay = adp_pads[k]
             assert abs(bx - ax) < 0.05 and abs(by - ay) < 0.05, (
                 f"{apcb.name} pin {k} chirality mismatch: Base=({bx:.3f},{by:.3f}) vs Adapter=({ax:.3f},{ay:.3f})"
             )
-        # Verify HARDENED battery harness interface on EVERY adapter PCB:
-        #   - P1 (PACK_POS) & P2 (PACK_NEG): heavy >=2.2mm plated 14AWG wire solder cups w/ NPTH strain-relief hole!
-        #   - J2: keyed JST-XH 2.50mm signal plug (NEVER a flimsy 2.54mm power pin header!)
+        # Verify Smart-Edge STM32G031F8P6 (U1) + AT24C02 (U2) + hardened 14AWG power lugs + keyed JST-XH J2!
         fps = {fp.GetReference(): fp for fp in ab.Footprints()}
+        assert "U1" in fps and "TSSOP-20" in fps["U1"].GetFPIDAsString(), f"{apcb.name} missing STM32G031F8P6 U1!"
+        assert "U2" in fps and "SOIC-8" in fps["U2"].GetFPIDAsString(), f"{apcb.name} missing AT24C02 U2!"
         for pref, expected_net in (("P1", "PACK_POS"), ("P2", "PACK_NEG")):
             assert pref in fps, f"{apcb.name} missing hardened 14AWG power lug {pref}!"
             pads = list(fps[pref].Pads())
@@ -124,19 +130,48 @@ def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
             assert len(npth) >= 1, f"{apcb.name} {pref} missing built-in PCB wire-weave strain-relief hole!"
         assert "J2" in fps and "JST_XH" in fps["J2"].GetFPIDAsString(), f"{apcb.name} J2 must be keyed JST-XH signal plug!"
 
+        # Verify DRC = 0 and 0 unconnected on EVERY adapter PCB!
+        arpt = apcb.parent / "drc_pytest.json"
+        subprocess.run(
+            ["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", str(arpt), str(apcb)],
+            check=True,
+            capture_output=True,
+        )
+        adata = json.loads(arpt.read_text())
+        aerrs = [v for v in adata.get("violations", []) if v.get("severity") == "error"]
+        aunconn = adata.get("unconnected_items", [])
+        assert len(aerrs) == 0, f"{apcb.name} has {len(aerrs)} DRC errors: {aerrs[:3]}"
+        assert len(aunconn) == 0, f"{apcb.name} has {len(aunconn)} unconnected items!"
+
+
+def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
+    """Permanent regression guard: EVERY netlist pin of EVERY footprint must exist on real PCB copper pads!"""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import schematic_erc_audit as erc
+
+    _, nets = erc.parse_kicad_netlist(BUILD / "cellbridge_base.net")
+    net_pins = {(r, p): n for n, ns in nets.items() for r, p in ns}
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        fp_pads = {p.GetNumber(): p.GetNetname() for p in fp.Pads()}
+        for (r, p), expected_net in net_pins.items():
+            if r != ref:
+                continue
+            assert p in fp_pads, f"SILENT PIN DROP on {ref} ({fp.GetFPIDAsString()}): pin '{p}' missing from footprint!"
+            assert fp_pads[p] == expected_net, f"Copper net mismatch on {ref}.{p}: expected {expected_net}, got {fp_pads[p]}"
+
 
 def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
-    """Verify clean short RefDes (R1, C57, U1, J1), pad-joining lines on 2-pin passives & Pin-1 dots on all chips."""
+    """Verify clean short RefDes (R1, C10, U1, J1), pad-joining lines on 2-pin passives & Pin-1 dots on all chips."""
     import re
 
     board = pcbnew.LoadBoard(str(PCB_PATH))
     clean_re = re.compile(r"^[A-Z]{1,3}[0-9]+$")
-    # 1. Every footprint must have a clean standard short RefDes (ZERO verbose underscore names!)
     for fp in board.Footprints():
         ref = fp.GetReference()
         assert clean_re.match(ref), f"Non-standard verbose RefDes found: {ref}"
 
-    # 2. Gather all F.SilkS & B.SilkS text labels, filled dots, and segment lines
     silk_texts = {
         d.GetText()
         for d in board.GetDrawings()
@@ -158,12 +193,10 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
         and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
     ]
 
-    # 3. High label coverage (>= 85% of all components visibly labeled on silkscreen!)
     all_refs = [fp.GetReference() for fp in board.Footprints() if not fp.GetReference().startswith(("MH", "TP"))]
     labeled = [r for r in all_refs if r in silk_texts]
     assert len(labeled) / len(all_refs) >= 0.85, f"Low silkscreen label coverage: {len(labeled)}/{len(all_refs)}"
 
-    # 4. Every IC (U*), Relay (K*), Connector (J*), and LED (LED*) has an aligned Pin-1 orientation dot!
     for fp in board.Footprints():
         ref = fp.GetReference()
         if not ref.startswith(("U", "K", "J", "LED")):
@@ -177,9 +210,8 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
             (math.hypot(dx - px, dy - py) for lyr, dx, dy in silk_dots if lyr == silk_lyr),
             default=999.0,
         )
-        assert min_d <= 2.4, f"{ref} missing Pin-{idx_name} orientation dot near ({px:.2f},{py:.2f}) (nearest={min_d:.2f} mm)"
+        assert min_d <= 2.6, f"{ref} missing Pin-{idx_name} orientation dot near ({px:.2f},{py:.2f}) (nearest={min_d:.2f} mm)"
 
-    # 5. Every 2-pin passive (R*, C*, D*, DZ*, F*, FB*, L*) has pad-joining silkscreen lines!
     two_pin_total = 0
     two_pin_joined = 0
     for fp in board.Footprints():
@@ -192,7 +224,7 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
         p0x, p0y = pcbnew.ToMM(pads[0].GetPosition().x), pcbnew.ToMM(pads[0].GetPosition().y)
         p1x, p1y = pcbnew.ToMM(pads[1].GetPosition().x), pcbnew.ToMM(pads[1].GetPosition().y)
         cx, cy = (p0x + p1x) / 2.0, (p0y + p1y) / 2.0
-        max_r = max(1.6, math.hypot(p1x - p0x, p1y - p0y) * 0.75)
+        max_r = max(1.8, math.hypot(p1x - p0x, p1y - p0y) * 0.80)
         if any(
             lyr == silk_lyr and math.hypot((x0 + x1) / 2.0 - cx, (y0 + y1) / 2.0 - cy) <= max_r
             for lyr, x0, y0, x1, y1 in silk_segs

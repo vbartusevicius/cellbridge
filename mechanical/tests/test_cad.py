@@ -66,27 +66,27 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     assert lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 0.55)), "Buzzer roof skin must remain sealed!"
     assert not lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 1.60)), "Buzzer internal thinning pocket missing!"
 
-    # 3. Verify Base Tray underside UNIFIED 2x12 (24P) vertical dock aperture at (X=0, Y=0) passes cleanly through deck!
-    assert not tray.isInside(cq.Vector(0.0, 0.0, 5.0)), "Base underside vertical 2x12 dock bay blocked!"
-    assert not tray.isInside(cq.Vector(-12.0, 0.0, 5.0)), "Base underside 2x12 PACK+ pins blocked!"
-    assert not tray.isInside(cq.Vector(12.0, 0.0, 5.0)), "Base underside 2x12 signal pins blocked!"
-    # 3b. Verify 2x deeper guide-pin sockets (open at Z=7.5, blind-sealed roof intact at Z=8.6 below PCB Z=9.0!)
-    for gx in (-33.0, 33.0):
-        for gy in (-22.0, 22.0):
-            assert not tray.isInside(cq.Vector(gx, gy, 7.5)), f"Guide socket ({gx},{gy}) not deep enough at Z=7.5!"
-            assert tray.isInside(cq.Vector(gx, gy, 8.6)), f"Guide socket ({gx},{gy}) pierced into PCB cavity!"
+    # 3. Verify Base Tray underside UNIFIED 18P (2x9) vertical dock aperture at (X=0, Y=0) passes cleanly through deck!
+    assert not tray.isInside(cq.Vector(0.0, 0.0, 5.0)), "Base underside vertical 18P dock bay blocked!"
+    assert not tray.isInside(cq.Vector(-10.0, 0.0, 5.0)), "Base underside 18P PACK+ pins blocked!"
+    assert not tray.isInside(cq.Vector(10.0, 0.0, 5.0)), "Base underside 18P I2C signal pins blocked!"
+    # 3b. Verify deep guide-pin sockets (open at Z=7.0, blind-sealed roof intact at Z=8.0 below PCB Z=8.4!)
+    for gx in (-27.0, 27.0):
+        for gy in (-17.0, 17.0):
+            assert not tray.isInside(cq.Vector(gx, gy, 7.0)), f"Guide socket ({gx},{gy}) not deep enough at Z=7.0!"
+            assert tray.isInside(cq.Vector(gx, gy, 8.0)), f"Guide socket ({gx},{gy}) pierced into PCB cavity!"
 
     # 4. Verify M3 standoff continuous load path
     mx = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_x"]) / 2.0
     my = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_y"]) / 2.0
-    assert tray.isInside(cq.Vector(mx + 2.6, my, 7.5)), "M3 standoff wall missing!"
+    assert tray.isInside(cq.Vector(mx + 2.5, my, 7.2)), "M3 standoff wall missing!"
 
     # 5. Verify Base Tray owns BOTH integrated +/-X spring-click push-release latches (hook + external thumb button!)
     for sign in (-1.0, 1.0):
-        assert tray.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"Base Tray inward click-hook ({sign}) missing!"
-        assert tray.isInside(cq.Vector(sign * 61.8, 16.0, 2.6)), f"Base Tray push-release button ({sign}) missing!"
-        assert tray.isInside(cq.Vector(sign * 53.0, 8.2, 2.6)), f"Base Tray fulcrum flexure strap ({sign}) missing!"
-        assert not tray.isInside(cq.Vector(sign * 42.5, 16.0, 2.6)), f"Base Tray coil-spring pocket ({sign}) missing!"
+        assert tray.isInside(cq.Vector(sign * 31.6, 0.0, 1.6)), f"Base Tray inward click-hook ({sign}) missing!"
+        assert tray.isInside(cq.Vector(sign * 50.5, 14.5, 2.5)), f"Base Tray push-release button ({sign}) missing!"
+        assert tray.isInside(cq.Vector(sign * 43.0, 7.2, 2.5)), f"Base Tray fulcrum flexure strap ({sign}) missing!"
+        assert not tray.isInside(cq.Vector(sign * 36.5, 14.5, 2.5)), f"Base Tray coil-spring pocket ({sign}) missing!"
 
 
 def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -> None:
@@ -103,16 +103,16 @@ def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -
         vol_hl = inter_hl.Volume() if inter_hl is not None else 0.0
         assert vol_hl < 1e-3, f"3D interference between {aspec.slug} upper and lower halves: {vol_hl:.3f} mm3"
 
-        # Verify unobstructed vertical 2x12 (24P) blind-mate dock channel at (X=0, Y=0) straight into Base!
-        assert not upper.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 dock channel blocked!"
-        assert not upper.isInside(cq.Vector(-12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 PACK+ channel blocked!"
-        assert not upper.isInside(cq.Vector(12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 signal channel blocked!"
+        # Verify unobstructed vertical 18P (2x9) blind-mate dock channel at (X=0, Y=0) straight into Base!
+        assert not upper.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 18P dock channel blocked!"
+        assert not upper.isInside(cq.Vector(-10.0, 0.0, 0.0)), f"{aspec.slug} vertical 18P PACK+ channel blocked!"
+        assert not upper.isInside(cq.Vector(10.0, 0.0, 0.0)), f"{aspec.slug} vertical 18P I2C signal channel blocked!"
 
         # Verify adapter has ONLY passive recessed catch notches (ZERO protruding latch hooks/grips on adapters!)
         for sign in (-1.0, 1.0):
-            assert not upper.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"{aspec.slug} passive catch notch ({sign}) missing!"
-            assert upper.isInside(cq.Vector(sign * 37.5, 0.0, 3.4)), f"{aspec.slug} upper notch catch lip ({sign}) missing!"
-            assert not upper.isInside(cq.Vector(sign * 40.0, 0.0, 1.7)), f"{aspec.slug} must NOT have protruding latch hooks!"
+            assert not upper.isInside(cq.Vector(sign * 31.6, 0.0, 1.6)), f"{aspec.slug} passive catch notch ({sign}) missing!"
+            assert upper.isInside(cq.Vector(sign * 31.6, 0.0, 3.2)), f"{aspec.slug} upper notch catch lip ({sign}) missing!"
+            assert not upper.isInside(cq.Vector(sign * 34.0, 0.0, 1.6)), f"{aspec.slug} must NOT have protruding latch hooks!"
 
         # Verify 4x M3 clamping bolt bores & solid rear plastic backstop wall around OEM terminal pocket!
         for bx, by in CLAMP_BOLTS:

@@ -30,11 +30,13 @@ def _seg_box(x0: float, y0: float, x1: float, y1: float, pad: float) -> Box:
     return (min(x0, x1) - pad, min(y0, y1) - pad, max(x0, x1) + pad, max(y0, y1) + pad)
 
 
-def _index_pin_name(ref: str) -> str:
+def _index_pin_name(ref: str, pads: list[pcbnew.PAD] | None = None) -> str:
     if ref.startswith("LED"):
         return "3"  # SK6805-EC20 physical chamfer corner is Pin 3 (GND)
     if ref.startswith("K"):
-        return "A1"  # Omron G6K-2F-Y coil+ index
+        if pads and any(p.GetNumber() == "A1" for p in pads):
+            return "A1"
+        return "1"  # Omron G6K-2F-Y KiCad 10 stock footprint coil+ index is Pin 1
     return "1"
 
 
@@ -328,7 +330,7 @@ def redraw_clean_silkscreen(
         pads = list(fp.Pads())
         if not pads:
             continue
-        idx_name = _index_pin_name(ref)
+        idx_name = _index_pin_name(ref, pads)
         target = next((p for p in pads if p.GetNumber() == idx_name), pads[0])
         tx, ty = pcbnew.ToMM(target.GetPosition().x), pcbnew.ToMM(target.GetPosition().y)
         tbb = target.GetBoundingBox()
@@ -349,14 +351,17 @@ def redraw_clean_silkscreen(
         base_angle = math.atan2(uy, ux)
         pad_reach = max(t_hw, t_hh)
         placed_dot = False
-        for dist in (pad_reach + dot_r + 0.32, pad_reach + dot_r + 0.55, pad_reach + dot_r + 0.85, pad_reach + dot_r + 1.15):
-            for deg_off in (0, 20, -20, 40, -40, 65, -65, 90, -90):
-                ang = base_angle + math.radians(deg_off)
-                dx = tx + math.cos(ang) * dist
-                dy = ty + math.sin(ang) * dist
-                if _add_dot(dx, dy, dot_r, silk_lyr, side):
-                    placed_dot = True
-                    dots_placed += 1
+        for try_r in (dot_r, 0.20):
+            for dist in (pad_reach + try_r + 0.30, pad_reach + try_r + 0.55, pad_reach + try_r + 0.85, pad_reach + try_r + 1.15, pad_reach + try_r + 1.45):
+                for deg_off in (0, 20, -20, 40, -40, 65, -65, 90, -90, 115, -115, 140, -140, 180):
+                    ang = base_angle + math.radians(deg_off)
+                    dx = tx + math.cos(ang) * dist
+                    dy = ty + math.sin(ang) * dist
+                    if _add_dot(dx, dy, try_r, silk_lyr, side):
+                        placed_dot = True
+                        dots_placed += 1
+                        break
+                if placed_dot:
                     break
             if placed_dot:
                 break

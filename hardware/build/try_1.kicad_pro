@@ -390,6 +390,26 @@
       {
         "netclass": "HC_10A",
         "pattern": "PACK_NEG"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "HV_DIV_TOP"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "LOAD_SW_NODE"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "Q_HVS_G"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "Q_WAKE_G"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "WAKE_DIODE_IN"
       }
     ]
   },

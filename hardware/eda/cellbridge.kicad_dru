@@ -20,7 +20,7 @@
   (constraint edge_clearance (min 0.30mm)))
 
 (rule "battery_hv_75v_clearance"
-  (condition "A.NetName == 'PACK_POS' || A.NetName == 'PACK_POS_FUSED' || A.NetName == 'PACK_WAKE_SRC' || A.NetName == 'PACK_LOAD_DRAIN'")
+  (condition "A.NetName == 'PACK_POS_RAW' || A.NetName == 'PACK_POS' || A.NetName == 'WAKE_DIODE_IN' || A.NetName == 'LOAD_SW_NODE'")
   (constraint clearance (min 0.50mm)))
 
 (rule "vin_ext_28v_clearance"

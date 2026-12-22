@@ -1,5 +1,7 @@
+#include "cellbridge/ButtonLadderDecoder.hpp"
 #include "cellbridge/CellBridgeService.hpp"
 #include "cellbridge/PinMap.hpp"
+#include "cellbridge/SmartAdapterProtocol.hpp"
 
 #include <array>
 #include <cassert>
@@ -266,11 +268,15 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     const OperationResult unlock_attempt = svc.executeHealthGatedReset(0);
     assert(!unlock_attempt.ok);
     assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
-    // Verify auto-generated PinMap matches spec.yaml LQFP-100 hardware pins (F2/F3 regression guard!)
-    assert(pins::kIna226AlertN.port == 'A' && pins::kIna226AlertN.pin == 8U && pins::kIna226AlertN.lqfp100_pin == 67U);
-    assert(pins::kPulseLoadEn.port == 'B' && pins::kPulseLoadEn.pin == 11U && pins::kPulseLoadEn.lqfp100_pin == 47U);
-    assert(pins::kBuzzerPwm.port == 'B' && pins::kBuzzerPwm.pin == 10U && pins::kBuzzerPwm.lqfp100_pin == 46U);
-    assert(pins::kRgbLedData.port == 'E' && pins::kRgbLedData.pin == 13U && pins::kRgbLedData.lqfp100_pin == 43U);
+    // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (27 GPIOs!)
+    assert(pins::kIna226AlertN.gpio == 7U && pins::kIna226AlertN.module_pad == 7U);
+    assert(pins::kPulseLoadTrigN.gpio == 42U && pins::kPulseLoadTrigN.module_pad == 35U);
+    assert(pins::kBuzzerPwm.gpio == 47U && pins::kBuzzerPwm.module_pad == 24U);
+    assert(pins::kRgbLedData.gpio == 48U && pins::kRgbLedData.module_pad == 25U);
+    assert(pins::kBtnLadderAdc.gpio == 1U && pins::kBtnLadderAdc.module_pad == 39U);
+    assert(pins::kDockI2cSda.gpio == 15U && pins::kDockI2cScl.gpio == 16U);
+    assert(pins::kAdapterNrst.gpio == 17U && pins::kAdapterBoot0.gpio == 18U);
+    assert(pins::kAdapterIntN.gpio == 21U);
 
     // Verify LEG-4 dV/dt shorted-cell abort & LEG-5 cross-pack SnapshotVault rejection!
     SafetyHealthGate gate{};
@@ -295,6 +301,248 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     assert(vault.restoreSnapshot(0, out, 4, crc, 0x1111ULL));   // Same pack UID -> ACCEPTED!
 }
 
+void testOnePinAdcButtonLadderAndDebounce() {
+    ButtonLadderDecoder dec{};
+    // Single-button bands (10k pull-up + 2.2k / 6.8k / 22k) with realistic +/-25 mV ADC tolerance
+    assert(ButtonLadderDecoder::decodeInstantMv(3280U) == btn_mask::kNone);
+    assert(ButtonLadderDecoder::decodeInstantMv(595U) == btn_mask::kBack);
+    assert(ButtonLadderDecoder::decodeInstantMv(1340U) == btn_mask::kOk);
+    assert(ButtonLadderDecoder::decodeInstantMv(2260U) == btn_mask::kArm);
+    // Multi-button combo bands (no 0-ohm short masking!)
+    assert(ButtonLadderDecoder::decodeInstantMv(1130U) == (btn_mask::kOk | btn_mask::kArm));
+    assert(ButtonLadderDecoder::decodeInstantMv(550U) == (btn_mask::kBack | btn_mask::kArm));
+    assert(ButtonLadderDecoder::decodeInstantMv(470U) == (btn_mask::kBack | btn_mask::kOk));
+    assert(ButtonLadderDecoder::decodeInstantMv(442U) == (btn_mask::kBack | btn_mask::kOk | btn_mask::kArm));
+
+    // 2-sample debounce rejects single-sample glitch
+    assert(dec.sampleAndDebounce(1336U) == btn_mask::kNone);  // 1st sample -> not committed yet
+    assert(dec.sampleAndDebounce(3300U) == btn_mask::kNone);  // glitch cleared
+    assert(dec.sampleAndDebounce(2269U) == btn_mask::kNone);  // 1st ARM sample
+    assert(dec.sampleAndDebounce(2255U) == btn_mask::kArm);   // 2nd matching ARM sample -> committed!
+}
+
+struct FakeSmartAdapterI2cBus final : public II2cBus {
+    uint8_t eeprom_brand{0x04U};  // DeWalt 20V/60V FlexVolt
+    bool mcu_blank{true};
+    bool reset_low{false};
+    bool boot0_high{false};
+    bool pwr_3v3{false};
+    bool in_rom_boot{false};
+    uint8_t rom_state{0U};
+    uint32_t rom_addr{0U};
+    uint8_t rom_read_len{0U};
+    std::array<uint8_t, 512> flash_mem{};
+    uint16_t live_fw_ver{0x0102U};
+    uint32_t live_caps{adapter_cap::kExternalCellTap | adapter_cap::kFlexVoltSwitch | adapter_cap::kLocalHvBoost};
+    bool last_boost_en{false};
+    uint16_t last_boost_mv{0U};
+    uint8_t last_bal_mask{0U};
+
+    void setAdapterReset(bool assert_low) override {
+        const bool rising = reset_low && !assert_low;
+        reset_low = assert_low;
+        if (rising) {
+            in_rom_boot = boot0_high;
+            rom_state = 0U;
+        }
+    }
+    void setAdapterBoot0(bool assert_high) override { boot0_high = assert_high; }
+    void setAdapter3v3(bool enable) override { pwr_3v3 = enable; }
+    void delayMs(uint32_t) override {}
+
+    bool write(uint8_t addr7, const uint8_t* data, std::size_t len) override {
+        if (!pwr_3v3) return false;
+        if (addr7 == Stm32An4221Flasher::kRomBootloaderAddr && in_rom_boot) {
+            if (rom_state == 0U && len == 2U && (data[0] ^ data[1]) == 0xFFU) {
+                if (data[0] == 0x01U) rom_state = 1U;       // GetVersion
+                else if (data[0] == 0x44U) rom_state = 2U;  // ExtErase
+                else if (data[0] == 0x31U) rom_state = 3U;  // WriteMem addr
+                else if (data[0] == 0x11U) rom_state = 5U;  // ReadMem addr
+                return true;
+            }
+            if (rom_state == 2U && len == 3U && data[0] == 0xFFU && data[1] == 0xFFU) {
+                flash_mem.fill(0xFFU);
+                rom_state = 0U;
+                return true;
+            }
+            if ((rom_state == 3U || rom_state == 5U) && len == 5U &&
+                Stm32An4221Flasher::xorChecksum(data, 4U) == data[4]) {
+                rom_addr = (static_cast<uint32_t>(data[0]) << 24U) | (static_cast<uint32_t>(data[1]) << 16U) |
+                           (static_cast<uint32_t>(data[2]) << 8U) | static_cast<uint32_t>(data[3]);
+                rom_state = (rom_state == 3U) ? 4U : 6U;
+                return true;
+            }
+            if (rom_state == 4U && len >= 3U &&
+                Stm32An4221Flasher::xorChecksum(data, len - 1U) == data[len - 1U]) {
+                const std::size_t n = static_cast<std::size_t>(data[0]) + 1U;
+                const std::size_t off = rom_addr - 0x08000000U;
+                if (off + n > flash_mem.size()) return false;
+                for (std::size_t i = 0; i < n; ++i) flash_mem[off + i] = data[1U + i];
+                mcu_blank = false;
+                rom_state = 0U;
+                return true;
+            }
+            if (rom_state == 6U && len == 2U && (data[0] ^ data[1]) == 0xFFU) {
+                rom_read_len = static_cast<uint8_t>(data[0] + 1U);
+                rom_state = 7U;
+                return true;
+            }
+            return false;
+        }
+        if (addr7 == SmartAdapterProxy::kAdapterMcuAddr && !in_rom_boot && !mcu_blank) {
+            if (len < 2U || SmartAdapterProxy::crc8(data, len - 1U) != data[len - 1U]) return false;
+            if (data[0] == SmartAdapterProxy::kRegHvBoost && len == 5U) {
+                last_boost_en = (data[1] != 0U);
+                last_boost_mv = static_cast<uint16_t>(data[2]) | static_cast<uint16_t>(data[3] << 8U);
+                return true;
+            }
+            if (data[0] == SmartAdapterProxy::kRegBalanceMask && len == 3U) {
+                last_bal_mask = data[1];
+                return true;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    bool read(uint8_t addr7, uint8_t* out, std::size_t len) override {
+        if (!pwr_3v3 || addr7 != Stm32An4221Flasher::kRomBootloaderAddr || !in_rom_boot) return false;
+        if (rom_state == 1U && len == 1U) {
+            out[0] = Stm32An4221Flasher::kAck;
+            rom_state = 11U;
+            return true;
+        }
+        if (rom_state == 11U && len == 1U) {
+            out[0] = 0x11U;  // BL v1.1
+            rom_state = 12U;
+            return true;
+        }
+        if (rom_state == 12U && len == 1U) {
+            out[0] = Stm32An4221Flasher::kAck;
+            rom_state = 0U;
+            return true;
+        }
+        if (rom_state == 7U && len == 1U) {
+            out[0] = Stm32An4221Flasher::kAck;
+            rom_state = 8U;
+            return true;
+        }
+        if (rom_state == 8U) {
+            const std::size_t off = rom_addr - 0x08000000U;
+            if (off + len > flash_mem.size()) return false;
+            for (std::size_t i = 0; i < len; ++i) out[i] = flash_mem[off + i];
+            rom_state = 0U;
+            return true;
+        }
+        if (len == 1U) {
+            out[0] = Stm32An4221Flasher::kAck;
+            return true;
+        }
+        return false;
+    }
+
+    bool writeRead(uint8_t addr7, const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override {
+        if (!pwr_3v3 || tx_len != 1U) return false;
+        if (addr7 == SmartAdapterProxy::kIdEepromAddr && tx[0] == 0x00U && rx_len == 4U) {
+            rx[0] = 'C';
+            rx[1] = 'B';
+            rx[2] = eeprom_brand;
+            rx[3] = SmartAdapterProxy::crc8(rx, 3U);
+            return true;
+        }
+        if (addr7 == SmartAdapterProxy::kAdapterMcuAddr && !in_rom_boot && !mcu_blank) {
+            if (tx[0] == SmartAdapterProxy::kRegIdentity && rx_len == 11U) {
+                rx[0] = eeprom_brand;
+                rx[1] = 2U;  // HW Rev B
+                rx[2] = static_cast<uint8_t>(live_fw_ver & 0xFFU);
+                rx[3] = static_cast<uint8_t>((live_fw_ver >> 8U) & 0xFFU);
+                rx[4] = static_cast<uint8_t>(live_caps & 0xFFU);
+                rx[5] = static_cast<uint8_t>((live_caps >> 8U) & 0xFFU);
+                rx[6] = static_cast<uint8_t>((live_caps >> 16U) & 0xFFU);
+                rx[7] = static_cast<uint8_t>((live_caps >> 24U) & 0xFFU);
+                rx[8] = static_cast<uint8_t>(63000U & 0xFFU);
+                rx[9] = static_cast<uint8_t>((63000U >> 8U) & 0xFFU);
+                rx[10] = SmartAdapterProxy::crc8(rx, 10U);
+                return true;
+            }
+            if (tx[0] == SmartAdapterProxy::kRegTelemetry && rx_len == 20U) {
+                rx[0] = 5U;  // 5S DeWalt cells
+                const uint16_t cells[6] = {3910U, 3920U, 3915U, 3930U, 3925U, 0U};
+                for (int i = 0; i < 6; ++i) {
+                    rx[1 + i * 2] = static_cast<uint8_t>(cells[i] & 0xFFU);
+                    rx[2 + i * 2] = static_cast<uint8_t>((cells[i] >> 8U) & 0xFFU);
+                }
+                rx[13] = static_cast<uint8_t>(245U & 0xFFU);
+                rx[14] = 0U;
+                rx[15] = 42U;
+                rx[16] = 0U;
+                rx[17] = 0U;
+                rx[18] = 0x01U;  // interlock closed, no fault
+                rx[19] = SmartAdapterProxy::crc8(rx, 19U);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+
+struct FakeFwStore final : public IAdapterFirmwareStore {
+    std::array<uint8_t, 300> dewalt_img{};
+    FakeFwStore() {
+        for (std::size_t i = 0; i < dewalt_img.size(); ++i) {
+            dewalt_img[i] = static_cast<uint8_t>((i * 37U + 0x5AU) & 0xFFU);
+        }
+    }
+    bool findImage(uint8_t brand_code, FirmwareImageView& out_img) const override {
+        if (brand_code == 0x04U || brand_code == 0x09U) {  // DeWalt OR future Hilti Nuron
+            out_img = {brand_code, 0x0102U, dewalt_img.data(), dewalt_img.size(), 0x12345678U};
+            return true;
+        }
+        return false;
+    }
+};
+
+void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
+    FakeSmartAdapterI2cBus bus{};
+    FakeFwStore store{};
+    Stm32An4221Flasher flasher(bus);
+    SmartAdapterProxy proxy(bus, flasher, store);
+
+    // 1. Fresh BLANK STM32G031 DeWalt cartridge from JLCPCB -> auto-detected via AT24C02 (0x50) & flashed over I2C!
+    assert(bus.mcu_blank);
+    SmartAdapterIdentity id{};
+    assert(proxy.discoverAndSync(id));
+    assert(!bus.mcu_blank);
+    assert(id.brand_code == 0x04U);
+    assert(id.fw_version == 0x0102U);
+    assert((id.capabilities & adapter_cap::kExternalCellTap) != 0U);
+    assert((id.capabilities & adapter_cap::kFlexVoltSwitch) != 0U);
+
+    // Verify full 300-byte multi-chunk image landed intact in simulated STM32G031 flash!
+    for (std::size_t i = 0; i < store.dewalt_img.size(); ++i) {
+        assert(bus.flash_mem[i] == store.dewalt_img[i]);
+    }
+
+    // 2. Normalized telemetry & CRC-8 framed commands work brand-agnostically
+    NormalizedAdapterTelemetry tel{};
+    assert(proxy.readTelemetry(tel));
+    assert(tel.cell_count == 5U && tel.cell_mv[0] == 3910U && tel.interlock_closed && !tel.adapter_fault);
+    assert(proxy.commandLocalHvBoost(true, 50000U));
+    assert(bus.last_boost_en && bus.last_boost_mv == 50000U);
+    assert(proxy.commandBalanceMask(0x15U));
+    assert(bus.last_bal_mask == 0x15U);
+
+    // 3. Future Hilti Nuron cartridge (brand 0x09, CAN-FD + NFC) plugs into exact same Base without Base changes!
+    bus.eeprom_brand = 0x09U;
+    bus.live_caps = adapter_cap::kCanFd | adapter_cap::kNfcTag;
+    bus.mcu_blank = true;
+    SmartAdapterIdentity hilti_id{};
+    assert(proxy.discoverAndSync(hilti_id));
+    assert(hilti_id.brand_code == 0x09U);
+    assert((hilti_id.capabilities & adapter_cap::kCanFd) != 0U);
+    assert((hilti_id.capabilities & adapter_cap::kNfcTag) != 0U);
+}
+
 }  // namespace
 
 int main() {
@@ -303,6 +551,8 @@ int main() {
     testDendriteUndervoltageAndBlownFuseBlocked();
     testDewalt60vFlexVoltInterlockAndBalance();
     testDyson6sBalanceAndHiltiNuronReadOnlyGuard();
-    std::cout << "ALL 5 C++17 ASan/UBSan FIRMWARE SUITES PASSED (9 vendor protocols verified)\n";
+    testOnePinAdcButtonLadderAndDebounce();
+    testSmartAdapterAutoFlashAn4221AndBrandIsolation();
+    std::cout << "ALL 7 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder verified)\n";
     return 0;
 }

@@ -21,22 +21,9 @@ def main() -> int:
     base_net = emit_base_netlist(BUILD / "cellbridge_base.net")
     adapter_net = emit_hv_adapter_netlist(BUILD / "cellbridge_hv_adapter.net")
 
-    # Export structured BOM summary JSON for tests & procurement scripts
-    c, _ = build_base_circuit()
-    bom_rows = []
-    for p in sorted(c.parts, key=lambda x: x.ref):
-        bom_rows.append(
-            {
-                "ref": p.ref,
-                "role": p.fields.get("Role", p.ref),
-                "value": p.value,
-                "footprint": p.footprint,
-                "mpn": p.fields.get("MPN", ""),
-                "lcsc": p.fields.get("LCSC", ""),
-                "jlc_class": p.fields.get("JLC_Class", ""),
-                "manufacturer": p.fields.get("Manufacturer", ""),
-            }
-        )
+    # Export structured BOM summary JSON for tests, release.py & procurement scripts
+    _, bom_meta = build_base_circuit()
+    bom_rows = [bom_meta[ref] for ref in sorted(bom_meta)]
     (BUILD / "bom_base.json").write_text(json.dumps(bom_rows, indent=2))
     print(f"Generated {base_net.name} ({len(bom_rows)} parts) and {adapter_net.name}")
 

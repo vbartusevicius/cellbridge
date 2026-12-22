@@ -170,62 +170,64 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
         .edges("|Z").fillet(3.5)
     )
 
-    # Straight-down vertical drop-in collar + 4x 2x-taller tapered alignment guide pins + asymmetric keys
+    # Straight-down vertical drop-in collar (65.2 x 45.2 mm -> 0.40 mm clearance inside compact 66x46 Base bay!)
+    # + 4x deep tapered alignment guide pins (±27, ±17) + asymmetric keys
     neck = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 0.2)
         .center(0.0, 0.0)
-        .box(77.2, 55.2, 4.5, centered=(True, True, False))
+        .box(65.2, 45.2, 4.1, centered=(True, True, False))
     )
-    for gx in (-33.0, 33.0):
-        for gy in (-22.0, 22.0):
+    for gx in (-27.0, 27.0):
+        for gy in (-17.0, 17.0):
             gpin = (
                 cq.Workplane("XY")
-                .workplane(offset=3.0)
+                .workplane(offset=2.8)
                 .center(gx, gy)
-                .circle(2.35)
-                .extrude(4.2)
+                .circle(2.25)
+                .extrude(3.9)
                 .faces(">Z")
                 .workplane()
-                .circle(2.35)
-                .workplane(offset=0.65)
-                .circle(1.45)
+                .circle(2.25)
+                .workplane(offset=0.60)
+                .circle(1.40)
                 .loft(combine=True)
             )
             neck = neck.union(gpin)
 
-    key_top = cq.Workplane("XY").workplane(offset=3.0).center(0.0, 22.0).box(48.0, 3.8, 2.2, centered=(True, True, False))
-    key_bot = cq.Workplane("XY").workplane(offset=3.0).center(0.0, -21.0).box(48.0, 5.8, 2.2, centered=(True, True, False))
+    key_top = cq.Workplane("XY").workplane(offset=2.8).center(0.0, 17.0).box(36.0, 3.6, 2.0, centered=(True, True, False))
+    key_bot = cq.Workplane("XY").workplane(offset=2.8).center(0.0, -16.2).box(36.0, 5.4, 2.0, centered=(True, True, False))
     body = body.union(neck).union(key_top).union(key_bot)
 
     # Dual +/-X PASSIVE RECESSED CATCH NOTCHES ONLY (zero springs or moving latches on adapters!)
+    # Base Tray click-hooks project to |X|=30.6..38.5, Y=-5.5..+4.5, Z=0.90..2.30 -> 0.0 mm^3 clash!
     for sign in (-1.0, 1.0):
         catch_notch = (
             cq.Workplane("XY")
-            .workplane(offset=0.60)
-            .center(sign * 37.5, 0.0)
-            .box(3.4, 15.0, 2.20, centered=(True, True, False))
+            .workplane(offset=0.55)
+            .center(sign * 31.6, -0.5)
+            .box(3.2, 13.0, 2.10, centered=(True, True, False))
         )
         body = body.cut(catch_notch)
 
-    # Internal Adapter PCB Cavity (open downwards to split seam so PCB + 14AWG/JST-XH pigtails install cleanly!)
+    # Internal Smart-Edge Adapter PCB Cavity (fits 60-64 x 38-42 mm STM32G031 PCBs cleanly!)
     pcb_bay = (
         cq.Workplane("XY")
         .workplane(offset=z_split - 0.5)
         .center(0.0, 0.0)
-        .box(72.0, 46.0, 11.5, centered=(True, True, False))
+        .box(67.0, 44.5, 11.5, centered=(True, True, False))
     )
-    v_dock24_thru = (
+    v_dock18_thru = (
         cq.Workplane("XY")
         .workplane(offset=z_split)
         .center(0.0, 0.0)
-        .box(33.5, 9.0, 20.0, centered=(True, True, False))
+        .box(26.0, 9.0, 20.0, centered=(True, True, False))
     )
-    body = body.cut(pcb_bay).cut(v_dock24_thru)
+    body = body.cut(pcb_bay).cut(v_dock18_thru)
 
     # 4x Rigid M2.5 Adapter PCB Standoff Bosses hanging from Upper Carrier ceiling (Z = -10.25 .. -2.5 mm)
-    for sx in (-30.0, 30.0):
-        for sy in (-17.0, 17.0):
+    for sx in (-26.2, 26.2):
+        for sy in (-15.2, 15.2):
             boss = (
                 cq.Workplane("XY")
                 .workplane(offset=-10.25)

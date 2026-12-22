@@ -20,31 +20,31 @@ BOM_JSON = BUILD / "bom_base.json"
 
 # Per-LCSC JLCPCB 0-deg CCW rotation offsets (verified 1:1 against scripts/jlc_cpl_audit.py)
 JLC_ROT_OFFSET: dict[str, float] = {
-    "C730142": 0.0,     # STM32H723VGT6 LQFP-100
-    "C2913206": 270.0,  # ESP32-S3-MINI-1-N8
+    "C2913202": 0.0,    # ESP32-S3-WROOM-1-N16R8
     "C165948": 0.0,     # HRO TYPE-C-31-M-12
     "C8545": 180.0,     # 2N7002 SOT-23
     "C15127": 180.0,    # AO3401A SOT-23
     "C2145": 180.0,     # MMBT5551 SOT-23
     "C37704": 180.0,    # BAT54S SOT-23
+    "C142849": 180.0,   # ZXMP10A13F SOT-23
     "C81598": 0.0,      # 1N4148W SOD-123
     "C8598": 0.0,       # B5819W SOD-123
     "C8062": 0.0,       # BZT52C12 SOD-123
+    "C8066": 0.0,       # BZT52C8V2 SOD-123
     "C65009": 0.0,      # SS56 SMA
-    "C284111": 0.0,     # 5.0SMDJ24CA bidirectional SMC
-    "C128833": 0.0,     # SMCJ70CA bidirectional SMC
-    "C2890036": 180.0,  # SK6805-EC20
+    "C64898": 0.0,      # US1M SMA
+    "C284112": 0.0,     # 5.0SMDJ26CA bidirectional SMC
+    "C115095": 0.0,     # SMCJ75CA bidirectional SMC
+    "C2890036": 270.0,  # SK6805-EC20
     "C2982926": 270.0,  # Omron G6K-2F-Y
     "C41355205": 270.0, # SP60P11P8 SOP-8L
     "C97521": 270.0,    # W25Q128JVSIQ SOIC-8-208mil
+    "C46749": 270.0,    # NE555DR SOIC-8
     "C7519": 270.0,     # USBLC6-2SC6 SOT-23-6
-    "C11355": 270.0,    # FSUSB42MUX MSOP-10
     "C524806": 270.0,   # TPS54360B HSOIC-8
     "C78988": 270.0,    # SY8089AAAC SOT-23-5
-    "C181239": 270.0,   # TPS7A1633 MSOP-8
-    "C3234095": 270.0,  # TJA1462AT SOIC-8
-    "C194371": 270.0,   # TJA1027T SOIC-8
     "C48980": 270.0,    # INA226AIDGSR MSOP-10
+    "C20917": 0.0,      # AOD2910E TO-252
 }
 
 
