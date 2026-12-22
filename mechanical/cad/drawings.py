@@ -99,17 +99,19 @@ def _dock24_header_solid(z_base: float, downward: bool = True) -> tuple[cq.Workp
 
 
 def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
-    """Visual Order-Elsewhere brass vendor terminal blades at realistic brand B+/B- blade spacing."""
-    n_blades = 3 if "makita" in spec.slug else (8 if "dewalt" in spec.slug else (4 if "dyson" in spec.slug else 5))
+    """Visual Order-Elsewhere brass vendor terminal blades — 100% of full pin set unobstructed inside rail bay."""
+    n_blades = spec.n_blades
     pitch = spec.blade_span_mm / max(n_blades - 1, 1)
     y0 = -spec.blade_span_mm / 2.0
     blades = None
     for i in range(n_blades):
+        # Outer B+/B- power blades are slightly thicker (1.5mm) than inner signal blades (1.0mm)
+        bw = 1.5 if (i == 0 or i == n_blades - 1) else 1.0
         b = (
             cq.Workplane("XY")
-            .workplane(offset=z_bot - 5.2)
-            .center(-18.0, y0 + i * pitch)
-            .box(7.5, 1.4, 7.5, centered=(True, True, False))
+            .workplane(offset=z_bot - 5.8)
+            .center(spec.pocket_x_mm, y0 + i * pitch)
+            .box(7.5, bw, 8.0, centered=(True, True, False))
         )
         blades = b if blades is None else blades.union(b)
     return blades
@@ -261,11 +263,11 @@ def generate_adapters_sheet() -> None:
     draw = ImageDraw.Draw(canvas)
 
     order_mpns = {
-        "adapter_makita_lxt": "Makita 643852-2 (39.5mm span) • 2-Pc M3 Clamped + 14AWG/JST-XH",
-        "adapter_milwaukee_m18": "Milwaukee 4931465347 (42mm span) • 2-Pc M3 Clamped + 14AWG/JST-XH",
-        "adapter_hikoki_multivolt": "HiKOKI 339383 (44mm + 42V C+) • 2-Pc M3 Clamped + 14AWG/JST-XH",
-        "adapter_dewalt_20v_60v": "DeWalt N438683 (46mm C-Rail + 60V Boss) • 2-Pc M3 Clamped",
-        "adapter_dyson_v6_v15": "Dyson V7/V8 967834-02 (16.5mm Bayonet) • 2-Pc M3 Clamped",
+        "adapter_makita_lxt": "Makita Charger 643832-8 (ALL 6 pins: B+, Star, 1W, TH, EN, B-)",
+        "adapter_milwaukee_m18": "Milwaukee 4931465347 (ALL 5 pins: B+, J1, J2, TH/ID, B-)",
+        "adapter_hikoki_multivolt": "HiKOKI 339383 (ALL 5 pins: B+, C+ 42V, T, LD, B-)",
+        "adapter_dewalt_20v_60v": "DeWalt N438683 (ALL 8 pins: B+, C1-C4, ID, TH, B- + 60V Boss)",
+        "adapter_dyson_v6_v15": "Dyson V7/V8 967834-02 (ALL 4 pins: B+, DATA, TH, B-)",
     }
 
     tile_w, tile_h = 488, 456

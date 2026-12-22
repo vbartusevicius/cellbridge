@@ -94,8 +94,13 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         title="Makita 18V LXT",
         id_res_ohm="10k",
         id_res_lcsc="C17414",
-        vendor_mpn="643852-2 (Order-Elsewhere)",
-        sig_pins=[("1", "COM_A"), ("2", "NTC_SENSE")],
+        vendor_mpn="643832-8 / DC18RC (Full Charger-Side)",
+        sig_pins=[
+            ("1", "COM_A"),      # 1-Wire BMS Data (OBI diagnostics / unlock)
+            ("2", "COM_B"),      # Yellow Star / Over-discharge signal
+            ("3", "COM_C"),      # Charger Detect / Wake Enable
+            ("4", "NTC_SENSE"),  # Pack Thermistor (TH)
+        ],
     ),
     AdapterSpec(
         slug="milwaukee_m18",
@@ -283,7 +288,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         "14AWG-SILICONE-BLK-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (to OEM B-)",
     )
     nsig = len(spec.sig_pins)
-    jst_lcsc = {2: "C157989", 3: "C157990", 6: "C158007"}.get(nsig, "C157990")
+    jst_lcsc = {2: "C157989", 3: "C157990", 4: "C157991", 6: "C158007"}.get(nsig, "C157990")
     j_sig_fp = f"Connector_JST:JST_XH_B{nsig}B-XH-A_1x0{nsig}_P2.50mm_Vertical"
     j_sig_x0 = -3.0 - (nsig - 1) * 2.50 / 2.0
     place_part(

@@ -55,9 +55,11 @@ class AdapterSpec:
     rail_inner_mm: float   # Neck under tongues (male_t) or slot opening between lips (female_c)
     rail_gap_mm: float     # Lip clearance height (male_t) or channel depth (female_c)
     rail_tongue_mm: float  # Tongue / lip thickness
-    pocket_w_mm: float     # Clamped OEM terminal block pocket width (Y) — matches real 40-46 mm blade blocks!
+    pocket_w_mm: float     # Clamped OEM terminal block pocket width (Y) — strictly inside clear bay between rails!
     pocket_l_mm: float     # Clamped OEM terminal block pocket length (X)
-    blade_span_mm: float   # Real outer B+ to B- blade center-to-center spacing
+    blade_span_mm: float   # Outer B+ to B- blade span cleanly inside clear rail bay (ZERO rail clipping!)
+    n_blades: int = 5      # Full vendor charger/tool blade count (all pins passed through to Base PCB!)
+    pocket_x_mm: float = -18.0  # X center of clamped OEM terminal pocket (0.0 for centered Dyson bayonet)
     has_rear_stop: bool = True
     has_flexvolt_interlock: bool = False
 
@@ -65,8 +67,8 @@ class AdapterSpec:
 ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
     AdapterSpec(
         slug="adapter_makita_lxt",
-        vendor="Makita 18V LXT",
-        oem_mpn="643852-2",
+        vendor="Makita 18V LXT (Full Charger-Side)",
+        oem_mpn="643832-8 / DC18RC",
         deck_len_mm=94.0,
         deck_width_mm=70.0,
         rail_style="male_t",
@@ -74,9 +76,10 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         rail_inner_mm=43.4,
         rail_gap_mm=3.7,
         rail_tongue_mm=2.3,
-        pocket_w_mm=42.0,
+        pocket_w_mm=36.0,
         pocket_l_mm=14.0,
-        blade_span_mm=39.5,
+        blade_span_mm=31.0,
+        n_blades=6,  # Full Makita charger-side: B+, Yellow/Star, 1-Wire DATA, TH, CHG_EN, B-
     ),
     AdapterSpec(
         slug="adapter_milwaukee_m18",
@@ -89,9 +92,10 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         rail_inner_mm=46.9,
         rail_gap_mm=3.9,
         rail_tongue_mm=2.5,
-        pocket_w_mm=45.0,
+        pocket_w_mm=39.0,
         pocket_l_mm=14.5,
-        blade_span_mm=42.0,
+        blade_span_mm=34.0,
+        n_blades=5,  # Full M18: B+, J1, J2, TH/ID, B-
     ),
     AdapterSpec(
         slug="adapter_hikoki_multivolt",
@@ -104,9 +108,10 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         rail_inner_mm=45.0,
         rail_gap_mm=3.8,
         rail_tongue_mm=2.5,
-        pocket_w_mm=46.0,
+        pocket_w_mm=37.5,
         pocket_l_mm=14.5,
-        blade_span_mm=44.0,
+        blade_span_mm=32.5,
+        n_blades=5,  # Full HiKOKI: B+, C+ (42V Wake), T, LD/DATA, B-
         has_rear_stop=False,  # Open-ended for tall BSL36B18 8.0Ah overhang
     ),
     AdapterSpec(
@@ -120,9 +125,10 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         rail_inner_mm=40.6,
         rail_gap_mm=2.9,
         rail_tongue_mm=3.1,
-        pocket_w_mm=48.0,
+        pocket_w_mm=38.0,
         pocket_l_mm=15.0,
-        blade_span_mm=46.0,
+        blade_span_mm=33.6,
+        n_blades=8,  # Full DeWalt XR/FlexVolt: B+, C1, C2, C3, C4, ID, TH, B-
         has_flexvolt_interlock=True,
     ),
     AdapterSpec(
@@ -136,9 +142,11 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         rail_inner_mm=33.0,
         rail_gap_mm=16.0,
         rail_tongue_mm=4.0,
-        pocket_w_mm=28.0,
+        pocket_w_mm=26.0,
         pocket_l_mm=14.0,
-        blade_span_mm=16.5,
+        blade_span_mm=18.0,
+        n_blades=4,  # Full Dyson V7/V8: B+, DATA/CHG, TH/TRIG, B-
+        pocket_x_mm=0.0,  # Centered inside 33x36 mm Dyson V7/V8 bayonet bore!
     ),
 )
 
@@ -267,19 +275,19 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
         .edges("|Z").fillet(3.5)
     )
 
-    # Heavy 4.0 mm solid plastic clamping perimeter around OEM Terminal Block Pocket (X = -18.0 mm)!
+    # Heavy 4.0 mm solid plastic clamping perimeter around OEM Terminal Block Pocket!
     # Upper recess seats the OEM block shoulder; lower through-slot exposes the blades to the battery;
     # solid 4.0 mm rear & front backstop walls absorb 100% of battery slam / pull-out shear!
     block_seat = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 4.0)
-        .center(-18.0, 0.0)
+        .center(spec.pocket_x_mm, 0.0)
         .box(spec.pocket_l_mm + 3.0, spec.pocket_w_mm + 3.0, 4.5, centered=(True, True, False))
     )
     blade_thru = (
         cq.Workplane("XY")
         .workplane(offset=z_bot - 1.5)
-        .center(-18.0, 0.0)
+        .center(spec.pocket_x_mm, 0.0)
         .box(spec.pocket_l_mm, spec.pocket_w_mm, shoe_h + 2.0, centered=(True, True, False))
     )
     # Dedicated flexible 14AWG + JST-XH pigtail harness tunnel from back of terminal pocket up into PCB cavity
@@ -364,7 +372,7 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     else:
         # Makita LXT (50.4/43.4), Milwaukee M18 (54.4/46.9), HiKOKI MV (52.0/45.0) — MALE OUTWARD T-RAILS
         drop_h = spec.rail_gap_mm + spec.rail_tongue_mm
-        stem_t = 4.2
+        stem_t = 3.2  # Rigid 3.2 mm stem keeps full 37-40 mm clear center bay for ALL blades!
         overhang = (spec.rail_outer_mm - spec.rail_inner_mm) / 2.0
         for sign in (-1.0, 1.0):
             stem_y = sign * (spec.rail_inner_mm / 2.0 - stem_t / 2.0)

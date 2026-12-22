@@ -26,22 +26,22 @@ currency: "EUR"
 
 vendor_connectors:
   - adapter_id: "makita_lxt"
-    brand: "Makita 18V LXT"
-    part_role: "3-Blade Tool-Side Battery Terminal Block (Yellow/Black) — Clamped in 2-Piece Shell"
-    oem_mpn: "643852-2"
-    alt_mpns: ["643860-3", "643899-6"]
-    pins: 3
-    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1 (JST-XH): TH/DATA (1-Wire)", "J2.2 (JST-XH): NTC", "P2 (14AWG): B- (0V)"]
+    brand: "Makita 18V LXT (Full Charger-Side — All 6 Pins)"
+    part_role: "6-Pin Charger-Side Battery Terminal Block (DC18RC-Style: B+, Yellow/Star, 1-Wire DATA, TH, CHG_EN, B-) — Clamped in 2-Piece Shell"
+    oem_mpn: "643832-8"
+    alt_mpns: ["DC18RC-TERM-BLOCK", "643852-2 (tool-only, lacks charger comms!)"]
+    pins: 6
+    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: COM_A (1-Wire DATA)", "J2.2: COM_B (Yellow/Star)", "J2.3: COM_C (CHG_EN/Wake)", "J2.4: NTC (TH)", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 25
     current_rating_a: 30
-    blade_pitch_mm: "B+ to B- 39.0-40.0 mm (6.35x0.8mm spades), center-offset yellow 1-Wire blade"
+    blade_pitch_mm: "Full charger-side block cleanly inside 37.0 mm clear bay between Makita LXT rails (all 6 pins routed to Base PCB)"
     rail_profile_mm: "Male outward T-rails: 50.4 mm over tongues, 43.4 mm neck, 3.7 mm lip gap, 2.3 mm tongue (researched CAD; caliper-verify)"
-    pocket_opening_mm: "42.0 x 14.0 mm clamped pocket w/ 4 mm rear backstop"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 2.80)"
-    order_from: ["Makita OEM Spare Parts (eReplacementParts / PartShopDirect)", "AliExpress / Amazon 'Makita 643852-2 battery terminal block'"]
-    est_unit_price_eur: 2.80
+    pocket_opening_mm: "36.0 x 14.0 mm clamped pocket w/ 4 mm rear backstop"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.50)"
+    order_from: ["Makita OEM Charger Spare Parts (DC18RC / DC18SD terminal block 643832-8)", "AliExpress / eBay 'Makita DC18RC charger battery terminal connector'"]
+    est_unit_price_eur: 3.50
     lead_time_days: 7
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B2B-XH-A)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B4B-XH-A)"
 
   - adapter_id: "milwaukee_m18"
     brand: "Milwaukee M18 (XC / HO / Forge)"
