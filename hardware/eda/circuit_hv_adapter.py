@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from skidl import Circuit, Net, generate_netlist
+from skidl import Circuit, Net
 
 from circuit_base import _cap, _diode_2pin, _make_part, _res, _sot23_fet
 

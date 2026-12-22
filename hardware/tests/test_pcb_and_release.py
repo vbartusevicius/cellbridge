@@ -83,3 +83,30 @@ def test_evt_release_pack_and_jlc_cpl_audit_pass() -> None:
         p = REL / name
         assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny release PCB SVG: {p}"
         ET.fromstring(p.read_text(encoding="utf-8"))
+
+
+def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
+    """Mathematical proof: EVERY pin 1..24 of Base B.Cu J1_DOCK matches Adapter F.Cu J_DOCK to <0.05 mm at (0,0)!"""
+    base_b = pcbnew.LoadBoard(str(PCB_PATH))
+    base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1_DOCK")
+    base_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in base_j1.Pads()}
+    assert len(base_pads) == 24
+    # Pad array centroid must be dead-center at (0, 0) inside the Base Tray's +/-16.75 mm vertical aperture!
+    cx = sum(x for x, _ in base_pads.values()) / 24.0
+    cy = sum(y for _, y in base_pads.values()) / 24.0
+    assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1_DOCK centroid off-center: ({cx:.3f}, {cy:.3f})"
+
+    adp_dir = ROOT / "hardware" / "build" / "adapters"
+    adp_pcbs = sorted(adp_dir.glob("*/adapter_*.kicad_pcb"))
+    assert len(adp_pcbs) == 5, f"Expected 5 adapter PCBs, found {len(adp_pcbs)}"
+    for apcb in adp_pcbs:
+        ab = pcbnew.LoadBoard(str(apcb))
+        adp_j = next(fp for fp in ab.Footprints() if fp.GetReference() == "J_DOCK")
+        adp_pads = {p.GetNumber(): (pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in adp_j.Pads()}
+        for pin in range(1, 25):
+            k = str(pin)
+            bx, by = base_pads[k]
+            ax, ay = adp_pads[k]
+            assert abs(bx - ax) < 0.05 and abs(by - ay) < 0.05, (
+                f"{apcb.name} pin {k} chirality mismatch: Base=({bx:.3f},{by:.3f}) vs Adapter=({ax:.3f},{ay:.3f})"
+            )

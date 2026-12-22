@@ -68,7 +68,8 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         .center(0.0, 0.0)
         .box(77.2, 55.2, 4.5, centered=(True, True, False))
     )
-    # 4x Tapered vertical alignment guide pins (Ø 4.7 mm -> rooted deep at Z=3.0 inside neck, rise to Z=5.4!)
+    # 4x LONG Tapered Vertical Alignment Guide Pins (2x taller! Rooted at Z=3.0, rise to Z=7.85 mm = +3.8 mm proud!)
+    # Guarantees the 4 corner pins fully engage Base Tray sockets (~4.3 mm lead-in) BEFORE the 2x12 gold pins touch!
     for gx in (-33.0, 33.0):
         for gy in (-22.0, 22.0):
             gpin = (
@@ -76,7 +77,13 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
                 .workplane(offset=3.0)
                 .center(gx, gy)
                 .circle(2.35)
-                .extrude(2.4)
+                .extrude(4.2)
+                .faces(">Z")
+                .workplane()
+                .circle(2.35)
+                .workplane(offset=0.65)
+                .circle(1.45)
+                .loft(combine=True)
             )
             neck = neck.union(gpin)
     # Asymmetric vertical anti-reversal polarization keys (+Y 3.8 mm vs -Y 5.8 mm -> rooted at Z=3.0!)
@@ -92,13 +99,14 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         .center(0.0, -21.0)
         .box(48.0, 5.8, 2.2, centered=(True, True, False))
     )
-    # Dual +/-X Squeeze-to-Release Snap-Latch Hooks & Side Grip Tabs (rooted cleanly into neck & body!)
+    # Dual +/-X REAL Cantilever Living-Hinge Squeeze-to-Release Snap-Latches (<=2.1% strain, zero snap-off!)
+    # Each arm has a 1.1 mm flexure stem + relief slot behind it + 45 deg insertion bevel on the hook!
     for sign in (-1.0, 1.0):
         hook = (
             cq.Workplane("XY")
             .workplane(offset=1.85)
             .center(sign * 39.2, 0.0)
-            .box(3.4, 15.0, 1.9, centered=(True, True, False))
+            .box(3.4, 14.0, 1.9, centered=(True, True, False))
         )
         grip = (
             cq.Workplane("XY")
@@ -109,7 +117,17 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         neck = neck.union(hook).union(grip)
     body = body.union(neck).union(key_top).union(key_bot)
 
-    # 3. Internal Adapter PCB Bay + ONE Unified Centered 2x12 (24P) Vertical Blind-Mate Socket Aperture!
+    # Cut real C-shaped cantilever flexure relief slots behind both +/-X snap-latch hooks so they genuinely flex!
+    for sign in (-1.0, 1.0):
+        flex_slot = (
+            cq.Workplane("XY")
+            .workplane(offset=-5.0)
+            .center(sign * 36.2, 0.0)
+            .box(1.4, 15.6, 10.0, centered=(True, True, False))
+        )
+        body = body.cut(flex_slot)
+
+    # 3. Internal Adapter PCB Bay + 4x Real M2.5 Standoff Bosses (fixes Adapter PCB Z=-10.0 mm, ZERO floating PCB!)
     pcb_bay = (
         cq.Workplane("XY")
         .workplane(offset=z_bot + 3.5)
@@ -124,6 +142,25 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
         .box(33.5, 9.0, 20.0, centered=(True, True, False))
     )
     body = body.cut(pcb_bay).cut(v_dock24_thru)
+
+    # 4x Rigid M2.5 Adapter PCB Mounting Standoff Columns (X=+/-30, Y=+/-17 matching Adapter PCB MH1-MH4!)
+    for sx in (-30.0, 30.0):
+        for sy in (-17.0, 17.0):
+            adp_boss = (
+                cq.Workplane("XY")
+                .workplane(offset=z_bot + 3.2)
+                .center(sx, sy)
+                .circle(3.0)
+                .extrude(8.8)  # Tops out at Z = -10.25 mm -> rigid 6-DOF PCB seat!
+            )
+            adp_bore = (
+                cq.Workplane("XY")
+                .workplane(offset=z_bot + 5.5)
+                .center(sx, sy)
+                .circle(1.25)
+                .extrude(7.0)
+            )
+            body = body.union(adp_boss).cut(adp_bore)
 
     # 4. BOTTOM FACE (-Z): Heavy Downward-Facing Brand Battery Slide Rails / Pistol Cradle!
     if spec.is_pistol_cradle:

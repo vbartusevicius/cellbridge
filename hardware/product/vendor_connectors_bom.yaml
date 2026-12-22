@@ -98,3 +98,18 @@ vendor_connectors:
     est_unit_price_eur: 0.95
     lead_time_days: 5
     adapter_pcb_ref: "J1_DOCK / J_DOCK"
+
+  - adapter_id: "base_display_and_dc_jack"
+    brand: "CellBridge Base Console HandFit Modules (2.8-inch IPS LCD + 5A DC Jack)"
+    part_role: "2.8-inch 320x240 SPI IPS TFT LCD (ST7789/ILI9341, 8-pin header) + CUI PJ-002AH 5A 5.5x2.1mm DC Barrel Jack"
+    oem_mpn: "MSP2807-ST7789-2.8IPS + CUI PJ-002AH"
+    alt_mpns: ["LCSC C5248483-class 2.8in SPI IPS", "DigiKey CP-002AH-ND"]
+    pins: 8
+    pinout: ["J4 LCD: VCC, GND, CS, RST, DC, MOSI, SCK, BL", "J5 DC: +12..24V (5A), GND"]
+    voltage_rating_v: 24
+    current_rating_a: 5
+    blade_pitch_mm: "2.54 mm 8-pin LCD + 5.5x2.1 mm DC jack"
+    order_from: ["AliExpress / Amazon / BuyDisplay (2.8in SPI IPS TFT)", "Mouser / DigiKey (CUI PJ-002AH 5A)"]
+    est_unit_price_eur: 5.50
+    lead_time_days: 7
+    adapter_pcb_ref: "J4 / J5"

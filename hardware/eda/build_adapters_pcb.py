@@ -112,7 +112,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         slug="hikoki_multivolt",
         title="HiKOKI 18V/36V MultiVolt",
         id_res_ohm="33k",
-        id_res_lcsc="C17630",
+        id_res_lcsc="C17624",
         vendor_mpn="339383 (Order-Elsewhere)",
         has_hv_boost=True,
         boost_vout_label="42V_WAKE",
@@ -128,7 +128,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         id_res_lcsc="C17713",
         vendor_mpn="N438683 (Order-Elsewhere)",
         has_hv_boost=True,
-        boost_vout_label="63V_WAKE",
+        boost_vout_label="50V_WAKE",
         has_flexvolt_sw=True,
         batt_pins=[
             ("1", "PACK_POS"), ("2", "BAL_C1"), ("3", "BAL_C2"), ("4", "BAL_C3"),
@@ -255,20 +255,22 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     for idx, (mx, my) in enumerate([(-hw + 4.0, -hh + 4.0), (hw - 4.0, -hh + 4.0), (-hw + 4.0, hh - 4.0), (hw - 4.0, hh - 4.0)], 1):
         place_part("MountingHole:MountingHole_2.7mm_M2.5", f"MH{idx}", "M2.5", mx, my, 0.0, {}, "M2.5_HOLE", "DNP", "Mechanical")
 
-    # 2. J_DOCK — Upward-facing (+Z) 2x12 (24P) Vertical Blind-Mate Socket dead-center at (0, -3.5)
-    #    Exact 1:1 mate to Base PCB J1_DOCK!
+    # 2. J_DOCK — Upward-facing (+Z) 2x12 (24P) Vertical Blind-Mate Socket dead-center at (0, 0)!
+    #    EXACT 0.000 mm 1:1 pin-for-pin match with Base PCB J1_DOCK (B.Cu, x=-13.97, y=-1.27, rot=270)!
+    #    TWO full NC isolation guard columns: Pins 5-6 (HV Guard #1) + Pins 11-12 (HV<->SELV Barrier #2)!
     dock_pin_map = {
         "1": "PACK_POS", "2": "PACK_POS", "3": "PACK_POS", "4": "PACK_POS",
-        # 5, 6 = NC 5.08 mm HV Isolation Guard!
+        # 5, 6 = NC HV Guard #1 (5.08 mm pitch / 3.4 mm pad-edge clearance)
         "7": "PACK_NEG", "8": "PACK_NEG", "9": "PACK_NEG", "10": "PACK_NEG",
-        "11": "ADAPT_ID", "12": "ADAPT_VBUS", "13": "COM_A", "14": "COM_B",
-        "15": "COM_C", "16": "COM_D", "17": "NTC_SENSE", "18": "ID_RES",
-        "19": "BAL_C1", "20": "BAL_C2", "21": "BAL_C3", "22": "BAL_C4",
-        "23": "BAL_C5", "24": "SGND",
+        # 11, 12 = NC HV<->SELV Barrier #2 (3.4 mm pad-edge clearance!)
+        "13": "SGND", "14": "ADAPT_ID", "15": "ADAPT_VBUS",
+        "16": "COM_A", "17": "COM_B", "18": "COM_C",
+        "19": "NTC_SENSE", "20": "ID_RES",
+        "21": "BAL_C1", "22": "BAL_C2", "23": "BAL_C3", "24": "BAL_C4",
     }
-    j_dock = place_part(
+    place_part(
         "Connector_PinSocket_2.54mm:PinSocket_2x12_P2.54mm_Vertical",
-        "J_DOCK", "DOCK_24P_SOCKET", -13.97, -2.5, 90.0, dock_pin_map,
+        "J_DOCK", "DOCK_24P_SOCKET", -13.97, -1.27, 90.0, dock_pin_map,
         "Wurth 61302421821", "C225500", "HandFit / Order-Elsewhere",
     )
 
@@ -276,30 +278,34 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     nb = len(spec.batt_pins)
     j_batt_fp = f"Connector_PinHeader_2.54mm:PinHeader_1x0{nb}_P2.54mm_Vertical"
     j_batt_x0 = -(nb - 1) * 2.54 / 2.0
-    j_batt = place_part(
+    place_part(
         j_batt_fp, "J_BATT", spec.vendor_mpn.split()[0], j_batt_x0, 12.5, 90.0,
         dict(spec.batt_pins), spec.vendor_mpn, "ORDER_ELSEWHERE", "Order-Elsewhere (Vendor Terminal Block)",
     )
 
-    # 4. Auto-ID Circuit: U_ID (DS28E07 1-Wire EEPROM, SOT-23-6), R_ID (Brand analog signature), D_ESD
-    u_id = place_part(
-        "Package_TO_SOT_SMD:SOT-23-6", "U_ID", "DS28E07", -20.0, -13.5, 0.0,
-        {"1": "SGND", "2": "ADAPT_ID", "3": "SGND"},
+    # 4. Auto-ID Circuit: U_ID (DS28E07P+ on exact TSOC-6 J-lead package!), R_ID, D_ESD
+    place_part(
+        "Package_SO_J-Lead:TSOC-6_3.76x3.94mm_P1.27mm", "U_ID", "DS28E07", -20.0, -13.5, 0.0,
+        {"1": "SGND", "2": "ADAPT_ID"},
         "DS28E07P+", "C2653835", "JLCPCB SMT",
     )
-    r_id = place_part(
+    place_part(
         "Resistor_SMD:R_0805_2012Metric", "R_ID", spec.id_res_ohm, -11.0, -13.5, 0.0,
         {"1": "ADAPT_ID", "2": "SGND"},
         f"0805-{spec.id_res_ohm}-1%", spec.id_res_lcsc, "JLCPCB SMT",
     )
-    d_esd = place_part(
+    place_part(
         "Diode_SMD:D_SOD-123", "D_ESD", "SMF24A", -2.0, -13.5, 0.0,
         {"1": "COM_A", "2": "SGND"},
         "SMF24A", "C113367", "JLCPCB SMT",
     )
 
-    # 5. Optional Vendor-Local HV Wake Step-Up Stage (HiKOKI 24->42V, DeWalt 60V FlexVolt 24->63V!)
+    # 5. Optional Vendor-Local HV Wake Step-Up Stage (safely <=50.0V -> SW <=50.7V < XL6019 60V abs-max!)
     if spec.has_hv_boost:
+        fb_top_val, fb_top_lcsc, fb_top_mpn = (
+            ("39k", "C17654", "0805W8F3902T5E") if "50V" in spec.boost_vout_label
+            else ("33k", "C17624", "0805W8F3302T5E")
+        )
         place_part(
             "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U_BST", f"XL6019_{spec.boost_vout_label}", 17.5, -13.5, 0.0,
             {"1": "SGND", "2": "ADAPT_VBUS", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
@@ -321,9 +327,9 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             "CL31B106KCHNNNE", "C13585", "JLCPCB SMT",
         )
         place_part(
-            "Resistor_SMD:R_0805_2012Metric", "R_FB_TOP", "47k", 14.5, 4.0, 0.0,
+            "Resistor_SMD:R_0805_2012Metric", "R_FB_TOP", fb_top_val, 14.5, 4.0, 0.0,
             {"1": "HV_WAKE_OUT", "2": "BST_FB"},
-            "0805W8F4702T5E", "C17713", "JLCPCB SMT",
+            fb_top_mpn, fb_top_lcsc, "JLCPCB SMT",
         )
         place_part(
             "Resistor_SMD:R_0805_2012Metric", "R_FB_BOT", "1k", 14.5, 8.5, 0.0,
@@ -353,8 +359,30 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     _add_silk_text(board, "J_DOCK 24P BLIND-MATE (+Z)", 0.0, -8.5, size=0.85)
     _add_silk_text(board, f"J_BATT {spec.vendor_mpn.split()[0]} (ORDER-ELSEWHERE)", 0.0, hh - 2.2, size=0.85)
 
-    # Save unrouted PCB -> export DSN -> run FastRoute (-de / -do!) -> import SES -> DRC!
+    # Assign real 0.65 mm HV_75V netclass via KiCad 10 m_NetSettings BEFORE ExportSpecctraDSN!
+    ds.m_MinClearance = pcbnew.FromMM(0.20)
+    ns = ds.m_NetSettings
+    nc_hv = pcbnew.NETCLASS("HV_75V")
+    nc_hv.SetTrackWidth(pcbnew.FromMM(0.50))
+    nc_hv.SetViaDiameter(pcbnew.FromMM(0.80))
+    nc_hv.SetViaDrill(pcbnew.FromMM(0.40))
+    nc_hv.SetClearance(pcbnew.FromMM(0.65))
+    ns.SetNetclass("HV_75V", nc_hv)
+    for hv_name in ("PACK_POS", "HV_WAKE_OUT", "BST_SW"):
+        if hv_name in nets:
+            ns.SetNetclassPatternAssignment(hv_name, "HV_75V")
+
+    # Save unrouted PCB + HV clearance DRU (0.60 mm EN 61010-1 clearance for 42-75V nets!) -> FastRoute -> DRC!
     pcb_path = out_build / f"adapter_{spec.slug}.kicad_pcb"
+    dru_path = out_build / f"adapter_{spec.slug}.kicad_dru"
+    dru_path.write_text(
+        '(version 1)\n'
+        '(rule "adapter_hv_clearance"\n'
+        '  (constraint clearance (min 0.60mm))\n'
+        '  (condition "A.NetName == \'PACK_POS\' || A.NetName == \'HV_WAKE_OUT\' || A.NetName == \'BST_SW\'")\n'
+        ')\n',
+        encoding="utf-8",
+    )
     dsn_path = out_build / f"adapter_{spec.slug}.dsn"
     ses_path = out_build / f"adapter_{spec.slug}.ses"
     pcbnew.SaveBoard(str(pcb_path), board)
@@ -367,7 +395,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             "--max-time=20",
             "--multi-start=2",
             "--router.fanout.enabled=false",
-            "--router.min_trace_width_um=200",
+            "--router.min_trace_width_um=250",
             "--router.copper_to_edge_clearance_um=550",
         ],
         check=False, capture_output=True, text=True,

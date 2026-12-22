@@ -70,6 +70,11 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
     assert not tray.isInside(cq.Vector(0.0, 0.0, 5.0)), "Base underside vertical 2x12 dock bay blocked!"
     assert not tray.isInside(cq.Vector(-12.0, 0.0, 5.0)), "Base underside 2x12 PACK+ pins blocked!"
     assert not tray.isInside(cq.Vector(12.0, 0.0, 5.0)), "Base underside 2x12 signal pins blocked!"
+    # 3b. Verify 2x deeper guide-pin sockets (open at Z=7.5, blind-sealed roof intact at Z=8.6 below PCB Z=9.0!)
+    for gx in (-33.0, 33.0):
+        for gy in (-22.0, 22.0):
+            assert not tray.isInside(cq.Vector(gx, gy, 7.5)), f"Guide socket ({gx},{gy}) not deep enough at Z=7.5!"
+            assert tray.isInside(cq.Vector(gx, gy, 8.6)), f"Guide socket ({gx},{gy}) pierced into PCB cavity!"
 
     # 4. Verify M3 standoff continuous load path
     mx = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_x"]) / 2.0

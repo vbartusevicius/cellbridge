@@ -87,18 +87,26 @@ def test_independent_pinout_chirality_and_safety_interlocks() -> None:
         coil_n = pin_to_net[(kref, "A2")]
         assert pin_to_net[("U11", str(17 - ch))] == coil_n
 
-    # 5b. Verify unified compact 2x12 (24P) vertical blind-mate dock J1_DOCK (4x PACK+, 2x NC HV guard, 4x PACK-, 14x Sig) & J4 LCD
+    # 5b. Verify unified compact 2x12 (24P) vertical dock with TWO NC isolation barriers (5-6 & 11-12) + Vgs Zener clamps!
     assert "2x12" in comps["J1_DOCK"].footprint and "Vertical" in comps["J1_DOCK"].footprint
     for p in ("1", "2", "3", "4"):
         assert pin_to_net[("J1_DOCK", p)] == "PACK_POS_RAW"
-    for p in ("5", "6"):
-        assert ("J1_DOCK", p) not in pin_to_net  # 5.08 mm HV air-gap guard!
+    for p in ("5", "6", "11", "12"):
+        assert ("J1_DOCK", p) not in pin_to_net  # Dual 5.08 mm HV & HV<->SELV barriers!
     for p in ("7", "8", "9", "10"):
         assert pin_to_net[("J1_DOCK", p)] == "PACK_NEG"
+    assert pin_to_net[("J1_DOCK", "13")] == "GND"
     assert "1x08" in comps["J4"].footprint
+    # Verify ALL 4 high-side P-MOSFETs have gate-source Zener clamps (Q1, Q_HVS, Q_WAKE, Q_ADAPT_PWR)!
+    for dz in ("DZ1", "DZ_HVS", "DZ_WAKE", "DZ_APWR"):
+        assert dz in comps, f"Missing Vgs Zener clamp {dz}!"
+    # Verify K1 switches strictly <=24V VIN_BUS (NOT 75V PACK_POS!) & D_WAKE_HV cathode (pin 1) blocks 75V backfeed!
+    assert pin_to_net[("K1", "11")] == "VIN_BUS"
+    assert pin_to_net[("D_WAKE_HV", "1")] == "PACK_POS"
+    assert pin_to_net[("D_WAKE_HV", "2")] == "WAKE_DIODE_IN"
 
-    # 6. Verify 75 V Pack TVS (SMCJ70CA) and 15 A Fuse protect PACK_POS
-    assert comps["D4"].value == "SMCJ70CA"
+    # 6. Verify 75 V Pack TVS (SMCJ75CA) and 15 A Fuse protect PACK_POS
+    assert comps["D4"].value == "SMCJ75CA"
     assert pin_to_net[("F1", "1")] == "PACK_POS_RAW"
     assert pin_to_net[("F1", "2")] == "PACK_POS"
 
@@ -112,10 +120,10 @@ def test_relay_matrix_isolation_all_modes() -> None:
     """Verify multi-protocol relay tree K1..K4 cleanly isolates inactive transceivers."""
     _, pin_to_net = _pin_map(BASE_NET)
 
-    # K1 de-energized (NC) isolates PACK_WAKE_SRC from PACK_POS
-    assert pin_to_net[("K1", "11")] == "PACK_POS"
-    assert pin_to_net[("K1", "14")] == "PACK_WAKE_SRC"
-    assert pin_to_net[("K1", "12")] != "PACK_WAKE_SRC"
+    # K1 de-energized (NC) isolates <=24V VIN_BUS from WAKE_K1_OUT (strictly inside G6K 30VDC/1A rating!)
+    assert pin_to_net[("K1", "11")] == "VIN_BUS"
+    assert pin_to_net[("K1", "14")] == "WAKE_K1_OUT"
+    assert pin_to_net[("K1", "12")] != "WAKE_K1_OUT"
 
     # K2 switches DOCK_COM_A/B between Multi-Protocol Bus (NC) and CAN-FD U6 (NO)
     assert pin_to_net[("K2", "11")] == "DOCK_COM_A"

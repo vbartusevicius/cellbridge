@@ -2,13 +2,13 @@ product_name: "CellBridge — Universal 0-75V Battery Diagnostic, Safe-Wake & BM
 product_codename: "cellbridge"
 portfolio_priority: 2
 stage: "STAGE_1_PROTOTYPE_AND_VERIFICATION"
-last_pulse_date: "2026-12-21"
+last_pulse_date: "2026-12-22"
 physical_units_built: 0
 units_sold: 0
 
 positioning:
-  archetype: "Smart Universal Base + Keyed Swappable Brand Adapters (0-75V Ready from Rev A)"
-  form_factor: "Rugged garage bench/handheld instrument with recessed 1.3-inch OLED, living-hinge buttons, RGB status lightbar, USB-C PD + 12-24V XT60 input, and keyed Universal Battery Dock"
+  archetype: "Smart Universal Base + Keyed Swappable Brand Adapters (0-75V Ready from Rev A.2)"
+  form_factor: "Rugged garage bench/handheld console with 2.8-inch SPI IPS LCD, 3x hidden 0.40mm through-plastic LEDs, 3x C-shaped living-hinge buttons, USB-C + 5.5x2.1mm 5A DC jack, and straight-down (-Z) vertical drop-in 2x12 blind-mate dock"
   target_customers:
     - "Independent power-tool & cordless battery repair workshops"
     - "Tool rental yards & construction equipment fleet managers"
@@ -58,7 +58,7 @@ stage_exit_criteria:
   - id: "S1-4"
     description: "Independent pre-EVT multi-agent adversarial gate review (/hardware-product-os:gate-review) committed under product/reviews/"
     status: "PASS"
-    evidence: "product/reviews/gate-S1-2026-12-21.md (all 8 initial FAILs remediated & re-verified; CONDITIONAL-GO for EVT-5 bench prototype only)"
+    evidence: "product/reviews/gate-S1-2026-12-22.md (Rev A.2: all 9 independent audit FAILs remediated & re-verified incl. 1:1 24P dock chirality proof, Vgs Zener clamps, 50V/42V XL6019 + 0.60mm HV clearance on 5 adapter PCBs, cantilever snap-latches + 2x taller guide pins; CONDITIONAL-GO for EVT-5 bench prototype only)"
 
 open_blockers:
   - "PHYSICAL EVT-5 BUILD & BENCH VALIDATION (NEXT GATE): User approval required before any spend; check live LCSC stock on U1/U2/K1-K4/U6/U8/U5, fabricate EVT-5 boards + MJF/FDM shells, acquire 6-8 dead/locked packs, and commit measured waveforms & captures under bench/results/"

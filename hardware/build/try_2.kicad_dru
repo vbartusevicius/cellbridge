@@ -21,7 +21,7 @@
 
 (rule "battery_hv_75v_clearance"
   (condition "A.NetName == 'PACK_POS' || A.NetName == 'PACK_POS_FUSED' || A.NetName == 'PACK_WAKE_SRC' || A.NetName == 'PACK_LOAD_DRAIN'")
-  (constraint clearance (min 0.38mm)))
+  (constraint clearance (min 0.50mm)))
 
 (rule "vin_ext_28v_clearance"
   (condition "A.NetName == 'VIN_RAW' || A.NetName == 'VIN_EXT' || A.NetName == 'VIN_BUS'")

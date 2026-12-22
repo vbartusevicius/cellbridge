@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_circuits.py")
-    (date "12/22/2026 08:47 AM")
+    (date "12/22/2026 09:22 AM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -1164,14 +1164,14 @@
       (tstamps "5175057a-ce6c-51d3-989b-7a4534e2319f"))
     (comp
       (ref "D1")
-      (value "5.0SMDJ24CA")
+      (value "5.0SMDJ26CA")
       (description "")
       (footprint "Diode_SMD:D_SMC")
       (fields
         (field
-          (name "MPN") "5.0SMDJ24CA")
+          (name "MPN") "5.0SMDJ26CA")
         (field
-          (name "LCSC") "C284111")
+          (name "LCSC") "C284112")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -1260,14 +1260,14 @@
       (tstamps "a31abf81-24ee-5c50-91fe-d4cecac4e7dd"))
     (comp
       (ref "D4")
-      (value "SMCJ70CA")
+      (value "SMCJ75CA")
       (description "")
       (footprint "Diode_SMD:D_SMC")
       (fields
         (field
-          (name "MPN") "SMCJ70CA")
+          (name "MPN") "SMCJ75CA")
         (field
-          (name "LCSC") "C128833")
+          (name "LCSC") "C115095")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -1322,6 +1322,102 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "85bd263f-ea2a-5b7c-b864-0abe73925376"))
+    (comp
+      (ref "DZ_APWR")
+      (value "BZT52C8V2")
+      (description "")
+      (footprint "Diode_SMD:D_SOD-123")
+      (fields
+        (field
+          (name "MPN") "BZT52C8V2")
+        (field
+          (name "LCSC") "C8060")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SOD-123")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "DZ_APWR")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "1f0f75ec-475b-56c1-a121-0429977e1f13"))
+    (comp
+      (ref "DZ_HVS")
+      (value "BZT52C12")
+      (description "")
+      (footprint "Diode_SMD:D_SOD-123")
+      (fields
+        (field
+          (name "MPN") "BZT52C12")
+        (field
+          (name "LCSC") "C8062")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SOD-123")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "DZ_HVS")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "9de07f39-f79e-5cd8-b0d4-7f862866d7ec"))
+    (comp
+      (ref "DZ_WAKE")
+      (value "BZT52C12")
+      (description "")
+      (footprint "Diode_SMD:D_SOD-123")
+      (fields
+        (field
+          (name "MPN") "BZT52C12")
+        (field
+          (name "LCSC") "C8062")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SOD-123")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "DZ_WAKE")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "01f1dca5-2de0-5b73-821c-daf1e8980d57"))
     (comp
       (ref "D_1W_CLMP")
       (value "BAT54S")
@@ -1643,6 +1739,38 @@
       (component_classes)
       (tstamps "1d156de0-2132-535d-8264-82e901979b16"))
     (comp
+      (ref "D_WAKE_HV")
+      (value "US1M_1000V")
+      (description "")
+      (footprint "Diode_SMD:D_SMA")
+      (fields
+        (field
+          (name "MPN") "US1M")
+        (field
+          (name "LCSC") "C64898")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "Changjiang Electronics")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Diode_SMD:D_SMA")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "D_WAKE_HV")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "D"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "db71cf91-383b-55b7-beaa-9f1feee9c57e"))
+    (comp
       (ref "F1")
       (value "15A_75V")
       (description "")
@@ -1777,13 +1905,13 @@
       (footprint "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical")
       (fields
         (field
-          (name "MPN") "DC3-24P-2.54-V")
+          (name "MPN") "61302421121")
         (field
           (name "LCSC") "HAND_FIT")
         (field
           (name "JLC_Class") "HandFit")
         (field
-          (name "Manufacturer") "BOOMELE / Wurth")
+          (name "Manufacturer") "Wurth Elektronik")
         (field
           (name "Description"))
         (field
@@ -1868,18 +1996,18 @@
       (tstamps "c449faf0-e5d1-5f09-ba34-b969c94251c8"))
     (comp
       (ref "J5")
-      (value "DC_IN_12_24V")
+      (value "DC_IN_12_24V_5A")
       (description "")
       (footprint "Connector_BarrelJack:BarrelJack_Horizontal")
       (fields
         (field
-          (name "MPN") "DC-005-5.5x2.1")
+          (name "MPN") "PJ-002AH")
         (field
           (name "LCSC") "HAND_FIT")
         (field
           (name "JLC_Class") "HandFit")
         (field
-          (name "Manufacturer") "Generic")
+          (name "Manufacturer") "CUI Devices")
         (field
           (name "Description"))
         (field
@@ -3083,6 +3211,38 @@
       (component_classes)
       (tstamps "1950c09a-76b2-536c-81e8-8be4899a2a20"))
     (comp
+      (ref "R_APWR_C")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_APWR_C")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "e037e156-a36f-5dbb-9382-43f2ae34d6e3"))
+    (comp
       (ref "R_APWR_GS")
       (value "10k")
       (description "")
@@ -3467,6 +3627,38 @@
       (component_classes)
       (tstamps "b7b82735-ca7b-524d-84dc-88195ce626ba"))
     (comp
+      (ref "R_BAL5_TIE")
+      (value "100R")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1000T5E")
+        (field
+          (name "LCSC") "C17408")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_BAL5_TIE")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "d6d1ea38-c117-53f7-b9ce-2b9ff429de48"))
+    (comp
       (ref "R_BLD1")
       (value "100R_1206")
       (description "")
@@ -3850,6 +4042,38 @@
         (tstamps "/"))
       (component_classes)
       (tstamps "389dbb20-42ba-5ddf-9871-c80d588b29bd"))
+    (comp
+      (ref "R_COMD_TIE")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_COMD_TIE")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "2c1e3285-bb93-5ebe-a669-40587bbb1690"))
     (comp
       (ref "R_ESP_EN_PU")
       (value "10k")
@@ -4268,14 +4492,14 @@
       (tstamps "95b6ff07-f6eb-5631-8073-150f8f675879"))
     (comp
       (ref "R_LD1")
-      (value "33R_1W")
+      (value "150R_1W")
       (description "")
       (footprint "Resistor_SMD:R_2512_6332Metric")
       (fields
         (field
-          (name "MPN") "25121WF330JT4E")
+          (name "MPN") "25121WF1500T4E")
         (field
-          (name "LCSC") "C25457")
+          (name "LCSC") "C25445")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -4300,14 +4524,14 @@
       (tstamps "86bc25e9-1138-5a93-962d-4e3be5da548d"))
     (comp
       (ref "R_LD2")
-      (value "33R_1W")
+      (value "150R_1W")
       (description "")
       (footprint "Resistor_SMD:R_2512_6332Metric")
       (fields
         (field
-          (name "MPN") "25121WF330JT4E")
+          (name "MPN") "25121WF1500T4E")
         (field
-          (name "LCSC") "C25457")
+          (name "LCSC") "C25445")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -4332,14 +4556,14 @@
       (tstamps "4fd60e1c-b2a2-559d-845d-5fe5e2722516"))
     (comp
       (ref "R_LD3")
-      (value "33R_1W")
+      (value "150R_1W")
       (description "")
       (footprint "Resistor_SMD:R_2512_6332Metric")
       (fields
         (field
-          (name "MPN") "25121WF330JT4E")
+          (name "MPN") "25121WF1500T4E")
         (field
-          (name "LCSC") "C25457")
+          (name "LCSC") "C25445")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -4364,14 +4588,14 @@
       (tstamps "5bf15567-a725-5bf6-ba4c-87c81bf3f817"))
     (comp
       (ref "R_LD4")
-      (value "33R_1W")
+      (value "150R_1W")
       (description "")
       (footprint "Resistor_SMD:R_2512_6332Metric")
       (fields
         (field
-          (name "MPN") "25121WF330JT4E")
+          (name "MPN") "25121WF1500T4E")
         (field
-          (name "LCSC") "C25457")
+          (name "LCSC") "C25445")
         (field
           (name "JLC_Class") "Extended")
         (field
@@ -5483,6 +5707,38 @@
       (component_classes)
       (tstamps "d4057ba5-719c-5472-bd0c-a2071a82d7b8"))
     (comp
+      (ref "R_WAKE_C")
+      (value "10k")
+      (description "")
+      (footprint "Resistor_SMD:R_0805_2012Metric")
+      (fields
+        (field
+          (name "MPN") "0805W8F1002T5E")
+        (field
+          (name "LCSC") "C17414")
+        (field
+          (name "JLC_Class") "Basic")
+        (field
+          (name "Manufacturer") "UNI-ROYAL")
+        (field
+          (name "Description"))
+        (field
+          (name "Footprint") "Resistor_SMD:R_0805_2012Metric")
+        (field
+          (name "Datasheet"))
+        (field
+          (name "SKiDL Tag") "R_WAKE_C")
+        (field
+          (name "SKiDL Line") "circuit_base.py:44"))
+      (libsource
+        (lib "NO_LIB")
+        (part "R"))
+      (sheetpath
+        (names "/")
+        (tstamps "/"))
+      (component_classes)
+      (tstamps "cf57cc76-d00b-5f28-af8b-caddbfd811cf"))
+    (comp
       (ref "R_WAKE_GS")
       (value "10k")
       (description "")
@@ -6141,7 +6397,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "11")
+        (pin "14")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_AID_1W")
@@ -6181,7 +6437,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "J1_DOCK")
-        (pin "12")
+        (pin "15")
         (pintype "UNSPECIFIED")))
     (net
       (code 5)
@@ -6833,7 +7089,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "19")
+        (pin "21")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B1_TOP")
@@ -6849,7 +7105,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "20")
+        (pin "22")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B2_TOP")
@@ -6865,7 +7121,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "21")
+        (pin "23")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B3_TOP")
@@ -6881,7 +7137,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "22")
+        (pin "24")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_B4_TOP")
@@ -6896,12 +7152,12 @@
       (name "DOCK_BAL_C5")
       (class "Default")
       (node
-        (ref "J1_DOCK")
-        (pin "23")
-        (pintype "UNSPECIFIED"))
-      (node
         (ref "R_B5_TOP")
         (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_BAL5_TIE")
+        (pin "2")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_BLD5")
@@ -6913,7 +7169,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "13")
+        (pin "16")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K2")
@@ -6925,7 +7181,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "14")
+        (pin "17")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K2")
@@ -6937,7 +7193,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "15")
+        (pin "18")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_COMC")
@@ -6948,11 +7204,11 @@
       (name "DOCK_COM_D")
       (class "Default")
       (node
-        (ref "J1_DOCK")
-        (pin "16")
+        (ref "R_COMD")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "R_COMD")
+        (ref "R_COMD_TIE")
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
@@ -6961,7 +7217,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "18")
+        (pin "20")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_IDRES_PU")
@@ -6977,7 +7233,7 @@
       (class "Default")
       (node
         (ref "J1_DOCK")
-        (pin "17")
+        (pin "19")
         (pintype "UNSPECIFIED"))
       (node
         (ref "K4")
@@ -7433,7 +7689,7 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "J1_DOCK")
-        (pin "24")
+        (pin "13")
         (pintype "UNSPECIFIED"))
       (node
         (ref "J2")
@@ -7577,6 +7833,10 @@
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_CC2")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_COMD_TIE")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
@@ -8876,16 +9136,24 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
+        (ref "DZ_HVS")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "D_WAKE_HV")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
         (ref "F1")
         (pin "2")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "K1")
-        (pin "11")
-        (pintype "UNSPECIFIED"))
-      (node
         (ref "Q_HVS")
         (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_BAL5_TIE")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_HVS_GS")
@@ -8945,18 +9213,6 @@
         (pintype "UNSPECIFIED")))
     (net
       (code 136)
-      (name "PACK_WAKE_SRC")
-      (class "Default")
-      (node
-        (ref "K1")
-        (pin "14")
-        (pintype "UNSPECIFIED"))
-      (node
-        (ref "R_WAKE_LIM")
-        (pin "2")
-        (pintype "UNSPECIFIED")))
-    (net
-      (code 137)
       (name "PULSE_LOAD_EN")
       (class "Default")
       (node
@@ -8972,7 +9228,7 @@
         (pin "47")
         (pintype "UNSPECIFIED")))
     (net
-      (code 138)
+      (code 137)
       (name "Q1_GATE")
       (class "Default")
       (node
@@ -8988,7 +9244,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 139)
+      (code 138)
       (name "Q_APWR_B")
       (class "Default")
       (node
@@ -9000,19 +9256,35 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 140)
+      (code 139)
       (name "Q_APWR_G")
       (class "Default")
+      (node
+        (ref "DZ_APWR")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
       (node
         (ref "Q_ADAPT_PWR")
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
+        (ref "R_APWR_C")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_APWR_GS")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 140)
+      (name "Q_APWR_G_R")
+      (class "Default")
+      (node
         (ref "Q_APWR_DRV")
         (pin "3")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "R_APWR_GS")
+        (ref "R_APWR_C")
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
@@ -9031,6 +9303,10 @@
       (code 142)
       (name "Q_HVS_G")
       (class "Default")
+      (node
+        (ref "DZ_HVS")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
       (node
         (ref "Q_HVS")
         (pin "1")
@@ -9088,12 +9364,16 @@
       (name "Q_WAKE_G")
       (class "Default")
       (node
+        (ref "DZ_WAKE")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
         (ref "Q_WAKE")
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "Q_WAKE_DRV")
-        (pin "3")
+        (ref "R_WAKE_C")
+        (pin "1")
         (pintype "UNSPECIFIED"))
       (node
         (ref "R_WAKE_GS")
@@ -9101,6 +9381,18 @@
         (pintype "UNSPECIFIED")))
     (net
       (code 147)
+      (name "Q_WAKE_G_R")
+      (class "Default")
+      (node
+        (ref "Q_WAKE_DRV")
+        (pin "3")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_WAKE_C")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 148)
       (name "RLY_K1_WAKE")
       (class "Default")
       (node
@@ -9112,7 +9404,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 148)
+      (code 149)
       (name "RLY_K2_CAN")
       (class "Default")
       (node
@@ -9124,7 +9416,7 @@
         (pin "2")
         (pintype "UNSPECIFIED")))
     (net
-      (code 149)
+      (code 150)
       (name "RLY_K3_HVUART")
       (class "Default")
       (node
@@ -9136,7 +9428,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 150)
+      (code 151)
       (name "RLY_K4_NTC_REF")
       (class "Default")
       (node
@@ -9148,7 +9440,7 @@
         (pin "4")
         (pintype "UNSPECIFIED")))
     (net
-      (code 151)
+      (code 152)
       (name "SMBUS_I2C_EN")
       (class "Default")
       (node
@@ -9156,7 +9448,7 @@
         (pin "77")
         (pintype "UNSPECIFIED")))
     (net
-      (code 152)
+      (code 153)
       (name "STAT_HEARTBEAT")
       (class "Default")
       (node
@@ -9164,7 +9456,7 @@
         (pin "95")
         (pintype "UNSPECIFIED")))
     (net
-      (code 153)
+      (code 154)
       (name "SWCLK")
       (class "Default")
       (node
@@ -9180,7 +9472,7 @@
         (pin "29")
         (pintype "UNSPECIFIED")))
     (net
-      (code 154)
+      (code 155)
       (name "SWDIO")
       (class "Default")
       (node
@@ -9196,7 +9488,7 @@
         (pin "28")
         (pintype "UNSPECIFIED")))
     (net
-      (code 155)
+      (code 156)
       (name "SWO")
       (class "Default")
       (node
@@ -9204,7 +9496,7 @@
         (pin "89")
         (pintype "UNSPECIFIED")))
     (net
-      (code 156)
+      (code 157)
       (name "USB_CC1")
       (class "Default")
       (node
@@ -9216,7 +9508,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 157)
+      (code 158)
       (name "USB_CC2")
       (class "Default")
       (node
@@ -9228,7 +9520,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 158)
+      (code 159)
       (name "USB_CONN_DM")
       (class "Default")
       (node
@@ -9252,7 +9544,7 @@
         (pin "23")
         (pintype "UNSPECIFIED")))
     (net
-      (code 159)
+      (code 160)
       (name "USB_CONN_DP")
       (class "Default")
       (node
@@ -9276,7 +9568,7 @@
         (pin "24")
         (pintype "UNSPECIFIED")))
     (net
-      (code 160)
+      (code 161)
       (name "USB_FS_DM")
       (class "Default")
       (node
@@ -9284,7 +9576,7 @@
         (pin "70")
         (pintype "UNSPECIFIED")))
     (net
-      (code 161)
+      (code 162)
       (name "USB_FS_DP")
       (class "Default")
       (node
@@ -9292,7 +9584,7 @@
         (pin "71")
         (pintype "UNSPECIFIED")))
     (net
-      (code 162)
+      (code 163)
       (name "USB_VBUS_SENSE")
       (class "Default")
       (node
@@ -9308,7 +9600,7 @@
         (pin "44")
         (pintype "UNSPECIFIED")))
     (net
-      (code 163)
+      (code 164)
       (name "VBUS_USB")
       (class "Default")
       (node
@@ -9340,7 +9632,7 @@
         (pin "5")
         (pintype "UNSPECIFIED")))
     (net
-      (code 164)
+      (code 165)
       (name "VIN_BUS")
       (class "Default")
       (node
@@ -9364,8 +9656,12 @@
         (pin "1")
         (pintype "UNSPECIFIED"))
       (node
-        (ref "D_WAKE_BLK")
-        (pin "2")
+        (ref "DZ_APWR")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "K1")
+        (pin "11")
         (pintype "UNSPECIFIED"))
       (node
         (ref "Q_ADAPT_PWR")
@@ -9392,7 +9688,7 @@
         (pin "7")
         (pintype "UNSPECIFIED")))
     (net
-      (code 165)
+      (code 166)
       (name "VIN_EXT")
       (class "Default")
       (node
@@ -9416,7 +9712,7 @@
         (pin "3")
         (pintype "UNSPECIFIED")))
     (net
-      (code 166)
+      (code 167)
       (name "VIN_FUSED")
       (class "Default")
       (node
@@ -9440,7 +9736,7 @@
         (pin "8")
         (pintype "UNSPECIFIED")))
     (net
-      (code 167)
+      (code 168)
       (name "VIN_RAW")
       (class "Default")
       (node
@@ -9456,7 +9752,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 168)
+      (code 169)
       (name "WAKE_CC_EN")
       (class "Default")
       (node
@@ -9472,9 +9768,37 @@
         (pin "18")
         (pintype "UNSPECIFIED")))
     (net
-      (code 169)
+      (code 170)
+      (name "WAKE_DIODE_IN")
+      (class "Default")
+      (node
+        (ref "D_WAKE_HV")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "R_WAKE_LIM")
+        (pin "2")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 171)
+      (name "WAKE_K1_OUT")
+      (class "Default")
+      (node
+        (ref "D_WAKE_BLK")
+        (pin "2")
+        (pintype "UNSPECIFIED"))
+      (node
+        (ref "K1")
+        (pin "14")
+        (pintype "UNSPECIFIED")))
+    (net
+      (code 172)
       (name "WAKE_SRC_PRE")
       (class "Default")
+      (node
+        (ref "DZ_WAKE")
+        (pin "1")
+        (pintype "UNSPECIFIED"))
       (node
         (ref "D_WAKE_BLK")
         (pin "1")
@@ -9488,7 +9812,7 @@
         (pin "1")
         (pintype "UNSPECIFIED")))
     (net
-      (code 170)
+      (code 173)
       (name "WAKE_SRC_SW")
       (class "Default")
       (node

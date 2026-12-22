@@ -70,6 +70,8 @@ def _add_gnd_zone(board: pcbnew.BOARD, w: float, h: float, layer: int) -> None:
     zone.SetLocalClearance(pcbnew.FromMM(0.20))
     zone.SetThermalReliefGap(pcbnew.FromMM(0.25))
     zone.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.30))
+    zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    zone.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
     poly = zone.Outline()
     poly.NewOutline()
     inset = 0.50
@@ -267,8 +269,8 @@ def _apply_klc_silkscreen_hygiene(board: pcbnew.BOARD, bw: float, bh: float) -> 
             fx0, fy0 = pcbnew.ToMM(fbb.GetLeft()), pcbnew.ToMM(fbb.GetTop())
             fx1, fy1 = pcbnew.ToMM(fbb.GetRight()), pcbnew.ToMM(fbb.GetBottom())
             fcx, fcy = (fx0 + fx1) / 2.0, (fy0 + fy1) / 2.0
-            size = (0.88 if ref.startswith(("U", "J", "K", "SW", "BZ")) else 0.72) if is_maj else 0.56
-            thick = 0.14 if is_maj else 0.12
+            size = (0.90 if ref.startswith(("U", "J", "K", "SW", "BZ")) else 0.80) if is_maj else 0.80
+            thick = 0.15 if is_maj else 0.14
             offsets = (0.95, 1.50, 2.20) if is_maj else (0.75, 1.25)
             cands: list[tuple[float, float]] = []
             for pad_off in offsets:

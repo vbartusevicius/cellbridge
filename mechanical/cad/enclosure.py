@@ -105,7 +105,20 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .center(0.0, 0.0)
         .box(78.0, 56.0, 4.8, centered=(True, True, False))
     )
-    # 4x Tapered vertical alignment guide-pin sockets (engage 3mm BEFORE the 2x12 pins touch!)
+    # 4x Reinforced Internal Guide-Pin Socket Bosses (Z = 5.6 .. 8.8 mm, 0.20 mm below PCB bottom Z=9.0!)
+    # Gives 2x deeper vertical guide sockets so the 4 tapered adapter pins lock X/Y ~4mm BEFORE the 2x12 pins touch!
+    for gx in (-33.0, 33.0):
+        for gy in (-22.0, 22.0):
+            gp_boss = (
+                cq.Workplane("XY")
+                .workplane(offset=floor + 3.0)
+                .center(gx, gy)
+                .circle(4.3)
+                .extrude(pcb_z0 - 0.20 - (floor + 3.0))
+            )
+            tray = tray.union(gp_boss)
+
+    # 4x Deep Vertical Alignment Guide-Pin Sockets (Z = 3.8 .. 8.3 mm -> 4.5 mm deep blind sockets, 0.5 mm roof left!)
     for gx in (-33.0, 33.0):
         for gy in (-22.0, 22.0):
             gp_sock = (
@@ -113,7 +126,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
                 .workplane(offset=3.8)
                 .center(gx, gy)
                 .circle(2.65)
-                .extrude(2.0)
+                .extrude(4.5)
             )
             dock_pocket = dock_pocket.union(gp_sock)
     # Asymmetric vertical anti-reversal polarization slots (+Y 4.2 mm vs -Y 6.2 mm)

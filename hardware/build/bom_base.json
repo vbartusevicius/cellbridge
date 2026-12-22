@@ -316,10 +316,10 @@
   },
   {
     "ref": "D1",
-    "value": "5.0SMDJ24CA",
+    "value": "5.0SMDJ26CA",
     "footprint": "Diode_SMD:D_SMC",
-    "mpn": "5.0SMDJ24CA",
-    "lcsc": "C284111",
+    "mpn": "5.0SMDJ26CA",
+    "lcsc": "C284112",
     "jlc_class": "Extended",
     "manufacturer": "Littelfuse"
   },
@@ -343,15 +343,42 @@
   },
   {
     "ref": "D4",
-    "value": "SMCJ70CA",
+    "value": "SMCJ75CA",
     "footprint": "Diode_SMD:D_SMC",
-    "mpn": "SMCJ70CA",
-    "lcsc": "C128833",
+    "mpn": "SMCJ75CA",
+    "lcsc": "C115095",
     "jlc_class": "Extended",
     "manufacturer": "Littelfuse"
   },
   {
     "ref": "DZ1",
+    "value": "BZT52C12",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "mpn": "BZT52C12",
+    "lcsc": "C8062",
+    "jlc_class": "Basic",
+    "manufacturer": "Changjiang Electronics"
+  },
+  {
+    "ref": "DZ_APWR",
+    "value": "BZT52C8V2",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "mpn": "BZT52C8V2",
+    "lcsc": "C8060",
+    "jlc_class": "Basic",
+    "manufacturer": "Changjiang Electronics"
+  },
+  {
+    "ref": "DZ_HVS",
+    "value": "BZT52C12",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "mpn": "BZT52C12",
+    "lcsc": "C8062",
+    "jlc_class": "Basic",
+    "manufacturer": "Changjiang Electronics"
+  },
+  {
+    "ref": "DZ_WAKE",
     "value": "BZT52C12",
     "footprint": "Diode_SMD:D_SOD-123",
     "mpn": "BZT52C12",
@@ -450,6 +477,15 @@
     "manufacturer": "Changjiang Electronics"
   },
   {
+    "ref": "D_WAKE_HV",
+    "value": "US1M_1000V",
+    "footprint": "Diode_SMD:D_SMA",
+    "mpn": "US1M",
+    "lcsc": "C64898",
+    "jlc_class": "Basic",
+    "manufacturer": "Changjiang Electronics"
+  },
+  {
     "ref": "F1",
     "value": "15A_75V",
     "footprint": "Fuse:Fuse_2512_6332Metric",
@@ -489,10 +525,10 @@
     "ref": "J1_DOCK",
     "value": "DOCK_24P_75V_12A",
     "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x12_P2.54mm_Vertical",
-    "mpn": "DC3-24P-2.54-V",
+    "mpn": "61302421121",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "BOOMELE / Wurth"
+    "manufacturer": "Wurth Elektronik"
   },
   {
     "ref": "J2",
@@ -514,12 +550,12 @@
   },
   {
     "ref": "J5",
-    "value": "DC_IN_12_24V",
+    "value": "DC_IN_12_24V_5A",
     "footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
-    "mpn": "DC-005-5.5x2.1",
+    "mpn": "PJ-002AH",
     "lcsc": "HAND_FIT",
     "jlc_class": "HandFit",
-    "manufacturer": "Generic"
+    "manufacturer": "CUI Devices"
   },
   {
     "ref": "K1",
@@ -855,6 +891,15 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
+    "ref": "R_APWR_C",
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1002T5E",
+    "lcsc": "C17414",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
     "ref": "R_APWR_GS",
     "value": "10k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
@@ -963,6 +1008,15 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
+    "ref": "R_BAL5_TIE",
+    "value": "100R",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1000T5E",
+    "lcsc": "C17408",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
     "ref": "R_BLD1",
     "value": "100R_1206",
     "footprint": "Resistor_SMD:R_1206_3216Metric",
@@ -1067,6 +1121,15 @@
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1001T5E",
     "lcsc": "C17513",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R_COMD_TIE",
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1002T5E",
+    "lcsc": "C17414",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1189,37 +1252,37 @@
   },
   {
     "ref": "R_LD1",
-    "value": "33R_1W",
+    "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF330JT4E",
-    "lcsc": "C25457",
+    "mpn": "25121WF1500T4E",
+    "lcsc": "C25445",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R_LD2",
-    "value": "33R_1W",
+    "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF330JT4E",
-    "lcsc": "C25457",
+    "mpn": "25121WF1500T4E",
+    "lcsc": "C25445",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R_LD3",
-    "value": "33R_1W",
+    "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF330JT4E",
-    "lcsc": "C25457",
+    "mpn": "25121WF1500T4E",
+    "lcsc": "C25445",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R_LD4",
-    "value": "33R_1W",
+    "value": "150R_1W",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF330JT4E",
-    "lcsc": "C25457",
+    "mpn": "25121WF1500T4E",
+    "lcsc": "C25445",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1522,6 +1585,15 @@
   },
   {
     "ref": "R_WAKE_B",
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1002T5E",
+    "lcsc": "C17414",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R_WAKE_C",
     "value": "10k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
     "mpn": "0805W8F1002T5E",

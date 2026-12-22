@@ -1,13 +1,14 @@
 currency: "EUR"
-last_updated: "2026-12-21"
+last_updated: "2026-12-22"
 pricing_status: "PROVISIONAL_ESTIMATE"
-retail_price_note: "Updated post pre-EVT Gate Review: 229.00 EUR ex-VAT Base-Only, 249.00 EUR ex-VAT Base + 1 Adapter, 329.00 EUR Workshop Kit (Base + 4 core adapters + internal balance clip); spare adapters 29.00-39.00 EUR ex-VAT (est.)."
+retail_price_note: "Updated post Rev A.2 Gate Review: 229.00 EUR ex-VAT Base-Only, 249.00 EUR ex-VAT Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters + internal balance clip); spare adapters 39.00 EUR (42.00 EUR DeWalt 60V HV boost) ex-VAT (est.) to hold >=55% DTC GM."
 target_retail_ex_vat_eur: 229.00
 sku_pricing_ex_vat_eur:
   base_only_eur: 229.00
   base_plus_1_adapter_eur: 249.00
-  workshop_kit_4_adapters_eur: 329.00
-  spare_adapter_cartridge_eur: 34.00
+  workshop_kit_4_adapters_eur: 349.00
+  spare_adapter_cartridge_eur: 39.00
+  spare_adapter_dewalt_hv_eur: 42.00
 
 margin_guardrails:
   dtc_min_gross_margin_pct: 55.0

@@ -17,7 +17,7 @@ from typing import Sequence
 
 import cadquery as cq
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFont
 
 
 @dataclass(frozen=True)
