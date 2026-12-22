@@ -1,88 +1,120 @@
-# CellBridge EVT Rev A.2 — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
+# CellBridge EVT Rev A.3 — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
 # These OEM / aftermarket replacement tool-side battery terminal blade blocks are NOT carried by LCSC/JLCPCB.
-# Each block snaps into its corresponding 3D-printed CellBridge Brand Adapter Cartridge and solders directly
-# into the J_BATT pads on that adapter's dedicated 2-layer KiCad PCB.
+#
+# HARDENED MECHANICAL & ELECTRICAL INTEGRATION (Zero PCB Stress!):
+#   1. Mechanical: Each OEM terminal block is CLAMPED inside a 2-piece bolted adapter cartridge
+#      (Upper Dock Carrier + Lower Brand Battery Rail Shoe fastened by 4x M3 bolts into heat-set inserts)
+#      with solid 4 mm plastic backstop ribs behind the terminal housing so 100% of pack slam & pull-out
+#      force transfers into the enclosure walls — NEVER into the PCB.
+#   2. Electrical Power (B+, B-): Short (35 mm) flexible 14 AWG (2.5 mm^2) silicone pigtails solder from
+#      the OEM terminal spade tabs into heavy Ø 2.4 mm plated solder cups P1/P2 WITH built-in PCB
+#      wire-weave strain-relief holes on each Adapter PCB.
+#   3. Electrical Signals (COM, TH, ID, C1-C4, HV_WAKE): 22-24 AWG silicone harness terminates in a
+#      keyed JST-XH (2.50 mm) plug mating to J2 on the Adapter PCB for 2-minute field serviceability.
+#
+# PHYSICAL CALIPER GATE (Mandatory before final DVT adapter prints):
+#   Power-tool OEMs do not publish 3D CAD of spare terminal blocks. Rail profiles below are based on
+#   published community CAD measurements (0.3 mm FDM sliding clearance). Before final DVT shells,
+#   order 1x of each ~EUR 3-4 OEM block (~EUR 17 total) and caliper-verify:
+#     (a) outer housing W x L x H & mounting ear steps,
+#     (b) exact blade X/Y coordinates & Z protrusion, and
+#     (c) battery rail width/neck/latch pocket on a real physical pack.
 
-schema_version: 1
-category: "Order-Elsewhere (Non-LCSC / Mechanical Terminal Blocks)"
+schema_version: 2
+category: "Order-Elsewhere (Non-LCSC / Hardened Clamped Terminal Blocks)"
 currency: "EUR"
 
 vendor_connectors:
   - adapter_id: "makita_lxt"
     brand: "Makita 18V LXT"
-    part_role: "3-Blade Tool-Side Battery Terminal Block (Yellow/Black)"
+    part_role: "3-Blade Tool-Side Battery Terminal Block (Yellow/Black) — Clamped in 2-Piece Shell"
     oem_mpn: "643852-2"
     alt_mpns: ["643860-3", "643899-6"]
     pins: 3
-    pinout: ["1: B+ (18V/21V)", "2: TH/DATA (1-Wire Yellow)", "3: B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1 (JST-XH): TH/DATA (1-Wire)", "J2.2 (JST-XH): NTC", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 25
     current_rating_a: 30
-    blade_pitch_mm: "B+ to B- 40.0 mm, TH center-offset"
+    blade_pitch_mm: "B+ to B- 39.0-40.0 mm (6.35x0.8mm spades), center-offset yellow 1-Wire blade"
+    rail_profile_mm: "Male outward T-rails: 50.4 mm over tongues, 43.4 mm neck, 3.7 mm lip gap, 2.3 mm tongue (researched CAD; caliper-verify)"
+    pocket_opening_mm: "42.0 x 14.0 mm clamped pocket w/ 4 mm rear backstop"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 2.80)"
     order_from: ["Makita OEM Spare Parts (eReplacementParts / PartShopDirect)", "AliExpress / Amazon 'Makita 643852-2 battery terminal block'"]
     est_unit_price_eur: 2.80
     lead_time_days: 7
-    adapter_pcb_ref: "J_BATT"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B2B-XH-A)"
 
   - adapter_id: "milwaukee_m18"
     brand: "Milwaukee M18 (XC / HO / Forge)"
-    part_role: "5-Blade Tool-Side M18 Battery Terminal Block"
+    part_role: "5-Blade Tool-Side M18 Battery Terminal Block — Clamped in 2-Piece Shell"
     oem_mpn: "4931465347"
     alt_mpns: ["22-56-0210", "M18-TERM-5P"]
     pins: 5
-    pinout: ["1: B+ (18V/21V)", "2: J2 (UART RX/TX)", "3: J1 (UART Wake/Data)", "4: TH/ID", "5: B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: J1 UART", "J2.2: J2 UART", "J2.3: TH/ID", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 25
     current_rating_a: 35
     blade_pitch_mm: "5-blade M18 tool block (outer B+/B- 42.0 mm)"
+    rail_profile_mm: "Male outward T-rails: 54.4 mm over tongues, 46.9 mm neck, 3.9 mm lip gap, 2.5 mm tongue (researched CAD; caliper-verify)"
+    pocket_opening_mm: "45.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.40)"
     order_from: ["Milwaukee OEM Parts (eReplacementParts / PowerToolSpares)", "AliExpress / eBay 'Milwaukee M18 5-pin battery terminal connector'"]
     est_unit_price_eur: 3.40
     lead_time_days: 10
-    adapter_pcb_ref: "J_BATT"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B3B-XH-A)"
 
   - adapter_id: "hikoki_multivolt"
     brand: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
-    part_role: "5-Blade Tool/Charger-Side BSL/MV Terminal Block (w/ C+ Wake Blade)"
+    part_role: "5-Blade Tool/Charger-Side BSL/MV Terminal Block (w/ C+ Wake Blade) — Clamped in 2-Piece Shell"
     oem_mpn: "339383"
     alt_mpns: ["371750", "BSL-MV-5P"]
     pins: 5
-    pinout: ["1: B+ (18V/36V)", "2: C+ (42V Wake/Charge)", "3: T (Thermistor)", "4: LD/DATA (UART)", "5: B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (18V/36V)", "J2.1: C+ (42V Wake)", "J2.2: T (NTC)", "J2.3: LD/DATA", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 45
     current_rating_a: 30
     blade_pitch_mm: "5-blade HiKOKI slide block (outer B+/B- 44.0 mm)"
+    rail_profile_mm: "Male outward T-rails (open-ended for BSL36B18 8Ah): ~52.0 mm over tongues, 45.0 mm neck, 3.8 mm lip gap (ESTIMATED; caliper-verify)"
+    pocket_opening_mm: "46.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.60)"
     order_from: ["HiKOKI OEM Spare Parts (hikoki-powertools.eu)", "AliExpress / eBay 'Hitachi HiKOKI 18V 36V battery terminal block'"]
     est_unit_price_eur: 3.60
     lead_time_days: 10
-    adapter_pcb_ref: "J_BATT"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B3B-XH-A)"
 
   - adapter_id: "dewalt_20v_60v"
     brand: "DeWalt 20V MAX XR & 60V FlexVolt"
-    part_role: "7-Blade Tool/Charger Terminal Block (B+, C1-C4 Balance Taps, ID, TH, B-) + Mechanical FlexVolt Slide Boss"
+    part_role: "8-Contact Tool/Charger Terminal Block + Mechanical FlexVolt Slide Boss — Clamped in 2-Piece Shell"
     oem_mpn: "N438683"
     alt_mpns: ["N087371", "N397466"]
     pins: 8
-    pinout: ["1: B+ (20V/60V)", "2: C1", "3: C2", "4: C3", "5: C4", "6: ID", "7: TH", "8: B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (20V/60V)", "J2.1-J2.4: C1-C4 Balance", "J2.5: ID", "J2.6: TH", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 75
     current_rating_a: 30
     blade_pitch_mm: "8-contact DeWalt XR/FlexVolt block (outer B+/B- 46.0 mm)"
-    safety_note: "Mechanical slide-switch interlock boss in adapter shell + microswitch SW_FV on adapter PCB MUST verify 20V vs 60V mode before energizing C1-C4!"
+    rail_profile_mm: "Female inward C-channel rails: 46.6 mm outer channel, 40.6 mm slot opening, 3.1 mm lip, 2.9 mm depth + 3.5 mm latch pocket (researched CAD; caliper-verify)"
+    pocket_opening_mm: "48.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop + FlexVolt slide-switch boss"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 4.50)"
+    safety_note: "Mechanical slide-switch interlock boss in lower shoe + microswitch SW1 on adapter PCB MUST verify 20V vs 60V mode before energizing C1-C4!"
     order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 FlexVolt terminal block'"]
     est_unit_price_eur: 4.50
     lead_time_days: 7
-    adapter_pcb_ref: "J_BATT"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B6B-XH-A)"
 
   - adapter_id: "dyson_v6_v15"
-    brand: "Dyson V6 / V7 / V8 / V10 / V11 / V15"
-    part_role: "4-Blade Pistol-Grip Battery Cradle Terminal Block + Optional JST-XH 7P Internal 6S Balance Probe"
+    brand: "Dyson V7 / V8 (Dedicated Bayonet — V10/V11/V15 Require Separate Lower Shoe)"
+    part_role: "4-Contact V7/V8 Pistol-Grip Bayonet Terminal Block + Optional JST-XH 7P Internal 6S Probe"
     oem_mpn: "967834-02"
-    alt_mpns: ["DYSON-V7V8-DOCK-TERM", "JST-XH-7P-PROBE"]
+    alt_mpns: ["DYSON-V7V8-DOCK-TERM", "9.5mm-Female-Spade + 2.5mm-Signal"]
     pins: 4
-    pinout: ["1: B+ (21.6V/25.2V)", "2: DATA/CHG (Single-Wire)", "3: TH/TRIG", "4: B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (21.6V/25.2V)", "J2.1: DATA/CHG", "J2.2: TH/TRIG", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 32
     current_rating_a: 25
-    blade_pitch_mm: "Dyson pistol-grip barrel blade pair (16.5 mm power spacing + 2 signal springs)"
-    order_from: ["AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'", "eBay 'Dyson V8 V10 replacement battery dock connector'"]
+    blade_pitch_mm: "Dyson V7/V8 barrel spades (16.5 mm heavy power spacing + 2 signal blades)"
+    rail_profile_mm: "Dyson V7/V8 bayonet collar: 33x36 mm bore inside 46x48 mm reinforced sleeve (V10/V11/V15 use different lower shoe; caliper-verify)"
+    pocket_opening_mm: "28.0 x 14.0 mm clamped pocket w/ 4 mm backstop"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.10)"
+    order_from: ["AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'", "eBay 'Dyson V7 V8 replacement battery dock connector'"]
     est_unit_price_eur: 3.10
     lead_time_days: 10
-    adapter_pcb_ref: "J_BATT"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B2B-XH-A), J3 (B7B-XH-A 6S Probe)"
 
   - adapter_id: "universal_base_dock"
     brand: "CellBridge Base <-> Adapter Universal Vertical Dock (All 5 Adapters)"
@@ -90,14 +122,29 @@ vendor_connectors:
     oem_mpn: "Wurth 61302421121 / 61302421821"
     alt_mpns: ["BOOMELE DC3-24P-2.54-V", "LCSC C492401 / C225500"]
     pins: 24
-    pinout: ["1-4: PACK+ (4x parallel)", "5-6: NC HV Guard (5.08mm)", "7-10: PACK- (4x parallel)", "11-24: Auto-ID / VBUS / COM_A-D / NTC / ID / BAL_C1-C5 / SGND"]
+    pinout: ["1-4: PACK+ (4x parallel)", "5-6: NC HV Guard (5.08mm)", "7-10: PACK- (4x parallel)", "11-12: NC SELV Guard", "13-24: SGND / Auto-ID / VBUS / COM / NTC / ID / BAL_C1-C4"]
     voltage_rating_v: 250
     current_rating_a: 12
     blade_pitch_mm: "2.54 mm dual-row straight-down (-Z) blind-mate"
     order_from: ["LCSC / Mouser / DigiKey (can also be hand-fitted during EVT)"]
     est_unit_price_eur: 0.95
     lead_time_days: 5
-    adapter_pcb_ref: "J1_DOCK / J_DOCK"
+    adapter_pcb_ref: "Base J1 / Adapter J1"
+
+  - adapter_id: "adapter_clamp_hardware"
+    brand: "Hardened 2-Piece Adapter Clamp Fasteners & 14AWG Silicone Pigtail Kit (Per Adapter)"
+    part_role: "4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black Silicone Wire + JST-XH Pigtail"
+    oem_mpn: "RUTHEX-M3S + DIN912-M3x12-A2 + 14AWG-SIL-200C"
+    alt_mpns: ["CNC Kitchen M3 Standard", "JST XHP-2/3/6 Housing + SXH-001T-P0.6"]
+    pins: 0
+    pinout: ["Clamps Upper Carrier <-> Lower Brand Shoe around OEM terminal block; flexible silicone pigtails isolate PCB from shock"]
+    voltage_rating_v: 600
+    current_rating_a: 32
+    blade_pitch_mm: "4x M3 clamp bolt pattern at X=+/-36.0 mm, Y=+/-24.0 mm"
+    order_from: ["3DJake / Amazon (Ruthex M3)", "LCSC / DigiKey (JST XHP housings & crimps)"]
+    est_unit_price_eur: 1.45
+    lead_time_days: 5
+    adapter_pcb_ref: "Mechanical Clamp + P1/P2/J2 Harness"
 
   - adapter_id: "base_display_and_dc_jack"
     brand: "CellBridge Base Console HandFit Modules (2.8-inch IPS LCD + 5A DC Jack)"

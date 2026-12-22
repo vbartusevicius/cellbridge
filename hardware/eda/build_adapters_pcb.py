@@ -78,7 +78,7 @@ class AdapterSpec:
     title: str
     id_res_ohm: str
     id_res_lcsc: str
-    batt_pins: list[tuple[str, str]]  # (pin_num, net_name)
+    sig_pins: list[tuple[str, str]]  # Keyed JST-XH low-current signal harness (COM, TH, ID, C1-C4, HV_WAKE)
     vendor_mpn: str
     has_hv_boost: bool = False
     boost_vout_label: str = ""
@@ -95,7 +95,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         id_res_ohm="10k",
         id_res_lcsc="C17414",
         vendor_mpn="643852-2 (Order-Elsewhere)",
-        batt_pins=[("1", "PACK_POS"), ("2", "COM_A"), ("3", "NTC_SENSE"), ("4", "PACK_NEG")],
+        sig_pins=[("1", "COM_A"), ("2", "NTC_SENSE")],
     ),
     AdapterSpec(
         slug="milwaukee_m18",
@@ -103,10 +103,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         id_res_ohm="22k",
         id_res_lcsc="C17560",
         vendor_mpn="4931465347 (Order-Elsewhere)",
-        batt_pins=[
-            ("1", "PACK_POS"), ("2", "COM_A"), ("3", "COM_B"),
-            ("4", "NTC_SENSE"), ("5", "PACK_NEG"),
-        ],
+        sig_pins=[("1", "COM_A"), ("2", "COM_B"), ("3", "NTC_SENSE")],
     ),
     AdapterSpec(
         slug="hikoki_multivolt",
@@ -116,10 +113,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         vendor_mpn="339383 (Order-Elsewhere)",
         has_hv_boost=True,
         boost_vout_label="42V_WAKE",
-        batt_pins=[
-            ("1", "PACK_POS"), ("2", "HV_WAKE_OUT"), ("3", "NTC_SENSE"),
-            ("4", "COM_A"), ("5", "PACK_NEG"),
-        ],
+        sig_pins=[("1", "HV_WAKE_OUT"), ("2", "NTC_SENSE"), ("3", "COM_A")],
     ),
     AdapterSpec(
         slug="dewalt_20v_60v",
@@ -130,19 +124,19 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         has_hv_boost=True,
         boost_vout_label="50V_WAKE",
         has_flexvolt_sw=True,
-        batt_pins=[
-            ("1", "PACK_POS"), ("2", "BAL_C1"), ("3", "BAL_C2"), ("4", "BAL_C3"),
-            ("5", "BAL_C4"), ("6", "ID_RES"), ("7", "NTC_SENSE"), ("8", "PACK_NEG"),
+        sig_pins=[
+            ("1", "BAL_C1"), ("2", "BAL_C2"), ("3", "BAL_C3"),
+            ("4", "BAL_C4"), ("5", "ID_RES"), ("6", "NTC_SENSE"),
         ],
     ),
     AdapterSpec(
         slug="dyson_v6_v15",
-        title="Dyson V6-V15",
+        title="Dyson V7/V8",
         id_res_ohm="68k",
         id_res_lcsc="C17795",
         vendor_mpn="967834-02 (Order-Elsewhere)",
         has_dyson_6s_hdr=True,
-        batt_pins=[("1", "PACK_POS"), ("2", "COM_A"), ("3", "NTC_SENSE"), ("4", "PACK_NEG")],
+        sig_pins=[("1", "COM_A"), ("2", "NTC_SENSE")],
     ),
 ]
 
@@ -274,13 +268,27 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         "Wurth 61302421821", "C225500", "HandFit / Order-Elsewhere",
     )
 
-    # 3. J2 — Order-Elsewhere Vendor-Specific Battery Terminal Blade Block along bottom edge (+Y)
-    nb = len(spec.batt_pins)
-    j_batt_fp = f"Connector_PinHeader_2.54mm:PinHeader_1x0{nb}_P2.54mm_Vertical"
-    j_batt_x0 = -(nb - 1) * 2.54 / 2.0
+    # 3. HARDENED BATTERY HARNESS INTERFACE (Decouples 100% of pack slam/pull-out force from PCB!)
+    #    - P1 (B+) & P2 (B-): Heavy-duty 14 AWG (2.5 mm^2, Ø2.4 mm plated cup) solder lugs WITH built-in
+    #      PCB wire-weave strain-relief holes -> 14 AWG flexible silicone pigtails to clamped OEM terminal block!
+    #    - J2: Keyed JST-XH (2.50 mm) shrouded signal plug for low-current COM/TH/ID/C1-C4 harness (2-min swap!).
     place_part(
-        j_batt_fp, "J2", spec.vendor_mpn.split()[0], j_batt_x0, 12.5, 90.0,
-        dict(spec.batt_pins), spec.vendor_mpn, "ORDER_ELSEWHERE", "Order-Elsewhere (Vendor Terminal Block)",
+        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief",
+        "P1", "B+_14AWG", -21.5, 13.0, 0.0, {"1": "PACK_POS"},
+        "14AWG-SILICONE-RED-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (to OEM B+)",
+    )
+    place_part(
+        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief",
+        "P2", "B-_14AWG", 13.0, 13.0, 0.0, {"1": "PACK_NEG"},
+        "14AWG-SILICONE-BLK-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (to OEM B-)",
+    )
+    nsig = len(spec.sig_pins)
+    jst_lcsc = {2: "C157989", 3: "C157990", 6: "C158007"}.get(nsig, "C157990")
+    j_sig_fp = f"Connector_JST:JST_XH_B{nsig}B-XH-A_1x0{nsig}_P2.50mm_Vertical"
+    j_sig_x0 = -3.0 - (nsig - 1) * 2.50 / 2.0
+    place_part(
+        j_sig_fp, "J2", f"B{nsig}B-XH-A", j_sig_x0, 13.5, 0.0,
+        dict(spec.sig_pins), f"B{nsig}B-XH-A ({spec.vendor_mpn.split()[0]})", jst_lcsc, "HandFit (Keyed Signal Harness)",
     )
 
     # 4. Auto-ID Circuit: U1 (DS28E07P+ on exact TSOC-6 J-lead package!), R1, D1
@@ -322,17 +330,17 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             "SS310", "C22452", "JLCPCB SMT",
         )
         place_part(
-            "Capacitor_SMD:C_1206_3216Metric", "C1", "10uF_100V", 20.0, 13.5, 0.0,
+            "Capacitor_SMD:C_1206_3216Metric", "C1", "10uF_100V", 23.5, 13.5, 0.0,
             {"1": "HV_WAKE_OUT", "2": "SGND"},
             "CL31B106KCHNNNE", "C13585", "JLCPCB SMT",
         )
         place_part(
-            "Resistor_SMD:R_0805_2012Metric", "R2", fb_top_val, 14.5, 4.0, 0.0,
+            "Resistor_SMD:R_0805_2012Metric", "R2", fb_top_val, 16.5, 4.0, 0.0,
             {"1": "HV_WAKE_OUT", "2": "BST_FB"},
             fb_top_mpn, fb_top_lcsc, "JLCPCB SMT",
         )
         place_part(
-            "Resistor_SMD:R_0805_2012Metric", "R3", "1k", 14.5, 8.5, 0.0,
+            "Resistor_SMD:R_0805_2012Metric", "R3", "1k", 16.5, 8.0, 0.0,
             {"1": "BST_FB", "2": "SGND"},
             "0805W8F1001T5E", "C17513", "JLCPCB SMT",
         )
@@ -340,31 +348,39 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     # 6. Optional DeWalt 60V FlexVolt Mechanical Slide-Switch Interlock Microswitch
     if spec.has_flexvolt_sw:
         place_part(
-            "Button_Switch_SMD:SW_SPST_CK_RS282G05A3", "SW1", "FLEXVOLT_INTERLOCK", -24.0, 5.0, 0.0,
+            "Button_Switch_SMD:SW_SPST_CK_RS282G05A3", "SW1", "FLEXVOLT_INTERLOCK", -24.0, 2.5, 0.0,
             {"1": "COM_C", "2": "SGND"},
             "TS-1187A-B-A-B", "C318884", "JLCPCB SMT",
         )
 
-    # 7. Optional Dyson 6S Internal Balance/Service Probe Header
+    # 7. Optional Dyson 6S Internal Balance/Service Probe Header (top-right clear bay)
     if spec.has_dyson_6s_hdr:
         place_part(
-            "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 7.0, 6.0, 0.0,
+            "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 9.0, -13.5, 0.0,
             {"1": "PACK_NEG", "2": "BAL_C1", "3": "BAL_C2", "4": "BAL_C3", "5": "BAL_C4", "6": "BAL_C5", "7": "PACK_POS"},
             "B7B-XH-A", "C158008", "HandFit",
         )
 
-    # Assign real 0.65 mm HV_75V netclass via KiCad 10 m_NetSettings BEFORE ExportSpecctraDSN!
+    # Assign real 0.65 mm HV_75V + heavy 1.00 mm power netclasses via KiCad 10 m_NetSettings BEFORE ExportSpecctraDSN!
     ds.m_MinClearance = pcbnew.FromMM(0.20)
     ns = ds.m_NetSettings
     nc_hv = pcbnew.NETCLASS("HV_75V")
-    nc_hv.SetTrackWidth(pcbnew.FromMM(0.50))
-    nc_hv.SetViaDiameter(pcbnew.FromMM(0.80))
-    nc_hv.SetViaDrill(pcbnew.FromMM(0.40))
+    nc_hv.SetTrackWidth(pcbnew.FromMM(0.80))
+    nc_hv.SetViaDiameter(pcbnew.FromMM(0.90))
+    nc_hv.SetViaDrill(pcbnew.FromMM(0.45))
     nc_hv.SetClearance(pcbnew.FromMM(0.65))
     ns.SetNetclass("HV_75V", nc_hv)
+    nc_pwr = pcbnew.NETCLASS("PWR_RET")
+    nc_pwr.SetTrackWidth(pcbnew.FromMM(0.80))
+    nc_pwr.SetViaDiameter(pcbnew.FromMM(0.90))
+    nc_pwr.SetViaDrill(pcbnew.FromMM(0.45))
+    nc_pwr.SetClearance(pcbnew.FromMM(0.30))
+    ns.SetNetclass("PWR_RET", nc_pwr)
     for hv_name in ("PACK_POS", "HV_WAKE_OUT", "BST_SW"):
         if hv_name in nets:
             ns.SetNetclassPatternAssignment(hv_name, "HV_75V")
+    if "PACK_NEG" in nets:
+        ns.SetNetclassPatternAssignment("PACK_NEG", "PWR_RET")
 
     # Save unrouted PCB + HV clearance DRU (0.60 mm EN 61010-1 clearance for 42-75V nets!) -> FastRoute -> DRC!
     pcb_path = out_build / f"adapter_{spec.slug}.kicad_pcb"

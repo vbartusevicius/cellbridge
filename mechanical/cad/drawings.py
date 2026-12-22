@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter  # noqa: E402
+from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts  # noqa: E402
 from enclosure import (  # noqa: E402
     LCD_ACTIVE_H,
     LCD_ACTIVE_W,
@@ -53,7 +53,8 @@ COL_ORANGE = (240, 92, 26)        # Signal Orange TPU Drop Bumper & FlexVolt Bos
 COL_PCB_GREEN = (26, 118, 62)     # ENIG Green Soldermask PCB
 COL_GOLD = (232, 186, 56)         # Gold / Brass Pins & Vendor Terminal Blades
 COL_LCD_SCREEN = (16, 165, 224)   # Glowing 2.8" IPS TFT LCD Screen
-COL_ADAPTER = (32, 108, 178)      # Precision Cobalt Blue Brand Adapter Shell
+COL_ADAPTER = (32, 108, 178)      # Precision Cobalt Blue Upper Dock Carrier
+COL_SHOE = (52, 66, 86)           # Reinforced PA-CF Slate Lower Brand Battery Shoe
 COL_BATTERY = (38, 44, 52)        # Heavy Charcoal Cordless Battery Pack
 COL_BATT_TEAL = (18, 148, 152)    # Makita Teal Pack Accent
 
@@ -98,10 +99,10 @@ def _dock24_header_solid(z_base: float, downward: bool = True) -> tuple[cq.Workp
 
 
 def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
-    """Visual Order-Elsewhere brass vendor terminal blades protruding cleanly in the blade slot."""
+    """Visual Order-Elsewhere brass vendor terminal blades at realistic brand B+/B- blade spacing."""
     n_blades = 3 if "makita" in spec.slug else (8 if "dewalt" in spec.slug else (4 if "dyson" in spec.slug else 5))
-    pitch = (spec.terminal_slot_w_mm - 5.0) / max(n_blades - 1, 1)
-    y0 = -(n_blades - 1) * pitch / 2.0
+    pitch = spec.blade_span_mm / max(n_blades - 1, 1)
+    y0 = -spec.blade_span_mm / 2.0
     blades = None
     for i in range(n_blades):
         b = (
@@ -147,24 +148,25 @@ def generate_stack_assembly_sheet() -> None:
     spec = load_spec()
     H = float(spec["mechanical"]["enclosure_mm"]["height"])
     parts = build_base_parts(spec)
-    makita = build_adapter(ADAPTER_SPECS[0])
+    mak_upper, mak_lower = build_adapter_parts(ADAPTER_SPECS[0])
     batt_body, batt_teal = _mock_battery_pack(z_top=-29.0)
     lcd_scr = _lcd_screen_solid(H)
     base_shroud, base_pins = _dock24_header_solid(9.0, downward=True)
-    adp_pcb = _adapter_pcb_solid(-14.5)
-    adp_shroud, adp_pins = _dock24_header_solid(-13.0, downward=False)
-    mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.25)
+    adp_pcb = _adapter_pcb_solid(-11.85)
+    adp_shroud, adp_pins = _dock24_header_solid(-10.25, downward=False)
+    mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.50)
 
-    # Export real 3D Exploded STEP assembly with Sample Makita Adapter into hardware/releases/evt-reva/enclosure/!
+    # Export real 3D Exploded STEP assembly with Hardened 2-Piece Makita Adapter into hardware/releases/evt-reva/enclosure/!
     REL_ENC_DIR.mkdir(parents=True, exist_ok=True)
     exploded_assy = cq.Assembly(name="CellBridge_Vertical_DropIn_Exploded_With_Makita_Adapter")
     exploded_assy.add(parts["cellbridge_base_lid"].translate((0, 0, 56)), name="01_Base_Top_Console_Lid_2_8in_LCD")
     exploded_assy.add(parts["cellbridge_bumper_frame"].translate((0, 0, 38)), name="02_Drop_Bumper_ExoArmor")
     exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x12_Vertical_Dock")
     exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
-    exploded_assy.add(makita.translate((0, 0, -18)), name="05_Makita_LXT_Adapter_Cartridge")
-    exploded_assy.add(adp_pcb.translate((0, 0, -18)), name="06_Makita_Adapter_2L_PCB")
-    exploded_assy.add(batt_body.translate((0, 0, -42)), name="07_Cordless_Battery_Pack_Ref")
+    exploded_assy.add(mak_upper.translate((0, 0, -14)), name="05a_Makita_Adapter_Upper_Dock_Carrier")
+    exploded_assy.add(adp_pcb.translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
+    exploded_assy.add(mak_lower.translate((0, 0, -26)), name="06_Makita_Adapter_Lower_Bolted_Rail_Shoe")
+    exploded_assy.add(batt_body.translate((0, 0, -48)), name="07_Cordless_Battery_Pack_Ref")
     exploded_assy.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
 
     # LEFT PANEL: True 3D Shaded Exploded Straight-Down (-Z) Vertical Stack!
@@ -176,13 +178,14 @@ def generate_stack_assembly_sheet() -> None:
         RenderItem(base_shroud.translate((0, 0, 33)), (30, 34, 40), spec=0.20),
         RenderItem(base_pins.translate((0, 0, 33)), COL_GOLD, spec=0.55),
         RenderItem(parts["cellbridge_base_tray"].translate((0, 0, 14)), COL_TRAY, spec=0.25),
-        RenderItem(makita.translate((0, 0, -22)), COL_ADAPTER, spec=0.28),
-        RenderItem(adp_pcb.translate((0, 0, -22)), COL_PCB_GREEN, spec=0.22),
-        RenderItem(adp_shroud.translate((0, 0, -22)), (30, 34, 40), spec=0.20),
-        RenderItem(adp_pins.translate((0, 0, -22)), COL_GOLD, spec=0.55),
-        RenderItem(mak_blades.translate((0, 0, -22)), COL_GOLD, spec=0.55),
-        RenderItem(batt_body.translate((0, 0, -48)), COL_BATTERY, spec=0.18),
-        RenderItem(batt_teal.translate((0, 0, -48)), COL_BATT_TEAL, spec=0.25),
+        RenderItem(mak_upper.translate((0, 0, -16)), COL_ADAPTER, spec=0.28),
+        RenderItem(adp_pcb.translate((0, 0, -19)), COL_PCB_GREEN, spec=0.22),
+        RenderItem(adp_shroud.translate((0, 0, -19)), (30, 34, 40), spec=0.20),
+        RenderItem(adp_pins.translate((0, 0, -19)), COL_GOLD, spec=0.55),
+        RenderItem(mak_lower.translate((0, 0, -28)), COL_SHOE, spec=0.25),
+        RenderItem(mak_blades.translate((0, 0, -28)), COL_GOLD, spec=0.55),
+        RenderItem(batt_body.translate((0, 0, -52)), COL_BATTERY, spec=0.18),
+        RenderItem(batt_teal.translate((0, 0, -52)), COL_BATT_TEAL, spec=0.25),
     ]
     img_exp = render_shaded_3d(exploded_items, 540, 790, azim_deg=-52.0, elev_deg=26.0, bg_rgb=(248, 250, 252))
 
@@ -192,7 +195,8 @@ def generate_stack_assembly_sheet() -> None:
         RenderItem(lcd_scr, COL_LCD_SCREEN, spec=0.45, ambient=0.42),
         RenderItem(parts["cellbridge_bumper_frame"], COL_ORANGE, spec=0.20),
         RenderItem(parts["cellbridge_base_tray"], COL_TRAY, spec=0.25),
-        RenderItem(makita, COL_ADAPTER, spec=0.28),
+        RenderItem(mak_upper, COL_ADAPTER, spec=0.28),
+        RenderItem(mak_lower, COL_SHOE, spec=0.25),
         RenderItem(mak_blades, COL_GOLD, spec=0.55),
         RenderItem(batt_body, COL_BATTERY, spec=0.18),
         RenderItem(batt_teal, COL_BATT_TEAL, spec=0.25),
@@ -257,11 +261,11 @@ def generate_adapters_sheet() -> None:
     draw = ImageDraw.Draw(canvas)
 
     order_mpns = {
-        "adapter_makita_lxt": "Order-Elsewhere: Makita 643852-2 (3-blade)",
-        "adapter_milwaukee_m18": "Order-Elsewhere: Milwaukee 4931465347 (5-blade)",
-        "adapter_hikoki_multivolt": "Order-Elsewhere: HiKOKI 339383 (5-blade + 42V C+)",
-        "adapter_dewalt_20v_60v": "Order-Elsewhere: DeWalt N438683 (8-blade + 60V Boss)",
-        "adapter_dyson_v6_v15": "Order-Elsewhere: Dyson 967834-02 (4-blade Cradle)",
+        "adapter_makita_lxt": "Makita 643852-2 (39.5mm span) • 2-Pc M3 Clamped + 14AWG/JST-XH",
+        "adapter_milwaukee_m18": "Milwaukee 4931465347 (42mm span) • 2-Pc M3 Clamped + 14AWG/JST-XH",
+        "adapter_hikoki_multivolt": "HiKOKI 339383 (44mm + 42V C+) • 2-Pc M3 Clamped + 14AWG/JST-XH",
+        "adapter_dewalt_20v_60v": "DeWalt N438683 (46mm C-Rail + 60V Boss) • 2-Pc M3 Clamped",
+        "adapter_dyson_v6_v15": "Dyson V7/V8 967834-02 (16.5mm Bayonet) • 2-Pc M3 Clamped",
     }
 
     tile_w, tile_h = 488, 456
@@ -270,20 +274,23 @@ def generate_adapters_sheet() -> None:
         x0 = 28 + col * (tile_w + 20)
         y0 = 96 + row * (tile_h + 22)
 
-        # Flip 180 deg around X so the VENDOR-SPECIFIC BATTERY CONNECTION IS AT THE TOP (+Z)!!
-        adp_wp = build_adapter(aspec).rotate((0, 0, 0), (1, 0, 0), 180.0)
-        blades_wp = _vendor_blades_solid(aspec, -22.25).rotate((0, 0, 0), (1, 0, 0), 180.0)
+        # Flip 180 deg around X so the VENDOR-SPECIFIC BATTERY CONNECTION & 4x M3 CLAMP SHOE ARE AT THE TOP (+Z)!!
+        up_wp, lo_wp = build_adapter_parts(aspec)
+        up_flip = up_wp.rotate((0, 0, 0), (1, 0, 0), 180.0)
+        lo_flip = lo_wp.rotate((0, 0, 0), (1, 0, 0), 180.0)
+        blades_wp = _vendor_blades_solid(aspec, -22.50).rotate((0, 0, 0), (1, 0, 0), 180.0)
         items = [
-            RenderItem(adp_wp, COL_ADAPTER, spec=0.28),
+            RenderItem(up_flip, COL_ADAPTER, spec=0.28),
+            RenderItem(lo_flip, COL_SHOE, spec=0.25),
             RenderItem(blades_wp, COL_GOLD, spec=0.58),
         ]
         if aspec.has_flexvolt_interlock:
             # Highlight the DeWalt 60V FlexVolt mechanical slide-switch interlock boss in Signal Orange!
             fv_boss = (
                 cq.Workplane("XY")
-                .workplane(offset=-22.25 - 6.0)
-                .center(18.0, 0.0)
-                .box(10.0, 6.0, 6.5, centered=(True, True, False))
+                .workplane(offset=-22.50 - 8.5)
+                .center(4.0, 0.0)
+                .box(8.0, 6.0, 9.0, centered=(True, True, False))
                 .rotate((0, 0, 0), (1, 0, 0), 180.0)
             )
             items.append(RenderItem(fv_boss, COL_ORANGE, spec=0.25))
@@ -291,18 +298,19 @@ def generate_adapters_sheet() -> None:
         img = render_shaded_3d(items, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=34.0, bg_rgb=(248, 250, 252))
         draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
         draw.text((x0 + 16, y0 + 12), f"{idx + 1}. {aspec.vendor} (VENDOR SIDE UP)", fill=(15, 23, 42), font=_load_font(15, bold=True))
-        draw.text((x0 + 16, y0 + 34), order_mpns[aspec.slug], fill=(180, 83, 9), font=_load_font(12, bold=True))
+        draw.text((x0 + 16, y0 + 34), order_mpns[aspec.slug], fill=(180, 83, 9), font=_load_font(11, bold=True))
         canvas.paste(img, (x0 + 12, y0 + 58))
-        draw.text((x0 + 16, y0 + tile_h - 24), f"Dedicated 2L PCB: hardware/releases/evt-reva/adapters/{aspec.slug.replace('adapter_', '')}/", fill=(71, 85, 105), font=_load_font(11))
+        draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/adapters/{aspec.slug.replace('adapter_', '')}/", fill=(71, 85, 105), font=_load_font(11))
 
-    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Dual Snap Latches + 2x12 Gold Socket!
+    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Passive Notches + 2x12 Gold Socket!
     x0 = 28 + 2 * (tile_w + 20)
     y0 = 96 + 1 * (tile_h + 22)
-    makita_up = build_adapter(ADAPTER_SPECS[0])
-    adp_pcb = _adapter_pcb_solid(-14.5)
-    adp_shroud, adp_pins = _dock24_header_solid(-13.0, downward=False)
+    mak_up, mak_lo = build_adapter_parts(ADAPTER_SPECS[0])
+    adp_pcb = _adapter_pcb_solid(-11.85)
+    adp_shroud, adp_pins = _dock24_header_solid(-10.25, downward=False)
     items6 = [
-        RenderItem(makita_up, COL_ADAPTER, spec=0.28),
+        RenderItem(mak_up, COL_ADAPTER, spec=0.28),
+        RenderItem(mak_lo, COL_SHOE, spec=0.25),
         RenderItem(adp_pcb, COL_PCB_GREEN, spec=0.24),
         RenderItem(adp_shroud, (30, 34, 40), spec=0.20),
         RenderItem(adp_pins, COL_GOLD, spec=0.58),

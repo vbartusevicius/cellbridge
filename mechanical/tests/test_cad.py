@@ -13,7 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, build_adapter, export_all_adapters  # noqa: E402
+from adapters import ADAPTER_SPECS, CLAMP_BOLTS, build_adapter_parts, export_all_adapters  # noqa: E402
 from drawings import generate_drawings  # noqa: E402
 from enclosure import (  # noqa: E402
     BZ_X,
@@ -92,24 +92,41 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
 def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -> None:
     base_tray = build_base_parts()["cellbridge_base_tray"].val()
     for aspec in ADAPTER_SPECS:
-        wp = build_adapter(aspec)
-        solid = wp.val()
-        solids = solid.Solids()
-        assert len(solids) == 1, f"{aspec.slug} must be Solids=1, got {len(solids)}"
-        assert solid.Volume() > 15000.0
+        upper_wp, lower_wp = build_adapter_parts(aspec)
+        upper, lower = upper_wp.val(), lower_wp.val()
+        assert len(upper.Solids()) == 1, f"{aspec.slug}_upper must be Solids=1, got {len(upper.Solids())}"
+        assert len(lower.Solids()) == 1, f"{aspec.slug}_lower must be Solids=1, got {len(lower.Solids())}"
+        assert upper.Volume() > 10000.0 and lower.Volume() > 8000.0
+
+        # 0.0 mm3 interference between Upper Dock Carrier and Lower Bolted Brand Shoe!
+        inter_hl = upper.intersect(lower)
+        vol_hl = inter_hl.Volume() if inter_hl is not None else 0.0
+        assert vol_hl < 1e-3, f"3D interference between {aspec.slug} upper and lower halves: {vol_hl:.3f} mm3"
+
         # Verify unobstructed vertical 2x12 (24P) blind-mate dock channel at (X=0, Y=0) straight into Base!
-        assert not solid.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 dock channel blocked!"
-        assert not solid.isInside(cq.Vector(-12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 PACK+ channel blocked!"
-        assert not solid.isInside(cq.Vector(12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 signal channel blocked!"
+        assert not upper.isInside(cq.Vector(0.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 dock channel blocked!"
+        assert not upper.isInside(cq.Vector(-12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 PACK+ channel blocked!"
+        assert not upper.isInside(cq.Vector(12.0, 0.0, 0.0)), f"{aspec.slug} vertical 2x12 signal channel blocked!"
+
         # Verify adapter has ONLY passive recessed catch notches (ZERO protruding latch hooks/grips on adapters!)
         for sign in (-1.0, 1.0):
-            assert not solid.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"{aspec.slug} passive catch notch ({sign}) missing!"
-            assert solid.isInside(cq.Vector(sign * 37.5, 0.0, 3.4)), f"{aspec.slug} upper notch catch lip ({sign}) missing!"
-            assert not solid.isInside(cq.Vector(sign * 40.0, 0.0, 1.7)), f"{aspec.slug} must NOT have protruding latch hooks!"
+            assert not upper.isInside(cq.Vector(sign * 37.5, 0.0, 1.7)), f"{aspec.slug} passive catch notch ({sign}) missing!"
+            assert upper.isInside(cq.Vector(sign * 37.5, 0.0, 3.4)), f"{aspec.slug} upper notch catch lip ({sign}) missing!"
+            assert not upper.isInside(cq.Vector(sign * 40.0, 0.0, 1.7)), f"{aspec.slug} must NOT have protruding latch hooks!"
+
+        # Verify 4x M3 clamping bolt bores & solid rear plastic backstop wall around OEM terminal pocket!
+        for bx, by in CLAMP_BOLTS:
+            assert not upper.isInside(cq.Vector(bx, by, -12.0)), f"{aspec.slug} M3 heat-set insert bore ({bx},{by}) missing!"
+            assert not lower.isInside(cq.Vector(bx, by, -18.0)), f"{aspec.slug} M3 clamp thru-bolt hole ({bx},{by}) missing!"
+        # OEM terminal blade slot open across full blade span, with solid plastic rear backstop wall behind it!
+        assert not lower.isInside(cq.Vector(-18.0, aspec.blade_span_mm / 2.0 - 1.0, -20.0)), f"{aspec.slug} blade pocket too narrow!"
+        assert lower.isInside(cq.Vector(-18.0 - aspec.pocket_l_mm / 2.0 - 3.5, 0.0, -18.0)), f"{aspec.slug} solid rear terminal backstop missing!"
+
         # Verify 0.0 mm3 interference when locked straight-down (-Z) into Base Tray's drop-in bay!
-        inter = solid.intersect(base_tray)
-        vol = inter.Volume() if inter is not None else 0.0
-        assert vol < 1e-3, f"3D interference between {aspec.slug} and Base Tray vertical drop-in bay: {vol:.3f} mm3"
+        for part_name, solid in (("upper", upper), ("lower", lower)):
+            inter = solid.intersect(base_tray)
+            vol = inter.Volume() if inter is not None else 0.0
+            assert vol < 1e-3, f"3D interference between {aspec.slug}_{part_name} and Base Tray: {vol:.3f} mm3"
 
 
 def test_cad_audit_script_on_steps_and_svgs() -> None:

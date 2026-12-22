@@ -110,6 +110,19 @@ def test_base_and_all_adapters_dock_24p_mate_1to1() -> None:
             assert abs(bx - ax) < 0.05 and abs(by - ay) < 0.05, (
                 f"{apcb.name} pin {k} chirality mismatch: Base=({bx:.3f},{by:.3f}) vs Adapter=({ax:.3f},{ay:.3f})"
             )
+        # Verify HARDENED battery harness interface on EVERY adapter PCB:
+        #   - P1 (PACK_POS) & P2 (PACK_NEG): heavy >=2.2mm plated 14AWG wire solder cups w/ NPTH strain-relief hole!
+        #   - J2: keyed JST-XH 2.50mm signal plug (NEVER a flimsy 2.54mm power pin header!)
+        fps = {fp.GetReference(): fp for fp in ab.Footprints()}
+        for pref, expected_net in (("P1", "PACK_POS"), ("P2", "PACK_NEG")):
+            assert pref in fps, f"{apcb.name} missing hardened 14AWG power lug {pref}!"
+            pads = list(fps[pref].Pads())
+            pth = [p for p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
+            npth = [p for p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+            assert pth and pcbnew.ToMM(pth[0].GetDrillSize().x) >= 2.2, f"{apcb.name} {pref} drill too small for 14AWG!"
+            assert pth[0].GetNetname() == expected_net, f"{apcb.name} {pref} wrong net: {pth[0].GetNetname()}"
+            assert len(npth) >= 1, f"{apcb.name} {pref} missing built-in PCB wire-weave strain-relief hole!"
+        assert "J2" in fps and "JST_XH" in fps["J2"].GetFPIDAsString(), f"{apcb.name} J2 must be keyed JST-XH signal plug!"
 
 
 def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:

@@ -4,7 +4,9 @@ MH2,M2.5,MountingHole_2.7mm_M2.5,M2.5_HOLE,DNP,Mechanical
 MH3,M2.5,MountingHole_2.7mm_M2.5,M2.5_HOLE,DNP,Mechanical
 MH4,M2.5,MountingHole_2.7mm_M2.5,M2.5_HOLE,DNP,Mechanical
 J1,DOCK_24P_SOCKET,PinSocket_2x12_P2.54mm_Vertical,Wurth 61302421821,C225500,HandFit / Order-Elsewhere
-J2,N438683,PinHeader_1x08_P2.54mm_Vertical,N438683 (Order-Elsewhere),ORDER_ELSEWHERE,Order-Elsewhere (Vendor Terminal Block)
+P1,B+_14AWG,SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief,14AWG-SILICONE-RED-35MM,HAND_FIT,Hardened 14AWG Power Pigtail (to OEM B+)
+P2,B-_14AWG,SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief,14AWG-SILICONE-BLK-35MM,HAND_FIT,Hardened 14AWG Power Pigtail (to OEM B-)
+J2,B6B-XH-A,JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,B6B-XH-A (N438683),C158007,HandFit (Keyed Signal Harness)
 U1,DS28E07,TSOC-6_3.76x3.94mm_P1.27mm,DS28E07P+,C2653835,JLCPCB SMT
 R1,47k,R_0805_2012Metric,0805-47k-1%,C17713,JLCPCB SMT
 D1,SMF24A,D_SOD-123,SMF24A,C113367,JLCPCB SMT
