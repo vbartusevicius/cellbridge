@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/eda/Dockerfile
-    image: cellbridge/eda:kicad10.0.8
+    image: cellbridge/eda:kicad10.0.9
     profiles: ["hardware"]
     working_dir: /work
     volumes:
