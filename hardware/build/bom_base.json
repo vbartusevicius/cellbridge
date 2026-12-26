@@ -49,7 +49,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -58,7 +58,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -67,7 +67,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -85,7 +85,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -112,7 +112,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -130,7 +130,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -139,7 +139,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -148,7 +148,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -157,7 +157,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -175,7 +175,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -193,7 +193,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -202,7 +202,7 @@
     "value": "100nF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C49678",
+    "lcsc": "C1711",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -360,6 +360,15 @@
     "manufacturer": "CJ"
   },
   {
+    "ref": "DZ5",
+    "value": "BZT52C5V1",
+    "footprint": "Diode_SMD:D_SOD-123",
+    "mpn": "BZT52C5V1",
+    "lcsc": "C2117",
+    "jlc_class": "Basic",
+    "manufacturer": "JSCJ"
+  },
+  {
     "ref": "F1",
     "value": "15A_125V",
     "footprint": "Fuse:Fuse_2512_6332Metric",
@@ -435,10 +444,10 @@
     "ref": "L1",
     "value": "10uH",
     "footprint": "Inductor_SMD:L_Sunlord_SWPA5040S",
-    "mpn": "SWPA5040S100MT",
-    "lcsc": "C84608",
+    "mpn": "FNR5040S100MT",
+    "lcsc": "C167967",
     "jlc_class": "Extended",
-    "manufacturer": "Sunlord"
+    "manufacturer": "cjiang"
   },
   {
     "ref": "L2",
@@ -811,10 +820,10 @@
   },
   {
     "ref": "R28",
-    "value": "22k",
+    "value": "4.7k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F2202T5E",
-    "lcsc": "C17560",
+    "mpn": "0805W8F4701T5E",
+    "lcsc": "C17673",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -883,37 +892,37 @@
   },
   {
     "ref": "R35",
-    "value": "150R_1W",
+    "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "FRC2512F1500TS",
-    "lcsc": "C2934049",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R36",
-    "value": "150R_1W",
+    "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "FRC2512F1500TS",
-    "lcsc": "C2934049",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R37",
-    "value": "150R_1W",
+    "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "FRC2512F1500TS",
-    "lcsc": "C2934049",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R38",
-    "value": "150R_1W",
+    "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "FRC2512F1500TS",
-    "lcsc": "C2934049",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1152,6 +1161,42 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
+    "ref": "R63",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R64",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R65",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R66",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
     "ref": "R7",
     "value": "150k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
@@ -1224,6 +1269,24 @@
     "manufacturer": "TestPad"
   },
   {
+    "ref": "TP3",
+    "value": "ESP_BOOT_N",
+    "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+    "mpn": "TP_1MM",
+    "lcsc": "DNP",
+    "jlc_class": "HandFit",
+    "manufacturer": "TestPad"
+  },
+  {
+    "ref": "TP4",
+    "value": "GND",
+    "footprint": "TestPoint:TestPoint_Pad_D1.0mm",
+    "mpn": "TP_1MM",
+    "lcsc": "DNP",
+    "jlc_class": "HandFit",
+    "manufacturer": "TestPad"
+  },
+  {
     "ref": "U1",
     "value": "ESP32-S3-WROOM-1-N16R2",
     "footprint": "RF_Module:ESP32-S3-WROOM-1",
@@ -1252,12 +1315,12 @@
   },
   {
     "ref": "U4",
-    "value": "W25Q128JVSIQ",
+    "value": "MD25Q128SIG",
     "footprint": "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
-    "mpn": "W25Q128JVSIQ",
-    "lcsc": "C97521",
-    "jlc_class": "Basic",
-    "manufacturer": "Winbond"
+    "mpn": "MD25Q128SIG",
+    "lcsc": "C2832662",
+    "jlc_class": "Extended",
+    "manufacturer": "GigaDevice"
   },
   {
     "ref": "U5",

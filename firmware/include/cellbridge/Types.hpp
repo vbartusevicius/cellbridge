@@ -62,6 +62,7 @@ enum class SafetyDenialReason : uint8_t {
     BlownPhysicalFuse,
     ProtocolReadOnlyOrLegalBlock,
     SnapshotVaultWriteFailed,
+    PulseCooldownActive,
 };
 
 struct ProtocolCapabilities {

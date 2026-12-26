@@ -15,3 +15,4 @@ hardware/build/*.log
 hardware/build/**/drc_pytest.json
 *.kicad_pcb-bak
 *.lck
+build/logs

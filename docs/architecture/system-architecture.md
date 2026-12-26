@@ -10,7 +10,7 @@ CellBridge Rev B enforces **100% hardware and firmware brand isolation**:
 flowchart TB
   PWR["Dual SELV Power<br/>USB-C 5V + DC Jack 12-24V 5A<br/>(AO4421 -60V Ideal-OR)"] --> REG["Power Tree<br/>TPS54360B 5.035V · SY8089 3.33V"]
   MCU["ESP32-S3-WROOM-1-N16R2 (Quad PSRAM)<br/>SafetyHealthGate · Wi-Fi / USB-C WebUI<br/>16MB W25Q128 Snapshot Vault"] --> UI["2.4in SPI IPS LCD (GMT024-08)<br/>1-Pin ADC1 3-Button Ladder<br/>3x Hidden SK6805 LEDs · Sealed Buzzer"]
-  MCU --> GUARD["Hardware Safety Guard<br/>TLC555IDR + Q13 5V Trigger (24.2 ms Hard Cap)<br/>INA226 ALERT_N -> Pin 4 RESET"]
+  MCU --> GUARD["Hardware Safety Guard<br/>TLC555IDR + Q13 5V Trigger (~5.2 ms Hard Cap)<br/>INA226 ALERT_N -> Pin 4 RESET"]
   GUARD --> LOAD["0-70V Power Front-End<br/>125V 15A Fuse · SMCJ70CA (113V Clamp)<br/>SUD15N15 150V 2.0A Pulse-IR · K1 <=0.73A Wake<br/>10 mOhm Kelvin Shunt + INA226 (I2C0)"]
   MCU --> DOCK["Keyed 18P (2x9) Vertical Blind-Mate I2C Dock (J1, C22373914)<br/>PACK+/- + Dual 70V NC Guards + Switched VBUS/3V3<br/>I2C_DOCK + NRST + BOOT0 + INT_N"]
   LOAD --> DOCK
@@ -28,6 +28,8 @@ Base PCB `J1` (`B.Cu`) mates straight down (`-Z`) onto Adapter PCB `J1` (`F.Cu`)
 | **1–3** | `PACK_POS_RAW` | `0–70 V DC` continuous (`125 V` `15 A` fused) | Main `B+` (`3×` parallel pins) → Base `F1`, `SMCJ70CA`, `2.0 A` pulse-IR & `K1` safe-wake |
 | **4–5** | **NC Guard #1** | High-voltage creepage barrier | Unconnected `PACK+ ↔ PACK−` isolation pins |
 | **6–8** | `PACK_NEG` | `0–0.2 V` Kelvin return | Main `B−` (`3×` parallel pins) → Base `10 mΩ` `INA226` low-side Kelvin shunt |
+
+**INA226 sign convention (Rev B fix):** `IN+ = GND`, `IN- = PACK_NEG`. Discharge/pulse current (flowing `GND → PACK_NEG` through `R39`) reads **positive**; charge/wake current reads **negative**. `Q2` source sits on `GND` so the 2.0 A pulse traverses the shunt and the INA226 SOL alert can cut the `TLC555` pulse. Firmware must still program INA226 `Mask/Enable` (SOL enable + alert latch) and `Alert Limit` (~`25 mV` = `2.5 A` across `10 mΩ`) — no INA226 register driver exists yet; the monostable window is now `~5.2 ms` (was `24.2 ms`, `R28 = 4.7 kΩ × 1 µF → 1.1·R·C = 5.17 ms`), within which the `~1.1 ms` INA226 conversion must be sampled. **Pulse duty limit:** the 8× parallel `SR2512JK-7W300RL` (`C20167104`, 2 W pulse-rated 2512) bank dissipates `18.75 W` per resistor for the `5.17 ms` shot at `75 V` (SR2512 pulse curve ≈ `50 W` @ 5 ms → `2.7×` margin). Single-shot only — firmware enforces a **minimum 30 s pause between pulses** (`<= 0.017 %` duty) so the bank's average temperature stays in rating; no back-to-back retriggering.
 | **9–10** | **NC Guard #2** | `EN 61010-1` HV ↔ SELV barrier | Unconnected isolation barrier between battery power and logic bay |
 | **11** | `SGND` | `0 V` | Clean logic & analog ground reference |
 | **12** | `ADAPT_VBUS` | `5 V` or `12–24 V` (`1.5 A` PPTC, `AO4421` switched) | Powers cartridge-local HV boost (`42.5–50.2 V`) or `12 V` UART transceiver (`<= 18 V` for Milwaukee) |
@@ -53,9 +55,9 @@ Every OEM terminal block is mechanically clamped inside a **2-piece bolted shell
 
 - **Makita 18V LXT:** Full 6-pin `DC18RC` charger block (`643832-8`: `B+`, Star, 1-Wire DATA, TH, `CHG_EN`, `B−`) + local `5 V / 470 Ω` strong pull-up stage.
 - **Milwaukee M18:** 5-pin block (`4931465347`) + local **`TJA1027T`** `12 V` J2 UART transceiver (`Pin 8` NC per NXP datasheet; keep `ADAPT_VBUS <= 18 V`) keeping idle `J2 < 1 V` to avoid dumb-charge logs.
-- **HiKOKI / Hitachi MultiVolt (18/36V):** 5-pin block (`339383`) + local **`XL6019E1`** **`42.5 V`** `C+` wake boost + `LD` UART + `T` thermistor.
-- **DeWalt 20V MAX / 60V FlexVolt:** 8-pin block (`N438683`) + mechanical FlexVolt slide-switch boss & **`SW1` interlock** + local `C1–C4` 5S sensing/bleed (`<= 50 mA`) + local **`XL6019E1`** **`50.2 V`** wake boost routed safely to `PACK_POS` via `R17 (100 Ω 1206)` + `D3 (US1M 1000 V)`.
-- **Dyson V7/V8:** Centered 4-blade bayonet shoe (`967834-02`) + `J3` 6S internal probe header.
+- **HiKOKI / Hitachi MultiVolt (18/36V):** 5-pin block (`339383`) + local **`XL6019E1`** **`42.5 V`** `C+` wake boost (`47 µF/50 V` + `1 µF` at `VIN`, `33 µF/63 V` + `4.7 µF` at `HV_WAKE_OUT`; refused below `10 V` input) + `LD` UART + `T` thermistor. `HIK_LD_DATA` is protected by `1 kΩ` series `R5` + `BZT52C3V6` zener (`C2113`) on the MCU side; `MAK_1W` on the Makita cartridge gets the same `1 kΩ` + zener clamp (`R4`/`DZ1`) since the strong `470 Ω` line-side pull-up can back-drive an unpowered `STM32G031` past its `4.0 V` non-FT abs-max.
+- **DeWalt 20V MAX / 60V FlexVolt:** 8-pin block (`N438683`) + mechanical FlexVolt slide-switch boss & **`SW1` interlock** + local `C1–C4` 5S sensing/bleed (`<= 50 mA`) + local **`XL6019E1`** **`50.2 V`** wake boost routed safely to `PACK_POS` via `R17 (1 kΩ 2512 1 W, C54315)` + `D3 (US1M 1000 V)` — `BST_EN` is gated in firmware on the `SW1` FlexVolt interlock (wake current `<= 70 mA` at 70 V), and boost is refused below `10 V` input (`kMinBoostInputMv` contract). `XL6019` `VIN` carries a low-profile MLCC bank `6× 10 µF/50 V 1206 (C13585, JLC Basic)` + `1 µF/50 V` ceramic; `HV_WAKE_OUT` carries `7–8× 4.7 µF/100 V 1206 (C237304) + C4` (`>= 32.9 µF` nominal) — SMD electrolytics were ruled out because the carrier bay leaves only `~2.65 mm` free height under the adapter B.Cu (1206 max `1.8 mm` → `0.85 mm` clearance).
+- **Dyson V7/V8:** Centered 4-blade bayonet shoe (`967834-02`) + `J3` 6S internal probe header. Each tap `DYS_C1..C5` (up to ~21 V) is divided `200 kΩ/27 kΩ` + `10 nF` at the `STM32G031` ADC pin → `21 V × 27/227 ≈ 2.50 V` full-scale; adapter firmware must scale `cell_mv = adc_mv × 227/27`. `DYS_DATA` is protected by `1 kΩ` series `R15` + `BZT52C3V6` zener (`C2113`) on the MCU side (line-side pull-up + `SMF24A` TVS retained).
 - **Future Plug-In Cartridges (Zero Base Redesign):** **Hilti Nuron B22** (`STM32G0B1` FDCAN + `TJA1462` + I²C NFC frontend — strictly read-only), **Bosch 18V**, **Makita XGT 40V**, **EGO 56V**, **Festool BP 18**, **Metabo CAS**, **Parkside**, and **Universal Internal Balance Clip**.
 
 ---

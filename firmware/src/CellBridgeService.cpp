@@ -87,4 +87,28 @@ OperationResult CellBridgeService::executeExternalBalanceStep(Millivolts spread_
     return {true, SafetyDenialReason::Allowed, 0, mask != 0 ? "Active balance bleed engaged" : "Cells already balanced"};
 }
 
+OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
+    AdapterDescriptor adapter{};
+    PackTelemetry telemetry{};
+    const OperationResult insp = inspectPack(telemetry, adapter);
+    if (!insp.ok) {
+        return insp;
+    }
+    const IBatteryProtocol* proto = registry_.find(adapter.vendor);
+    const SafetyGateDecision gate = safety_gate_.evaluateWakeOrBalance(
+        telemetry, adapter, proto->capabilities(),
+        power_.isExternal24VPresent(), power_.isHardwareFaultLatched());
+    if (!gate.allowed) {
+        return {false, gate.reason, 0, gate.message};
+    }
+    if (pulse_fired_ && now_ms - last_pulse_ms_ < SafetyHealthGate::kMinPulseIntervalMs) {
+        return {false, SafetyDenialReason::PulseCooldownActive, 0,
+                "Pulse-IR cooldown: SR2512 bank needs >=30 s between shots"};
+    }
+    power_.runLoadPulse(SafetyHealthGate::kPulseCurrentMa, SafetyHealthGate::kHardwarePulseDurationMs);
+    last_pulse_ms_ = now_ms;
+    pulse_fired_ = true;
+    return {true, SafetyDenialReason::Allowed, 0, "Pulse-IR shot fired (2.0 A, ~5.2 ms HW cap)"};
+}
+
 }  // namespace cellbridge

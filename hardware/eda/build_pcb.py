@@ -275,6 +275,47 @@ def build_pcb() -> int:
     placed = place_cpsat.place_board_cpsat(board, zones_cfg)
     print(f"CP-SAT placed {len(placed)} footprints cleanly across F.Cu & B.Cu.")
 
+    # IO0 (ESP_BOOT_N) + GND recovery test-pad pair: deterministic post-place scan for a free
+    # 2.54 mm-pitch slot on F.Cu near the board edge (lid-open reach). Anchoring them would
+    # saturate CP-SAT Stage 1, so the pair is seated here with the same pad-box clearance rule.
+    _fps = {fp.GetReference(): fp for fp in board.Footprints()}
+    _bw = float(zones_cfg["board"]["width_mm"])
+    _bh = float(zones_cfg["board"]["height_mm"])
+    _mgn = float(zones_cfg["board"].get("edge_margin_mm", 1.5))
+    _x0, _x1 = -_bw / 2 + _mgn + 1.2, _bw / 2 - _mgn - 1.2 - 2.54
+    _y0, _y1 = -_bh / 2 + _mgn + 1.2, _bh / 2 - _mgn - 1.2
+
+    def _pair_clashes(px: float, py: float) -> bool:
+        for ref, fp in _fps.items():
+            if ref in ("TP3", "TP4"):
+                continue
+            if fp.IsFlipped() and not place_cpsat._is_tht(fp):
+                continue  # B.Cu SMD parts don't share the F.Cu plane (THT spans all layers)
+            dx0, dy0, w, h = place_cpsat._fp_pad_box_rel_mm(fp, margin_mm=0.45)
+            ox, oy = pcbnew.ToMM(fp.GetPosition().x), pcbnew.ToMM(fp.GetPosition().y)
+            for cx in (px, px + 2.54):
+                if ox + dx0 - 0.5 < cx < ox + dx0 + w + 0.5 and oy + dy0 - 0.5 < py < oy + dy0 + h + 0.5:
+                    return True
+        return False
+
+    _tp_seat = None
+    for xi in range(int((_x1 - _x0) / 0.25), -1, -1):  # scan right edge first, deterministic
+        for yi in range(0, int((_y1 - _y0) / 0.25) + 1):
+            px, py = _x0 + xi * 0.25, _y0 + yi * 0.25
+            if not _pair_clashes(px, py):
+                _tp_seat = (px, py)
+                break
+        if _tp_seat:
+            break
+    assert _tp_seat, "No free F.Cu slot for TP3/TP4 recovery pair"
+    for tp_ref, dx in (("TP3", 0.0), ("TP4", 2.54)):
+        fp = _fps[tp_ref]
+        if fp.IsFlipped():
+            fp.Flip(fp.GetPosition(), False)
+        fp.SetOrientationDegrees(0.0)
+        fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(_tp_seat[0] + dx), pcbnew.FromMM(_tp_seat[1])))
+    print(f"TP3/TP4 IO0+GND recovery pads seated on F.Cu at {_tp_seat} (+2.54 mm).")
+
     # Note: stock RF_Module:ESP32-S2-MINI-1 already embeds its own official 'Antenna' keepout zone!
     # Copy strict .kicad_dru next to PCB so kicad-cli DRC enforces it automatically
     (BUILD / "cellbridge_base.kicad_dru").write_text(DRU_PATH.read_text())

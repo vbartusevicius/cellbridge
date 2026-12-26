@@ -543,6 +543,32 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
     assert((hilti_id.capabilities & adapter_cap::kNfcTag) != 0U);
 }
 
+void testPulseIrHealthGateAndCooldown() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    pwr.pack_v = Millivolts{22200};
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+
+    // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse
+    assert(svc.executePulseIrTest(1000U).ok);
+    // Immediate retrigger is refused: SR2512 bank needs >=30 s between shots
+    const OperationResult hot = svc.executePulseIrTest(2000U);
+    assert(!hot.ok && hot.reason == SafetyDenialReason::PulseCooldownActive);
+    // After the cooldown window the pulse is allowed again
+    assert(svc.executePulseIrTest(1000U + SafetyHealthGate::kMinPulseIntervalMs).ok);
+
+    // Dendrite-undervoltage pack -> health gate refuses before any load is applied
+    comms.telemetry_frame = makeFrame({3650, 3960, 1200, 3955, 3945, 3950}, 210, 0x01);
+    const OperationResult blocked = svc.executePulseIrTest(60000U);
+    assert(!blocked.ok && blocked.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
+}
+
 }  // namespace
 
 int main() {
@@ -553,6 +579,7 @@ int main() {
     testDyson6sBalanceAndHiltiNuronReadOnlyGuard();
     testOnePinAdcButtonLadderAndDebounce();
     testSmartAdapterAutoFlashAn4221AndBrandIsolation();
-    std::cout << "ALL 7 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder verified)\n";
+    testPulseIrHealthGateAndCooldown();
+    std::cout << "ALL 8 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder verified)\n";
     return 0;
 }

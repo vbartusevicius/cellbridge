@@ -144,6 +144,161 @@ def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
         assert len(aunconn) == 0, f"{apcb.name} has {len(aunconn)} unconnected items!"
 
 
+def _pad_nets(board: pcbnew.BOARD) -> dict[tuple[str, str], str]:
+    out: dict[tuple[str, str], str] = {}
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        for p in fp.Pads():
+            out[(ref, p.GetNumber())] = p.GetNetname()
+    return out
+
+
+def _fp_map(board: pcbnew.BOARD) -> dict[str, pcbnew.FOOTPRINT]:
+    return {fp.GetReference(): fp for fp in board.Footprints()}
+
+
+def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
+    """Pulse FET Q2 source must return via the 10 mOhm shunt; INA226 reads discharge positive."""
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    p2n = _pad_nets(board)
+    fps = _fp_map(board)
+    # Q2 (SUD15N15): pin 3 = Source -> GND so load current traverses R39 (PACK_NEG->GND)
+    assert p2n[("Q2", "3")] == "GND", f"Q2 source must be on GND, got {p2n[('Q2', '3')]}"
+    assert p2n[("Q2", "2")] == "LOAD_SW_NODE"
+    # INA226 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
+    assert p2n[("U7", "10")] == "GND", f"INA226 IN+ must be GND, got {p2n[('U7', '10')]}"
+    assert p2n[("U7", "9")] == "PACK_NEG", f"INA226 IN- must be PACK_NEG, got {p2n[('U7', '9')]}"
+    assert p2n[("U7", "8")] == "PACK_NEG"  # VBUS stays on shunt top (~20 mV << 36 V limit)
+    # R39 Kelvin shunt spans PACK_NEG <-> GND
+    assert {p2n[("R39", "1")], p2n[("R39", "2")]} == {"PACK_NEG", "GND"}
+    # Monostable shortened: R28 = 4.7k -> t ~ 1.1*4.7k*1uF = 5.17 ms < 25 ms
+    assert fps["R28"].GetValue() == "4.7k", f"R28 must be 4.7k, got {fps['R28'].GetValue()}"
+    # 8x parallel SR2512JK-7W300RL anti-surge 2W (bank = 37.5R -> 2.0 A at 75 V)
+    pulse_rs = [r for r in fps if r.startswith("R") and fps[r].GetValue() == "300R_2W_SR"]
+    assert len(pulse_rs) == 8, f"Expected 8x parallel 300R_2W_SR pulse resistors, got {pulse_rs}"
+    for r in pulse_rs:
+        assert "R_2512" in fps[r].GetFPIDAsString()
+        assert {p2n[(r, "1")], p2n[(r, "2")]} == {"PACK_POS", "LOAD_SW_NODE"}
+    # TPS54360B EN pin clamp (abs max 8.4 V): zener to GND present on BUCK5_EN
+    assert p2n[("DZ5", "1")] == "BUCK5_EN" and p2n[("DZ5", "2")] == "GND", "BUCK5_EN zener clamp missing"
+    # IO0 (ESP_BOOT_N) + GND recovery test pads <= 3 mm apart
+    assert p2n[("TP3", "1")] == "ESP_BOOT_N"
+    assert p2n[("TP4", "1")] == "GND"
+    tp3, tp4 = fps["TP3"], fps["TP4"]
+    d = math.hypot(
+        pcbnew.ToMM(tp3.GetPosition().x - tp4.GetPosition().x),
+        pcbnew.ToMM(tp3.GetPosition().y - tp4.GetPosition().y),
+    )
+    assert d <= 3.0, f"IO0/GND recovery pads {d:.2f} mm apart (must be <= 3 mm)"
+
+
+def _adapter_board(slug: str) -> pcbnew.BOARD:
+    p = ROOT / "hardware" / "build" / "adapters" / slug / f"adapter_{slug}.kicad_pcb"
+    assert p.exists(), f"Missing adapter PCB {p}"
+    return pcbnew.LoadBoard(str(p))
+
+
+def test_fix3_dyson_cell_tap_dividers() -> None:
+    """Each Dyson C1..C5 tap (up to ~21 V) needs 200k/27k divider + 10 nF at the STM32 pin."""
+    board = _adapter_board("dyson_v6_v15")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    for i, u1_pin in zip(range(1, 6), ("9", "10", "11", "12", "13")):
+        sns = p2n[("U1", u1_pin)]
+        assert sns == f"DYS_C{i}_SNS", f"U1 pin {u1_pin} must be on divider node, got {sns}"
+        # 200k top between raw tap and sense node
+        assert any(
+            fps[r].GetValue() == "200k" and {p2n[(r, "1")], p2n[(r, "2")]} == {f"DYS_C{i}", sns}
+            for r in fps
+        ), f"DYS_C{i}: missing 200k top resistor"
+        # 27k bottom + 10nF at pin
+        assert any(
+            fps[r].GetValue() == "27k" and {p2n[(r, "1")], p2n[(r, "2")]} == {sns, "SGND"}
+            for r in fps
+        ), f"DYS_C{i}: missing 27k bottom resistor"
+        assert any(
+            c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {sns, "SGND"}
+            for c in fps
+        ), f"DYS_C{i}: missing 10nF cap at STM32 pin"
+    # J3 raw taps stay on DYS_C1..C5
+    for pin, tap in zip(("2", "3", "4", "5", "6"), range(1, 6)):
+        assert p2n[("J3", pin)] == f"DYS_C{tap}"
+
+
+def test_fix4_data_line_series_r_and_zener() -> None:
+    """Dyson DYS_DATA & HiKOKI HIK_LD_DATA need 1k series + 3.6 V zener at the STM32 pin."""
+    for slug, line, mcu_net, u1_pin in (
+        ("dyson_v6_v15", "DYS_DATA", "DYS_DATA_MCU", "8"),
+        ("hikoki_multivolt", "HIK_LD_DATA", "HIK_LD_DATA_MCU", "9"),
+    ):
+        board = _adapter_board(slug)
+        p2n, fps = _pad_nets(board), _fp_map(board)
+        assert p2n[("U1", u1_pin)] == mcu_net, f"{slug}: U1 pin {u1_pin} not on protected net"
+        assert any(
+            fps[r].GetValue() == "1k" and {p2n[(r, "1")], p2n[(r, "2")]} == {line, mcu_net}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 1k series on {line}"
+        zeners = [
+            z for z in fps if z.startswith(("DZ", "D"))
+            and fps[z].GetValue() == "BZT52C3V6"
+            and {p2n[(z, "1")], p2n[(z, "2")]} == {mcu_net, "SGND"}
+        ]
+        assert zeners, f"{slug}: missing BZT52C3V6 clamp on {mcu_net}"
+    # Makita 1-Wire RX pin also gets the clamp (strong pull-up stays on line side)
+    board = _adapter_board("makita_lxt")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    assert any(
+        z.startswith(("DZ", "D")) and fps[z].GetValue() == "BZT52C3V6"
+        and {p2n[(z, "1")], p2n[(z, "2")]} == {"MAK_1W_RX", "SGND"}
+        for z in fps
+    ), "makita: missing BZT52C3V6 clamp on MAK_1W_RX"
+
+
+def test_fix5_xl6019_boost_input_output_caps() -> None:
+    """HiKOKI & DeWalt XL6019 bulk rails as low-profile MLCC banks (B.Cu bay ~2.65 mm
+    free -> no SMD electrolytics, 1206 max h 1.8 mm): >=6x 10uF/50V at VIN (+1uF), >=8x 4.7uF/100V at output."""
+    for slug in ("hikoki_multivolt", "dewalt_20v_60v"):
+        board = _adapter_board(slug)
+        p2n, fps = _pad_nets(board), _fp_map(board)
+        vin_caps = [
+            fps[c].GetValue()
+            for c in fps
+            if c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"ADAPT_VBUS", "SGND"}
+        ]
+        assert vin_caps.count("10uF_50V") >= 6, f"{slug}: input MLCC bank < 6x10uF/50V ({sorted(set(vin_caps))})"
+        assert "1uF" in vin_caps, f"{slug}: missing 1uF/50V input ceramic"
+        assert not any("ELEC" in v for v in vin_caps), f"{slug}: electrolytic on B.Cu bay (height > 2.65 mm)"
+        out_caps = [
+            fps[c].GetValue()
+            for c in fps
+            if c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"HV_WAKE_OUT", "SGND"}
+        ]
+        assert out_caps.count("4.7uF_100V") >= 8, f"{slug}: output MLCC bank < 7x4.7uF/100V + C4 ({sorted(set(out_caps))})"
+        assert not any("ELEC" in v for v in out_caps), f"{slug}: electrolytic on B.Cu bay (height > 2.65 mm)"
+
+
+def test_fix6_dewalt_r17_1k_2512() -> None:
+    board = _adapter_board("dewalt_20v_60v")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    assert fps["R17"].GetValue() == "1k_1W", f"R17 must be 1k/1W 2512, got {fps['R17'].GetValue()}"
+    assert "R_2512" in fps["R17"].GetFPIDAsString()
+    assert {p2n[("R17", "1")], p2n[("R17", "2")]} == {"HV_WAKE_OUT", "DW_WAKE_R"}
+
+
+def test_release_pack_includes_source_pcb_dru_drc() -> None:
+    """Every release dir must ship the exact .kicad_pcb/.kicad_pro/.kicad_dru/drc.json."""
+    board_dir = REL
+    for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
+        assert any(board_dir.glob(f"*{suffix}")), f"Missing *{suffix} in {board_dir}"
+    assert (board_dir / "drc.json").is_file()
+    adp_rel = ROOT / "hardware" / "releases" / "evt-reva" / "adapters"
+    for adir in sorted(adp_rel.iterdir()):
+        if not adir.is_dir():
+            continue
+        for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
+            assert any(adir.glob(f"*{suffix}")), f"Missing *{suffix} in {adir}"
+        assert (adir / "drc.json").is_file(), f"Missing drc.json in {adir}"
+
+
 def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
     """Permanent regression guard: EVERY netlist pin of EVERY footprint must exist on real PCB copper pads!"""
     sys.path.insert(0, str(ROOT / "scripts"))

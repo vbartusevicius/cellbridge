@@ -2,7 +2,7 @@
   (version "D")
   (design
     (source "gen_circuits.py")
-    (date "12/22/2026 01:28 PM")
+    (date "12/26/2026 02:26 AM")
     (tool "SKiDL (2.3.0)")
     (sheet
       (number 1)
@@ -55,7 +55,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "HReutpChcW")
+          (name "SKiDL Tag") "mObKynsIzw")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -65,7 +65,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "5ee4c2a2-be18-53aa-b820-5408fc95f1e3"))
+      (tstamps "1b23016b-0e62-525d-844f-ffcf5434e06c"))
     (comp
       (ref "D_XGT_TVS")
       (value "SMBJ36CA")
@@ -79,7 +79,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "Siy9JfpADF")
+          (name "SKiDL Tag") "dZ233eyCTd")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -89,7 +89,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b7023c36-db24-5d85-8a29-a3e5e2b3cdd4"))
+      (tstamps "77e22104-77de-5ec9-be11-010f05b981e9"))
     (comp
       (ref "J_BATT")
       (value "BRAND_BLADE_BLOCK")
@@ -103,7 +103,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "uI2DAVBgNZ")
+          (name "SKiDL Tag") "LKCjqahKuU")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -113,7 +113,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "d75f3b19-1536-52c0-88f4-56413b8af6bf"))
+      (tstamps "d4eb720b-50a0-5268-a492-825cb258d72a"))
     (comp
       (ref "J_BOOST_HV")
       (value "OPT_BOOST_24_TO_63V")
@@ -127,7 +127,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "VNqpQtbpfm")
+          (name "SKiDL Tag") "yJXQYJuHsW")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -137,7 +137,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "ae6ced5a-857e-5d1f-8635-2d881790e9bf"))
+      (tstamps "ee511fda-9944-51f6-baed-7a9f0b3d347d"))
     (comp
       (ref "J_DOCK_PWR")
       (value "DOCK_PWR_M")
@@ -151,7 +151,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "BquWifCKDX")
+          (name "SKiDL Tag") "XVckaBoZfn")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -161,7 +161,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "79df9d39-4d89-5bac-89b3-ee2f399ba134"))
+      (tstamps "658de3ec-7110-5c45-9a01-e3f1750db27a"))
     (comp
       (ref "J_DOCK_SIG")
       (value "DOCK_SIG_14P")
@@ -175,7 +175,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "wrMOnxexKD")
+          (name "SKiDL Tag") "98NhkAxWxs")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -185,7 +185,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "3074406a-6617-5689-8a5e-12319aebf878"))
+      (tstamps "62e33263-1331-538a-ac5d-494e765a2dbe"))
     (comp
       (ref "Q_HV_TX")
       (value "2N7002")
@@ -199,7 +199,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "is9_VVCojK")
+          (name "SKiDL Tag") "dyaNtWdvb3")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -209,7 +209,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "370a3567-d990-5b3e-9f3f-c71f1e578606"))
+      (tstamps "0beaf2df-6c64-5606-bccc-493812b18fd4"))
     (comp
       (ref "R_CART_ID")
       (value "10k")
@@ -223,7 +223,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "7XgxT68mp2")
+          (name "SKiDL Tag") "7LaeFvMtLh")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -233,7 +233,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "80617074-5b3a-5aff-9e6e-915028d6f4b2"))
+      (tstamps "d5d13098-aa36-5260-84ce-521cbbd6db52"))
     (comp
       (ref "R_HV_TX_PD")
       (value "10k")
@@ -247,7 +247,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "YGfN0vn_RV")
+          (name "SKiDL Tag") "DS71SG3Mpj")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -257,7 +257,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "03b9bef8-42e5-5491-b5cf-7fa4e794d6f3"))
+      (tstamps "59d0a61a-22f8-561e-8513-2de972a93b07"))
     (comp
       (ref "R_HV_TX_PU")
       (value "4.7k")
@@ -271,7 +271,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "kE_8l80rQN")
+          (name "SKiDL Tag") "fuazY3T7E6")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -281,7 +281,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "5c6d2114-f076-50c5-9da8-775f84781fff"))
+      (tstamps "f98e5c64-a18a-5c84-a9ac-b16ebc6b0dad"))
     (comp
       (ref "SW_FV")
       (value "FLEXVOLT_INTERLOCK")
@@ -295,7 +295,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "na2WF4FEbw")
+          (name "SKiDL Tag") "PDg_T6lRBO")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -305,7 +305,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "b2307579-7646-5b68-bb34-4b55a2d57722"))
+      (tstamps "00c0ef5d-43de-564e-8d6c-96a27da4c188"))
     (comp
       (ref "U_ID")
       (value "DS28E07P+")
@@ -319,7 +319,7 @@
         (field
           (name "Datasheet"))
         (field
-          (name "SKiDL Tag") "0Q0uALKXhx")
+          (name "SKiDL Tag") "KKxBJ50ETq")
         (field
           (name "SKiDL Line") "circuit_base.py:51"))
       (libsource
@@ -329,7 +329,7 @@
         (names "/")
         (tstamps "/"))
       (component_classes)
-      (tstamps "117274fb-8e43-59d3-82a0-dd425b096269")))
+      (tstamps "88e0c588-02fa-51f5-83e4-0e0359f5fd6c")))
   (nets
     (net
       (code 1)

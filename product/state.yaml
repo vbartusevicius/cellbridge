@@ -2,7 +2,7 @@ product_name: "CellBridge — Universal 0-70V Battery Diagnostic, Safe-Wake & BM
 product_codename: "cellbridge"
 portfolio_priority: 2
 stage: "STAGE_1_PROTOTYPE_AND_VERIFICATION"
-last_pulse_date: "2026-12-22"
+last_pulse_date: "2026-12-26"
 physical_units_built: 0
 units_sold: 0
 
@@ -59,13 +59,17 @@ stage_exit_criteria:
     evidence: "product/reviews/gate-S1-revb-2026-12-22.md (CONDITIONAL-GO for EVT-5 bench order; all prior electrical, adapter CPL, supply-chain, sealing & Docker FAILs closed) & product/reviews/waterproofing-audit-2026-12-22.md (CONDITIONAL-PASS w/ IP54 elastomer kit & EVT conformal coat)"
 
 open_blockers:
-  - "PHYSICAL EVT-5 BENCH GATE (NEXT ACTION): Inspect F1 2410-on-2512 pads & adapter B.Cu orientations in JLCPCB 3D viewer, then order 5 OEM terminal blocks (~17 EUR) for caliper verification + EVT-5 PCBA/shells/elastomer kit and commit real measurements under bench/results/ (incl. Q2 SUD15N15 @4.95V gate, TLC555 hard-kill scope capture, Milwaukee TJA1027 <=18V PSU, AN4221 flashing & IP54 swarf/500VDC IR test)"
-  - "PRE-LAUNCH COMPLIANCE & IP (COMMERCIAL BLOCKERS — NOT EVT BENCH BLOCKERS): Accredited EU CE (RED 2014/53/EU, EMC 2014/30/EU, EN 61010-1, EN 60335-2-29), RoHS TCF, WEEE LT EPA, GPSR Responsible Person, Li-ion product-liability insurance, EUIPO/USPTO mark clearance on 'CellBridge', and per-brand slide-rail FTO before DVT tooling"
-
-next_action: "Run /hardware-product-os:procure-pilot (no payment) to assemble EVT-5 JLCPCB + LCSC + 5x OEM terminal-block + IP54 elastomer kit order pack, inspect JLCPCB 3D viewer (F1 + adapter B.Cu), and proceed to physical bench bring-up in bench/results/"
+  - "NO-GO: no flashable firmware exists for ESP32-S3 or STM32G031"
+  - "Adapter boost inductor L1 FNR6045S470MT Isat 1.5 A vs XL6019 5 A switch limit; start-up may saturate"
+  - "50.2 V boost margin/no-load ringing and INA226 kill behavior unproven on bench"
+next_action: "Create flashable ESP32-S3 and STM32G031 firmware images and redesign/prove the XL6019 boost inductor start-up path, then repeat the gate review"
 
 manufacturing_finish:
   environment: "Garage & tool repair workshop (dusty, drop-prone, 0..+50 C, 0..70 V DC continuous packs, target IP54 w/ elastomer kit)"
   pcb_finish: "ENIG-RoHS mandatory (ESP32-S3-WROOM-1-N16R2 LGA/castellated, 0.5 mm USB-C, MSOP-10 INA226); 4L FR-4 1.6 mm"
   pcb_conformal_coat: "MANDATORY from EVT: Acrylic conformal coat (masked off 18P dock pins, USB-C, switches, Kelvin shunt)"
   enclosure_3dp: "Compact 100x66x27 mm rugged garage Exo-Armor Base (PA12-FR MJF or PETG-CF Night Graphite + Signal Orange TPU bumper + captive 18P blanking plug) + 2-piece bolted MJF/PETG-CF swappable brand adapter shells; EVT shells unbranded"
+
+reviews:
+  - date: "2026-12-26"
+    file: "product/reviews/gate-EVT-2026-12-26.md"

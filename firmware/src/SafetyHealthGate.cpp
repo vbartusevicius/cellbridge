@@ -70,6 +70,8 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
         return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Abnormal dV/dt: shorted cell abort"};
     }
     // USB-C 5V NEVER back-feeds battery packs; >24V or HV wake requires external 12-24V supply!
+    // Contract: caller asserts `external_24v_present` only when ADC_VIN_BUS >= kMinBoostInputMv
+    // (10 V) — XL6019 Dmax=90% cannot boost 5 V -> 50.2 V. Base hardware refuses below 10 V.
     if ((telemetry.pack_voltage.value > 24000 || caps.supports_hv_60v_plus) && !external_24v_present) {
         return {false, SafetyDenialReason::ExternalPowerRequiredForHv, "External 12-24V supply required for HV"};
     }

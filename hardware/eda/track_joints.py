@@ -36,6 +36,18 @@ def clean_zero_and_dead_ends(board: pcbnew.BOARD) -> tuple[int, int]:
             _detach(board, t)
             zero_removed += 1
 
+    # Drop exact duplicate segments (same net, same layer, same endpoints)
+    seen: set[tuple[int, int, tuple[int, int], tuple[int, int]]] = set()
+    for t in list(board.GetTracks()):
+        if t.Type() != pcbnew.PCB_TRACE_T or t.GetNetCode() == 0:
+            continue
+        k0, k1 = _pt_key(t.GetStart()), _pt_key(t.GetEnd())
+        ek = (t.GetNetCode(), t.GetLayer(), min(k0, k1), max(k0, k1))
+        if ek in seen:
+            _detach(board, t)
+            zero_removed += 1
+        seen.add(ek)
+
     # Collect pad and via anchor points per (net_code, layer)
     anchors: set[tuple[int, int, int, int]] = set()
     for fp in board.Footprints():

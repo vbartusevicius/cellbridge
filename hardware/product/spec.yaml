@@ -107,16 +107,16 @@ critical_bom:
     datasheet_ref: "Silergy AN_SY8089 Rev 0.9A"
   U4:
     role: "16 MB SPI NOR Snapshot Vault & Adapter Firmware Image Cache (CRC-32 Pack-UID Records + .bin Store)"
-    mpn: "W25Q128JVSIQ"
-    manufacturer: "Winbond"
-    lcsc: "C97521"
-    jlc_class: "Basic"
-    dual_source: "GD25Q128ESIG (C2843335) | DigiKey W25Q128JVSIQ-ND"
+    mpn: "MD25Q128SIG"
+    manufacturer: "GigaDevice"
+    lcsc: "C2832662"
+    jlc_class: "Extended"
+    dual_source: "W25Q128JVSIQ (C97521, stock 0 on 2026-12-26) | DigiKey W25Q128JVSIQ-ND"
     package: "SOIC-8_5.3x5.3mm_P1.27mm"
     height_mm: 1.75
-    datasheet_ref: "Winbond W25Q128JV Rev H"
+    datasheet_ref: "GigaDevice MD25Q128 (JEDEC SPI pinout, same footprint)"
   U5:
-    role: "CMOS Rail-to-Rail (4.95V VOH) Hardware Non-Retriggerable 24.2 ms Pulse-IR Safety Monostable (1.1*22k*1uF, 2N7002 5V level-shifted edge trigger, Hard-Killed by INA226 ALERT_N)"
+    role: "CMOS Rail-to-Rail (4.95V VOH) Hardware Non-Retriggerable ~5.2 ms Pulse-IR Safety Monostable (1.1*4.7k*1uF, 2N7002 5V level-shifted edge trigger, Hard-Killed by INA226 ALERT_N)"
     mpn: "TLC555IDR"
     manufacturer: "Texas Instruments"
     lcsc: "C6987"

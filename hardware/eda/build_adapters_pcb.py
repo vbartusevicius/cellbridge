@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -337,6 +338,8 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "470R", 21.0, -6.0, 0.0, {"1": "MAK_SPU_SW", "2": "MAK_1W"}, "0805W8F4700T5E", "C17710")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 21.0, -2.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 21.0, 3.0, 0.0, {"1": "MAK_1W", "2": "SGND"}, "SMF24A", "C19077514")
+        # DZ1: 3.6 V clamp on MAK_1W_RX (pin side of R4 1k); strong pull-up R2/Q2 stays on line side
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 14.5, -4.5, 0.0, {"1": "MAK_1W_RX", "2": "SGND"}, "BZT52C3V6", "C2113")
 
     elif spec.kind == "milwaukee":
         # Milwaukee M18: Dedicated TJA1027T 12V HV Single-Wire UART transceiver (U3) + J1 wake + TH/ID divider!
@@ -346,22 +349,38 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             {"1": "MIL_RXD", "2": "MIL_SLP_N", "3": "MIL_SLP_N", "4": "MIL_TXD", "5": "SGND", "6": "MIL_J2_HVUART", "7": "ADAPT_VBUS"},
             "TJA1027T/20", "C194371",
         )
-        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -11.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -11.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -7.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_RXD"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, -3.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_TH_ID"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 1.5, 0.0, {"1": "MIL_J2_HVUART", "2": "SGND"}, "SMF24A", "C19077514")
 
     elif spec.kind == "hikoki":
         # HiKOKI 18V/36V MultiVolt: STM32-gated XL6019 42.5V wake boost (C+) + LD UART + T NTC!
-        u1_pins.update({"7": "HIK_T_NTC", "9": "HIK_LD_DATA", "11": "BST_EN"})
+        u1_pins.update({"7": "HIK_T_NTC", "9": "HIK_LD_DATA_MCU", "11": "BST_EN"})
+        # HIK_LD_DATA protection: 1k series + BZT52C3V6 clamp on the STM32 pin side (VDD=0 safe)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R5", "1k", 5.5, -5.5, 0.0, {"1": "HIK_LD_DATA", "2": "HIK_LD_DATA_MCU"}, "0805W8F1001T5E", "C17513")
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 15.5, -1.5, 0.0, {"1": "HIK_LD_DATA_MCU", "2": "SGND"}, "BZT52C3V6", "C2113")
+        # XL6019 datasheet circuit wants ~220uF in/out. B.Cu bay free height under the
+        # adapter PCB is only ~2.65 mm (PCB fixed at Z=-10.25, carrier floor -14.5), so
+        # 7.7/10 mm SMD electrolytics collide -> use low-profile MLCC banks instead
+        # (1206 max h 1.8 mm -> 0.85 mm floor clearance):
+        # 6x 10uF/50V 1206 = 60 uF nominal at VIN (+C6 1uF) and
+        # 8x 4.7uF/100V 1206 = 37.6 uF nominal at HV_WAKE_OUT (+C4 4.7uF/100V, >=1.25*42.5V).
+        for des, cx, cy in (("C5", 17.0, -4.0), ("C7", 22.0, -4.0), ("C8", 27.0, -4.0),
+                            ("C9", 17.0, -7.5), ("C10", 22.0, -7.5), ("C11", 27.0, -7.5)):
+            place_part("Capacitor_SMD:C_1206_3216Metric", des, "10uF_50V", cx, cy, 0.0, {"1": "SGND", "2": "ADAPT_VBUS"}, "CL31A106KBHNNNE", "C13585", flip_b=True)
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 27.0, 2.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
+        for j, (cx, cy) in enumerate(((2.0, -11.5), (7.0, -11.5), (12.0, -11.5), (17.0, -11.5),
+                                      (2.0, -15.5), (7.0, -15.5), (12.0, -15.5), (17.0, -15.5))):
+            place_part("Capacitor_SMD:C_1206_3216Metric", f"C{12 + j}", "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
         place_part(
             "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U3", "XL6019_42V", 17.5, -13.0, 0.0,
             {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
             "XL6019E1", "C73018",
         )
-        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "SWPA6045S470MT", "C36414")
+        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "FNR6045S470MT", "C168087")
         place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
-        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304")
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "33k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F3302T5E", "C17633")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "1k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1001T5E", "C17513")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 5.5, -13.5, 0.0, {"1": "ADAPT_3V3", "2": "HIK_T_NTC"}, "0805W8F1002T5E", "C17414")
@@ -382,8 +401,8 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 4}", "10k", bx, 9.8, 0.0, {"1": f"ADC_C{idx}", "2": "SGND"}, "0805W8F1002T5E", "C17414", flip_b=True)
             place_part("Package_TO_SOT_SMD:SOT-23", f"Q{idx}", "2N7002", bx, -14.0, 0.0, {"1": f"BLD_{idx}", "2": "SGND", "3": f"BLD_D{idx}"}, "2N7002", "C8545", flip_b=True)
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 8}", "1k", bx, -9.5, 0.0, {"1": f"DW_C{idx}", "2": f"BLD_D{idx}"}, "0805W8F1001T5E", "C17513", flip_b=True)
-        place_part("Resistor_SMD:R_0805_2012Metric", "R13", "10k", 20.0, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_TH"}, "0805W8F1002T5E", "C17414", flip_b=True)
-        place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", 20.0, -10.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_ID"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R13", "10k", 14.0, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_TH"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", 14.0, -10.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_ID"}, "0805W8F1002T5E", "C17414", flip_b=True)
         # FlexVolt mechanical interlock switch (F.Cu left bay, exact TS-1187A Basic footprint!)
         place_part(
             "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "SW1", "FLEXVOLT_SW", -23.5, 2.0, 0.0,
@@ -395,21 +414,45 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
             "XL6019E1", "C73018",
         )
-        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "SWPA6045S470MT", "C36414")
+        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "FNR6045S470MT", "C168087")
         place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
-        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 22.0, 14.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304")
+        place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 27.0, 2.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R15", "47k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F4702T5E", "C17713")
         place_part("Resistor_SMD:R_0805_2012Metric", "R16", "1.2k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1201T5E", "C17379")
-        # Route 50.2 V wake boost safely onto PACK_POS (B+) through 100R current-limit + US1M 1000V reverse-block diode (B.Cu right bay)!
-        place_part("Resistor_SMD:R_1206_3216Metric", "R17", "100R", 17.5, 11.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "1206W4F1000T5E", "C17901", flip_b=True)
+        # XL6019 bulk rails as MLCC banks (B.Cu bay free height ~2.65 mm -> <=1.85 mm parts only):
+        # 6x 10uF/50V 1206 = 60 uF nominal at VIN (+C6 1uF); 7x 4.7uF/100V 1206 = 32.9 uF nominal
+        # at HV_WAKE_OUT (+C4 4.7uF/100V, >=1.25*50.2V).
+        for des, cx, cy in (("C5", 18.0, -3.0), ("C7", 23.0, -3.0), ("C8", 28.0, -3.0),
+                            ("C9", 18.0, -6.5), ("C10", 23.0, -6.5), ("C11", 28.0, -6.5)):
+            place_part("Capacitor_SMD:C_1206_3216Metric", des, "10uF_50V", cx, cy, 0.0, {"1": "SGND", "2": "ADAPT_VBUS"}, "CL31A106KBHNNNE", "C13585", flip_b=True)
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        for j, (cx, cy) in enumerate(((10.0, -8.3), (10.0, -11.5), (18.5, -11.5), (24.0, -11.5),
+                                      (10.5, -16.2), (18.5, -15.5), (24.0, -15.5))):
+            place_part("Capacitor_SMD:C_1206_3216Metric", f"C{12 + j}", "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
+        # Route 50.2 V wake boost safely onto PACK_POS (B+) through 1k 2512/1W current-limit
+        # (was 100R/0.25W -> ~10 W fault with 18-20 V pack attached!) + US1M 1000V reverse-block.
+        # Firmware gates BST_EN on FlexVolt switch; wake current now ~50 mA.
+        place_part("Resistor_SMD:R_2512_6332Metric", "R17", "1k_1W", 13.5, 10.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "25121WF1001T4E", "C54315", flip_b=True)
         place_part("Diode_SMD:D_SMA", "D3", "US1M", 17.5, 6.0, 0.0, {"1": "PACK_POS", "2": "DW_WAKE_R"}, "US1M", "C412437", flip_b=True)
 
     elif spec.kind == "dyson":
         # Dyson V7/V8: Single-wire comms + TH/TRIG + Optional 6S Internal Service Probe (J3) into STM32 ADC!
-        u1_pins.update({"7": "DYS_TH", "8": "DYS_DATA", "9": "DYS_C1", "10": "DYS_C2", "11": "DYS_C3", "12": "DYS_C4", "13": "DYS_C5"})
+        # DYS_C1..C5 raw taps (up to ~21 V at C5) MUST NOT hit STM32 TTa pins directly:
+        # 200k top + 27k bottom + 10 nF at the pin -> 21 V * 27/227 = 2.50 V <= VDD+0.3.
+        u1_pins.update({"7": "DYS_TH", "8": "DYS_DATA_MCU", "9": "DYS_C1_SNS", "10": "DYS_C2_SNS", "11": "DYS_C3_SNS", "12": "DYS_C4_SNS", "13": "DYS_C5_SNS"})
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_DATA"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, 0.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 4.5, 0.0, {"1": "DYS_DATA", "2": "SGND"}, "SMF24A", "C19077514")
+        # DYS_DATA protection: 1k series + BZT52C3V6 clamp on STM32 pin side (pull-up R1 stays on line side)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R15", "1k", 21.5, -17.5, 0.0, {"1": "DYS_DATA", "2": "DYS_DATA_MCU"}, "0805W8F1001T5E", "C17513")
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 26.5, -11.0, 0.0, {"1": "DYS_DATA_MCU", "2": "SGND"}, "BZT52C3V6", "C2113")
+        # 5x cell-tap dividers on B.Cu bottom bay: R5..R9 = 200k top, R10..R14 = 27k bottom, C5..C9 = 10nF at pin
+        for i in range(1, 6):
+            xt = -22.0 + (i - 1) * 4.5   # 200k row: x = -22..-4
+            place_part("Resistor_SMD:R_0805_2012Metric", f"R{4 + i}", "200k", xt, 9.0, 0.0, {"1": f"DYS_C{i}", "2": f"DYS_C{i}_SNS"}, "0805W8F2003T5E", "C17539", flip_b=True)
+            place_part("Resistor_SMD:R_0805_2012Metric", f"R{9 + i}", "27k", xt, 6.9, 0.0, {"1": f"DYS_C{i}_SNS", "2": "SGND"}, "0805W8F2702T5E", "C17593", flip_b=True)
+            xc = 2.0 + (i - 1) * 4.5     # 10nF row: x = 2..20
+            place_part("Capacitor_SMD:C_0805_2012Metric", f"C{4 + i}", "10nF", xc, 4.6, 0.0, {"1": f"DYS_C{i}_SNS", "2": "SGND"}, "CL21B103KBANNNC", "C1710", flip_b=True)
         place_part(
             "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 2.5, -12.0, 0.0,
             {"1": "PACK_NEG", "2": "DYS_C1", "3": "DYS_C2", "4": "DYS_C3", "5": "DYS_C4", "6": "DYS_C5", "7": "PACK_POS"},
@@ -426,9 +469,9 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         {"1": "SGND", "2": "SGND", "3": "SGND", "4": "SGND", "5": "I2C_DOCK_SDA", "6": "I2C_DOCK_SCL", "7": "SGND", "8": "ADAPT_3V3"},
         "M24C02-WMN6TP", "C7562",
     )
-    place_part("Capacitor_SMD:C_0805_2012Metric", "C1", "100nF", -11.5, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
+    place_part("Capacitor_SMD:C_0805_2012Metric", "C1", "100nF", -11.5, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
     place_part("Capacitor_SMD:C_0805_2012Metric", "C2", "1uF", -11.5, -10.5, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
-    place_part("Capacitor_SMD:C_0805_2012Metric", "C3", "100nF", -11.5, -7.0, 0.0, {"1": "ADAPT_NRST", "2": "SGND"}, "CC0805KRX7R9BB104", "C49678")
+    place_part("Capacitor_SMD:C_0805_2012Metric", "C3", "100nF", -11.5, -7.0, 0.0, {"1": "ADAPT_NRST", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
 
     # Assign strict 0.65 mm HV_75V + heavy 0.80 mm power netclasses BEFORE Specctra DSN export!
     ds.m_TrackMinWidth = pcbnew.FromMM(0.15)
@@ -503,6 +546,17 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     drc_data = json.loads(drc_json.read_text()) if drc_json.exists() else {}
     drc_errs = [v for v in drc_data.get("violations", []) if v.get("severity") == "error"]
     unconn = drc_data.get("unconnected_items", [])
+
+    # Ship exact source artifacts in the release dir: .kicad_pcb/.kicad_pro/.kicad_dru + drc.json
+    shutil.copy2(pcb_path, out_rel / pcb_path.name)
+    pro_src = pcb_path.with_suffix(".kicad_pro")
+    if not pro_src.exists():
+        pro_src.write_text('{"board":{"design_settings":{}},"boards":[],"cvpcb":{},"libraries":{},"nets":{},"schematic_new":""}', encoding="utf-8")
+    shutil.copy2(pro_src, out_rel / pro_src.name)
+    if dru_path.exists():
+        shutil.copy2(dru_path, out_rel / dru_path.name)
+    if drc_json.exists():
+        shutil.copy2(drc_json, out_rel / "drc.json")
 
     gdir = out_build / "gerbers"
     gdir.mkdir(exist_ok=True)

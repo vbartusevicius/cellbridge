@@ -1,9 +1,9 @@
 """CellBridge Rev B — Compact Single-MCU (ESP32-S3-WROOM-1) + 18P Universal I2C Dock Base PCB.
 
 Clean-sheet vendor-isolated architecture (86.0 x 54.0 mm 4-layer ENIG PCB, 0805 Basic SMDs):
-  - U1 (ESP32-S3-WROOM-1-N16R8): Single Base controller (Wi-Fi/BLE WebUI, Native USB-C, 2.4" IPS LCD,
+  - U1 (ESP32-S3-WROOM-1-N16R2): Single Base controller (Wi-Fi/BLE WebUI, Native USB-C, 2.4" IPS LCD,
     16 MB Snapshot Vault + Adapter .bin Cache, Dual Hardware I2C, ST AN4221 ROM I2C Adapter Flasher).
-  - U5 (NE555DR, JLCPCB Basic): Hardware non-retriggerable 24.2 ms pulse-IR safety monostable
+  - U5 (NE555DR, JLCPCB Basic): Hardware non-retriggerable ~5.2 ms pulse-IR safety monostable
     (AC-coupled trigger + INA226 ALERT_N hard kill on Pin 4 — ESP32 freeze cannot hold 75 V load ON).
   - J1 (18P 2x9 2.54 mm straight-down blind-mate dock, B.Cu, centroid (0,0)):
       Pins 1-3  : PACK_POS_RAW (0-75 V, 9 A cont / 15 A pulse)
@@ -96,7 +96,7 @@ def _cap(
     n2: Net,
     *,
     pkg: str = "0805",
-    lcsc: str = "C49678",
+    lcsc: str = "C1711",
     mpn: str = "CL21B104KBCNNNC",
     jlc_class: str = "Basic",
 ) -> Part:
@@ -285,7 +285,8 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R2", "10k", net("ESP_BOOT_N"), p3v3)
 
     # Flush 1.0 mm B.Cu factory console UART test pads (DNP zero-cost)
-    for tp_ref, tp_net in (("TP1", "UART0_TX"), ("TP2", "UART0_RX")):
+    # TP3/TP4: labelled IO0 (ESP_BOOT_N) + GND recovery pads, placed <=2.54 mm apart (lid open access)
+    for tp_ref, tp_net in (("TP1", "UART0_TX"), ("TP2", "UART0_RX"), ("TP3", "ESP_BOOT_N"), ("TP4", "GND")):
         tp = _make_part(
             c, "TP_1MM", "TP", tp_ref, tp_net, "TestPoint:TestPoint_Pad_D1.0mm",
             [("1", tp_net)], mpn="TP_1MM", lcsc="DNP", jlc_class="HandFit", manufacturer="TestPad",
@@ -347,6 +348,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u2["5"] += net("BUCK5_FB")
     u2["6"] += net("BUCK5_COMP")
     _res(c, "R6", "100k", vin_bus, net("BUCK5_EN"), lcsc="C149504", mpn="0805W8F1003T5E")
+    # DZ5: TPS54360B EN abs max is only 8.4 V (SLVSBB4G p5, "Input voltage EN -0.3..8.4") while
+    # VIN_BUS reaches the SMCJ26CA clamp (~43 V); 5.1 V clamp keeps EN enabled but in limits.
+    _diode_2pin(c, "DZ5", "BZT52C5V1", gnd, net("BUCK5_EN"), lcsc="C2117", mpn="BZT52C5V1", jlc_class="Basic", manufacturer="JSCJ")
     _cap(c, "C5", "10uF_50V", vin_bus, gnd, pkg="1206", lcsc="C13585", mpn="CL31B106KBHNNNE")
     _cap(c, "C6", "100nF", vin_bus, gnd)
     _cap(c, "C7", "100nF", net("BUCK5_BOOT"), net("BUCK5_SW"))
@@ -358,7 +362,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _diode_2pin(c, "D5", "SS56", gnd, net("BUCK5_SW"), fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
     l1 = _make_part(
         c, "L_10uH", "L", "L1", "10uH", "Inductor_SMD:L_Sunlord_SWPA5040S",
-        [("1", "1"), ("2", "2")], mpn="SWPA5040S100MT", lcsc="C84608", jlc_class="Extended", manufacturer="Sunlord",
+        [("1", "1"), ("2", "2")], mpn="FNR5040S100MT", lcsc="C167967", jlc_class="Extended", manufacturer="cjiang",
     )
     l1["1"] += net("BUCK5_SW")
     l1["2"] += p5v
@@ -430,9 +434,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     # 4. U4 — 16 MB SPI NOR SNAPSHOT VAULT & ADAPTER .BIN CACHE (W25Q128JVSIQ Basic)
     # =========================================================================
     u4 = _make_part(
-        c, "W25Q128JVSIQ", "U", "U4", "W25Q128JVSIQ", "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
+        c, "MD25Q128SIG", "U", "U4", "MD25Q128SIG", "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm",
         [("1", "CS_N"), ("2", "DO"), ("3", "WP_N"), ("4", "GND"), ("5", "DI"), ("6", "CLK"), ("7", "HOLD_N"), ("8", "VCC")],
-        mpn="W25Q128JVSIQ", lcsc="C97521", jlc_class="Basic", manufacturer="Winbond",
+        mpn="MD25Q128SIG", lcsc="C2832662", jlc_class="Extended", manufacturer="GigaDevice",
     )
     u4["8"] += p3v3
     u4["4"] += gnd
@@ -551,9 +555,12 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u7["5"] += net("I2C0_SCL")
     u7["6"] += p3v3
     u7["7"] += gnd
+    # Kelvin sense across R39: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads
+    # POSITIVE (shunt current flows GND->PACK_NEG), charge/wake reads negative so the SOL alert
+    # can kill the pulse. VBUS (8) stays on PACK_NEG (~20 mV << 36 V max, INA226 SBOS547C p1).
     u7["8"] += pack_neg
-    u7["9"] += gnd
-    u7["10"] += pack_neg
+    u7["9"] += pack_neg
+    u7["10"] += gnd
     _cap(c, "C15", "100nF", p3v3, gnd)
     _res(c, "R17", "4.7k", net("I2C0_SDA"), p3v3, lcsc="C17673", mpn="0805W8F4701T5E")
     _res(c, "R18", "4.7k", net("I2C0_SCL"), p3v3, lcsc="C17673", mpn="0805W8F4701T5E")
@@ -597,7 +604,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R27", "100k", p5v, net("NE555_TRIG"), lcsc="C149504", mpn="0805W8F1003T5E")
     _cap(c, "C19", "10nF", net("TRIG_5V_INV"), net("NE555_TRIG"), lcsc="C1710", mpn="CL21B103KBANNNC")
     _bat54s(c, "D7", gnd, p5v, net("NE555_TRIG"))
-    _res(c, "R28", "22k", p5v, net("NE555_RC"), lcsc="C17560", mpn="0805W8F2202T5E")
+    # R28 4.7k + C20 1uF -> t = 1.1*R*C = 5.17 ms hard cap (< 25 ms requirement); short enough
+    # that 8x SR2512 2W anti-surge pulse resistors survive the single-pulse energy (see below).
+    _res(c, "R28", "4.7k", p5v, net("NE555_RC"), lcsc="C17673", mpn="0805W8F4701T5E")
     _cap(c, "C20", "1uF", net("NE555_RC"), gnd, lcsc="C28323", mpn="CL21B105KBFNNNE")
 
     q2 = _make_part(
@@ -606,11 +615,15 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     )
     q2["1"] += net("LOAD_GATE")
     q2["2"] += net("LOAD_SW_NODE")
-    q2["3"] += pack_neg
+    q2["3"] += gnd  # Source on GND: pulse current returns through R39 shunt -> INA226 sees it
     _res(c, "R29", "100R", net("NE555_OUT"), net("LOAD_GATE"), lcsc="C17408", mpn="0805W8F1000T5E")
     _res(c, "R30", "10k", net("LOAD_GATE"), gnd)
-    for i, rname in enumerate(("R35", "R36", "R37", "R38")):
-        _res(c, rname, "150R_1W", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C2934049", mpn="FRC2512F1500TS", jlc_class="Extended")
+    # 8x parallel YAGEO SR2512JK-7W300RL (300R, 2W anti-surge, pulse-load rated, LCSC C20167104):
+    # bank = 37.5R -> 2.0 A @75 V; per-resistor single pulse = 75^2/300 = 18.75 W for ~5.2 ms,
+    # inside the SR-series Fig.7-3 2512 pulse-load curve (~50 W @5 ms) with >=1.5x margin.
+    # Firmware MUST keep Paverage <= 2 W: >= 0.5 s pause between pulses (recommend >= 2 s).
+    for rname in ("R35", "R36", "R37", "R38", "R63", "R64", "R65", "R66"):
+        _res(c, rname, "300R_2W_SR", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C20167104", mpn="SR2512JK-7W300RL", jlc_class="Extended")
 
     # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 33R 1W -> US1M 1000V -> PACK_POS!)
     # KiCad 10 Relay_DPDT_Omron_G6K-2F-Y pad numbers: A1(COIL+), A2(COIL-), 11/12/14(COM1/NC1/NO1), 21/22/24(COM2/NC2/NO2)

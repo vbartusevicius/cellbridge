@@ -1,11 +1,11 @@
-%TF.GenerationSoftware,KiCad,Pcbnew,10.0.8-10.0.8~ubuntu24.04.1*%
-%TF.CreationDate,2026-12-22T13:39:05+00:00*%
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.9+1*%
+%TF.CreationDate,2026-12-26T02:28:06+00:00*%
 %TF.ProjectId,adapter_makita_lxt,61646170-7465-4725-9f6d-616b6974615f,rev?*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Profile,NP*%
 %FSLAX46Y46*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by KiCad (PCBNEW 10.0.8-10.0.8~ubuntu24.04.1) date 2026-12-22 13:39:05*
+G04 Created by KiCad (PCBNEW 10.0.9+1) date 2026-12-26 02:28:06*
 %MOMM*%
 %LPD*%
 G01*

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -177,6 +178,17 @@ def main() -> int:
     cpl_csv = REL_DIR / "cellbridge_base_cpl_jlc.csv"
     _export_gerbers(board, gerb_zip)
     _export_bom_and_cpl(board, bom_meta, bom_csv, cpl_csv)
+
+    # Ship the exact source artifacts alongside fab outputs: .kicad_pcb/.kicad_pro/.kicad_dru + drc.json
+    shutil.copy2(PCB_PATH, REL_DIR / PCB_PATH.name)
+    pro_src = PCB_PATH.with_suffix(".kicad_pro")
+    if not pro_src.exists():
+        pro_src.write_text('{"board":{"design_settings":{}},"boards":[],"cvpcb":{},"libraries":{},"nets":{},"schematic_new":""}', encoding="utf-8")
+    shutil.copy2(pro_src, REL_DIR / pro_src.name)
+    dru_src = PCB_PATH.with_suffix(".kicad_dru")
+    if dru_src.exists():
+        shutil.copy2(dru_src, REL_DIR / dru_src.name)
+    shutil.copy2(drc_json, REL_DIR / "drc.json")
 
     # Export crisp 200% realistic green-soldermask SVGs for ALL 4 layers (F.Cu, B.Cu, In1.Cu, In2.Cu) + silkscreen
     subprocess.run([sys.executable, str(ROOT / "hardware" / "eda" / "render_board.py")], check=True)

@@ -112,11 +112,18 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("Q13", "3")] == "TRIG_5V_INV"
 
     # 7. Low-side Kelvin shunt INA226 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 125V Fuse / 70V(113V) TVS / 150V HV FETs!
-    assert comps["U4"].value == "W25Q128JVSIQ"
+    assert comps["U4"].value in ("MD25Q128SIG", "W25Q128JVSIQ"), f"U4 must be 16MB JEDEC SPI NOR: {comps['U4'].value}"
     assert pin_to_net[("U4", "1")] == "FLASH_NCS"
-    assert pin_to_net[("U7", "10")] == "PACK_NEG"
+    # INA226 swapped inputs: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge reads positive
+    assert pin_to_net[("U7", "10")] == "GND"
     assert pin_to_net[("U7", "8")] == "PACK_NEG"
-    assert pin_to_net[("U7", "9")] == "GND"
+    assert pin_to_net[("U7", "9")] == "PACK_NEG"
+    # Pulse FET source on GND so pulse current traverses the R39 shunt
+    assert pin_to_net[("Q2", "3")] == "GND"
+    # BUCK5_EN zener clamp (TPS54360B EN abs max 8.4 V vs ~43 V TVS clamp)
+    assert pin_to_net[("DZ5", "1")] == "BUCK5_EN" and pin_to_net[("DZ5", "2")] == "GND"
+    # IO0 recovery pads
+    assert pin_to_net[("TP3", "1")] == "ESP_BOOT_N" and pin_to_net[("TP4", "1")] == "GND"
     assert comps["D4"].value == "SMCJ70CA"
     assert comps["F1"].value == "15A_125V"
     assert comps["Q2"].value == "SUD15N15-95-E3"
@@ -133,21 +140,66 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert ("U7", "8") in nets["PACK_NEG"]
 
 
+def _ohm(value: str) -> float:
+    """Parse a schematic value like '300R_2W_SR', '4.7k', '10mR_1%', '1uF' into SI units."""
+    import re
+
+    m = re.match(r"^([0-9.]+)\s*(mR|R|k|meg|uF|nF|u|n)", value, re.IGNORECASE)
+    assert m, f"Cannot parse component value {value!r}"
+    num = float(m.group(1))
+    unit = m.group(2).lower()
+    return num * {"mr": 1e-3, "r": 1.0, "k": 1e3, "meg": 1e6, "uf": 1e-6, "u": 1e-6, "nf": 1e-9, "n": 1e-9}[unit]
+
+
 def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
-    """Real ngspice simulation: 75V divider, 2.0A pulse-IR shunt, 1-pin ADC ladder & NE555 RC timing."""
-    spice_deck = """\
-* CellBridge Rev B 0-75V Front-End, 2A Pulse-IR Shunt & 1-Pin ADC1 Button Ladder SPICE Verification
+    """ngspice verification derived 1:1 from the generated netlist (no hard-coded topology)."""
+    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
+
+    # --- derive the real pulse-load topology from board nets -------------------------------
+    load_rs = [
+        (r, _ohm(comps[r].value))
+        for r, ci in comps.items()
+        if r.startswith("R") and {p2n.get((r, "1")), p2n.get((r, "2"))} == {"PACK_POS", "LOAD_SW_NODE"}
+    ]
+    assert len(load_rs) >= 4, f"Expected >=4 parallel pulse resistors, found {load_rs}"
+    g_bank = sum(1.0 / rv for _, rv in load_rs)
+    r_bank = 1.0 / g_bank
+    per_r_worst = min(load_rs, key=lambda t: t[1])[1]  # smallest R takes the most power
+    shunt = _ohm(comps["R39"].value)
+    assert {p2n[("R39", "1")], p2n[("R39", "2")]} == {"PACK_NEG", "GND"}
+    # Q2 source on GND, drain on LOAD_SW_NODE (pulse current traverses the shunt)
+    assert p2n[("Q2", "3")] == "GND" and p2n[("Q2", "2")] == "LOAD_SW_NODE"
+    # INA226 orientation: IN+ on GND, IN- on PACK_NEG
+    assert p2n[("U7", "10")] == "GND" and p2n[("U7", "9")] == "PACK_NEG"
+    # Monostable RC from the netlist (R28, C20)
+    r_t = _ohm(comps["R28"].value)
+    c_t = _ohm(comps["C20"].value)
+    t_pulse = 1.1 * r_t * c_t
+    assert t_pulse <= 0.025, f"Monostable {t_pulse * 1e3:.2f} ms exceeds 25 ms hard cap"
+    # Per-resistor single-pulse power at 75 V (each R sees full PACK_POS across the parallel bank)
+    p_each = 75.0**2 / per_r_worst
+    pulse_i = 75.0 / (r_bank + 0.016 + shunt)
+
+    spice_deck = f"""\
+* CellBridge Rev B front-end — deck generated from cellbridge_base.net (no fixed topology)
 Vpack pack_pos 0 DC 75.0
 Rqhvs pack_pos pack_sw 0.5
 Rdiv1a pack_sw div_mid 150k
 Rdiv1b div_mid adc_pack_v 150k
 Rdiv2 adc_pack_v 0 10k
 
-* 2.0 A Short-Pulse IR Electronic Load @ 75V max pack (4x150R = 37.5R, Q_LOAD 16mR, R_SHUNT 10mR -> 1.999A)
-Vpack75_ld p75_ld 0 DC 75.0
-Rld_bank p75_ld ld_drain 37.5
-Rqload ld_drain pack_neg 0.016
-Rshunt pack_neg 0 0.010
+* Pulse-IR load: {len(load_rs)}x parallel = {r_bank:.2f}R + Q2 16mR + R39 {shunt * 1e3:.1f}mR
+* Q2 source on GND -> current returns through the shunt (GND->PACK_NEG), INA226 reads positive
+Vpack75_ld p75_ld pack_neg DC 75.0
+Rld_bank p75_ld ld_drain {r_bank:.3f}
+Rqload ld_drain 0 0.016
+Rshunt pack_neg 0 {shunt}
+
+* TLC555 monostable RC from netlist: R28={r_t:.0f}ohm C20={c_t * 1e6:.3f}uF -> {t_pulse * 1e3:.2f} ms
+V5v v5 0 DC 5.0
+Rne v5 rc_node {r_t:.0f}
+Cne rc_node 0 {c_t:.3e} IC=0
 
 * 1-Pin ADC1 3-Button Resistor Ladder (Vref = 3.30 V, 10k pull-up + 2.2k / 6.8k / 22k)
 V3v3 v33 0 DC 3.30
@@ -160,14 +212,6 @@ Rsw3 btn_sw3 0 22k
 Rpu12 v33 btn_c12 10k
 Rc12a btn_c12 0 2.2k
 Rc12b btn_c12 0 6.8k
-
-* Hardware TLC555 Monostable RC Timing + Q13 5V Level-Shifted AC Edge Trigger Verification!
-* Verifies: (a) 3.3V ESP32 rising edge drives Q13 (2N7002) -> pulls NE555_TRIG << 1.67V (< 0.5V!),
-*           (b) even if ESP32 hangs HIGH forever, NE555_TRIG recovers > 3.5V within 2 ms,
-*           (c) R_T=22k, C_T=1uF hits 2/3 Vcc at 24.17 ms <= 25.0 ms!
-V5v v5 0 DC 5.0
-Rne v5 rc_node 22k
-Cne rc_node 0 1u IC=0
 
 Vgpio pulse_trig 0 PULSE(0 3.3 1m 1u 1u 50m 100m)
 R48 pulse_trig 0 10k
@@ -183,7 +227,7 @@ D7_hi ne555_trig v5 D_BAT54
 .tran 0.05m 30m UIC
 .control
 run
-meas tran t_25ms WHEN v(rc_node)=3.3333
+meas tran t_pulse WHEN v(rc_node)=3.3333
 meas tran v_trig_min MIN v(ne555_trig) FROM=0.9m TO=2.0m
 meas tran v_trig_rec FIND v(ne555_trig) AT=3.5m
 op
@@ -208,16 +252,20 @@ quit
                     pass
         # 75 V * 10k / 310k = 2.4194 V (right inside ESP32-S3 ADC1 linear range, 2x 150k Basic 0805 = 300V rating!)
         assert 2.39 <= vals["v(adc_pack_v)"] <= 2.45
-        # 75 V / 37.526 Ohm = 1.999 A pulse; low-side shunt Vcm = 0.020 V (<< 36 V INA226 limit!)
-        assert 0.018 <= vals["v(pack_neg)"] <= 0.022
-        assert 1.95 <= abs(vals["i(vpack75_ld)"]) <= 2.05
+        # Shunt drop = pulse current * 10 mR (positive node = discharge reads positive)
+        assert vals["v(pack_neg)"] == pytest.approx(-(pulse_i * shunt), abs=3e-3)
+        assert vals["v(pack_neg)"] <= -0.015  # |PACK_NEG-GND| >= 15 mV -> INA226 clearly resolves it
+        assert abs(vals["i(vpack75_ld)"]) == pytest.approx(pulse_i, abs=0.05)
+        # Worst-case per-resistor pulse power must stay inside the SR2512 pulse curve (~50 W @5 ms)
+        assert p_each <= 40.0, f"Per-resistor single-pulse power {p_each:.1f} W exceeds SR2512 curve"
         # 1-Pin ADC1 button ladder exact voltage bands (mV separation >= 120 mV!)
         assert 0.58 <= vals["v(btn_sw1)"] <= 0.61
         assert 1.32 <= vals["v(btn_sw2)"] <= 1.36
         assert 2.24 <= vals["v(btn_sw3)"] <= 2.30
         assert 0.45 <= vals["v(btn_c12)"] <= 0.49
-        # TLC555 hardware cutoff + 5V level-shifted edge trigger verification!
-        assert 0.022 <= vals["t_25ms"] <= 0.0255
+        # TLC555 hardware cutoff matches the netlist RC (t = 1.1*R28*C20) and stays < 25 ms
+        assert vals["t_pulse"] == pytest.approx(t_pulse, rel=0.15)
+        assert vals["t_pulse"] <= 0.025
         assert vals["v_trig_min"] < 0.50, f"TLC555 TRIG dip too shallow: {vals['v_trig_min']} V (must be << 1.67 V!)"
         assert vals["v_trig_rec"] > 4.00, f"TLC555 TRIG failed to recover under stuck-HIGH GPIO: {vals['v_trig_rec']} V"
     finally:
