@@ -1,14 +1,5 @@
 [
   {
-    "ref": "BZ1",
-    "value": "MLT-5020",
-    "footprint": "Buzzer_Beeper:MagneticBuzzer_ProSignal_ABI-009-RC",
-    "mpn": "MLT-5020",
-    "lcsc": "C94598",
-    "jlc_class": "Extended",
-    "manufacturer": "Jiangsu Huaneng"
-  },
-  {
     "ref": "C1",
     "value": "22uF",
     "footprint": "Capacitor_SMD:C_1206_3216Metric",
@@ -261,15 +252,6 @@
     "manufacturer": "MDD"
   },
   {
-    "ref": "D10",
-    "value": "1N4148W",
-    "footprint": "Diode_SMD:D_SOD-123",
-    "mpn": "1N4148W",
-    "lcsc": "C81598",
-    "jlc_class": "Basic",
-    "manufacturer": "CJ"
-  },
-  {
     "ref": "D11",
     "value": "US1M_1000V",
     "footprint": "Diode_SMD:D_SMA",
@@ -506,7 +488,7 @@
   {
     "ref": "LED1",
     "value": "SK6805-EC20",
-    "footprint": "LED_SMD:LED_SK6812_EC15_1.5x1.5mm",
+    "footprint": "cellbridge:LED_SK6805-EC20_2.0x2.0mm",
     "mpn": "SK6805-EC20",
     "lcsc": "C2890036",
     "jlc_class": "Extended",
@@ -515,7 +497,7 @@
   {
     "ref": "LED2",
     "value": "SK6805-EC20",
-    "footprint": "LED_SMD:LED_SK6812_EC15_1.5x1.5mm",
+    "footprint": "cellbridge:LED_SK6805-EC20_2.0x2.0mm",
     "mpn": "SK6805-EC20",
     "lcsc": "C2890036",
     "jlc_class": "Extended",
@@ -524,7 +506,7 @@
   {
     "ref": "LED3",
     "value": "SK6805-EC20",
-    "footprint": "LED_SMD:LED_SK6812_EC15_1.5x1.5mm",
+    "footprint": "cellbridge:LED_SK6805-EC20_2.0x2.0mm",
     "mpn": "SK6805-EC20",
     "lcsc": "C2890036",
     "jlc_class": "Extended",
@@ -577,15 +559,6 @@
   },
   {
     "ref": "Q10",
-    "value": "2N7002",
-    "footprint": "Package_TO_SOT_SMD:SOT-23",
-    "mpn": "2N7002",
-    "lcsc": "C8545",
-    "jlc_class": "Basic",
-    "manufacturer": "CJ"
-  },
-  {
-    "ref": "Q11",
     "value": "2N7002",
     "footprint": "Package_TO_SOT_SMD:SOT-23",
     "mpn": "2N7002",
@@ -1080,15 +1053,6 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
-    "ref": "R47",
-    "value": "10k",
-    "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F1002T5E",
-    "lcsc": "C17414",
-    "jlc_class": "Basic",
-    "manufacturer": "UNI-ROYAL"
-  },
-  {
     "ref": "R48",
     "value": "10k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
@@ -1144,19 +1108,19 @@
   },
   {
     "ref": "R54",
-    "value": "150k",
+    "value": "30k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F1503T5E",
-    "lcsc": "C17470",
+    "mpn": "0805W8F3002T5E",
+    "lcsc": "C17621",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R55",
-    "value": "10k",
+    "value": "2k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F1002T5E",
-    "lcsc": "C17414",
+    "mpn": "0805W8F2001T5E",
+    "lcsc": "C17604",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1207,19 +1171,19 @@
   },
   {
     "ref": "R60",
-    "value": "33R_1W",
+    "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "25121WF330JT4E",
-    "lcsc": "C53728",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
     "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
     "ref": "R61",
-    "value": "150k",
+    "value": "30k",
     "footprint": "Resistor_SMD:R_0805_2012Metric",
-    "mpn": "0805W8F1503T5E",
-    "lcsc": "C17470",
+    "mpn": "0805W8F3002T5E",
+    "lcsc": "C17621",
     "jlc_class": "Basic",
     "manufacturer": "UNI-ROYAL"
   },
@@ -1423,10 +1387,10 @@
   },
   {
     "ref": "U7",
-    "value": "INA226AQDGSRQ1",
+    "value": "INA228AIDGSR",
     "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
-    "mpn": "INA226AQDGSRQ1",
-    "lcsc": "C2653835",
+    "mpn": "INA228AIDGSR",
+    "lcsc": "C2887910",
     "jlc_class": "Extended",
     "manufacturer": "Texas Instruments"
   },

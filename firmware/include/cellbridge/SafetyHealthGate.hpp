@@ -18,8 +18,10 @@ public:
     // Dmax = 90% (XL6019E1 datasheet p5) means 5 V -> 50.2 V needs D ~= 0.92 > 0.90.
     // `external_24v_present` may ONLY be asserted when measured VIN_BUS >= kMinBoostInputMv.
     static constexpr Millivolts kMinBoostInputMv{10000};
-    // Pulse-IR hardware monostable now fires a ~5.17 ms shot (R28=4.7k x 1uF, 1.1RC);
-    // the 8x SR2512 300R/2W bank takes 18.75 W/resistor per shot -> single-shot duty limit.
+    // Pulse-IR hardware monostable fires a ~5.17 ms shot (R28=4.7k x 1uF, 1.1RC).
+    // Pulse current is V_pack / 37.7 Ohm (8x SR2512 300R/2W bank + 10 mOhm shunt
+    // + fixture): ~0.5 A at 18 V, ~1.7 A at 63 V. The 2.0 A figure is the
+    // hardware ALERT limit (25 mV on 10 mOhm shunt), not the nominal current.
     static constexpr Milliamps kPulseCurrentMa{2000};
     static constexpr uint16_t kHardwarePulseDurationMs{5};
     static constexpr uint32_t kMinPulseIntervalMs{30000};
@@ -28,14 +30,14 @@ public:
         const PackTelemetry& telemetry,
         const AdapterDescriptor& adapter,
         const ProtocolCapabilities& caps,
-        bool ina226_alert_latched) const noexcept;
+        bool ina228_alert_latched) const noexcept;
 
     [[nodiscard]] SafetyGateDecision evaluateWakeOrBalance(
         const PackTelemetry& telemetry,
         const AdapterDescriptor& adapter,
         const ProtocolCapabilities& caps,
         bool external_24v_present,
-        bool ina226_alert_latched,
+        bool ina228_alert_latched,
         int32_t dv_dt_mv_per_sec,
         bool dv_dt_known) const noexcept;
 };

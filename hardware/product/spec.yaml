@@ -7,18 +7,27 @@ product:
 
 mechanical:
   enclosure_mm:
-    length: 100.0
+    length: 105.0
     width: 66.0
-    height: 27.0
+    height: 30.0
     wall_thickness: 2.5
     floor_thickness: 2.0
     lid_thickness: 2.2
+    lid_split_z: 16.0
     pcb_clearance_per_side: 0.30
-    material: "Compact 3-Part Rugged Garage Vertical-Stack Exo-Armor (100x66x27 mm): Night Graphite Base w/ Underside 18P Drop-In Bay & Base-Owned Spring-Click Push-Release Latches + Continuous 0.40 mm Hidden-LED Roof + Signal Orange (#F05A1A) TPU Drop Bumper"
+    material: "Compact 3-Part Rugged Garage Vertical-Stack Exo-Armor (105x66x30 mm): Night Graphite Base w/ Underside 18P Drop-In Bay & Base-Owned Spring-Click Push-Release Latches + Continuous 0.40 mm Hidden-LED Roof + Signal Orange (#F05A1A) TPU Drop Bumper"
     pcb_mounting_hole_dia: 3.2
     pcb_mounting_pitch_x: 78.0
     pcb_mounting_pitch_y: 46.0
-    lcd_module_mm: {width: 56.0, height: 43.0, active_w: 48.96, active_h: 36.72, center_x: -10.5, center_y: 0.0}
+    lcd_module_mm: {width: 70.30, height: 42.72, active_w: 49.66, active_h: 37.42, center_x: -11.12, center_y: 0.0}
+    lcd_glass_mm: {width: 60.26, height: 42.72, front_to_pcb_rear: 3.85}
+    lcd_window_mm: {width: 50.3, height: 38.0, center_x: -11.12, center_y: 0.0}
+    lcd_lens_recess_mm: {width: 52.56, height: 40.32, depth: 1.20}
+    lcd_screw_pitch_x: 65.30
+    lcd_screw_pitch_y: 37.72
+    adapter_pcb_top_z: -2.9
+    adapter_socket_top_z: 5.6
+    adapter_header_plastic_z: 5.9
   pcb_mm:
     width: 86.0
     height: 54.0
@@ -37,7 +46,6 @@ ui_anchors_mm:
   J5:   {x: -29.0, y:  10.0, rot: 0.0,   side: "top",    role: "Compact 5.5x2.1mm 5A DC Barrel Jack (External 12-24V Workshop Brick)"}
   J1:   {x: -10.16, y: -1.27, rot: 270.0, side: "bottom", role: "Straight-Down (-Z) 18P (2x9) Universal Blind-Mate I2C + 0-75V Dock"}
   J4:   {x: -16.0, y:  21.5, rot: 90.0,  side: "top",    role: "2.4-inch 320x240 SPI IPS TFT LCD 8-Pin Header (GMT024-08-SPI8P ST7789 1:1 pinout)"}
-  BZ1:  {x:  16.0, y:  20.0, rot: 0.0,   side: "top",    role: "4 kHz workshop alert buzzer under 0.90 mm sealed blind diaphragm"}
   LED1: {x:  24.0, y: -16.5, rot: 0.0,   side: "top",    role: "Hidden Status RGB LED 1 (Power / Adapter ID) under 0.40 mm skin"}
   LED2: {x:  30.0, y: -16.5, rot: 0.0,   side: "top",    role: "Hidden Status RGB LED 2 (Health Verdict) under 0.40 mm skin"}
   LED3: {x:  36.0, y: -16.5, rot: 0.0,   side: "top",    role: "Hidden Status RGB LED 3 (Safety Write-Arm) under 0.40 mm skin"}
@@ -68,8 +76,8 @@ power_rails:
   VIN_EXT: "External 12-24V 5A DC barrel jack post AO4421 reverse-polarity P-MOSFET + SMCJ26CA TVS + 3A PPTC"
   VBUS_USB: "USB-C 5V input (5.1k Rd pull-downs; no 20V PD) OR-ed via LM74700QDBVRQ1 + AO4266E true ideal diode (<0.75us reverse blocking) + BLM31PG601SN1 bead + SMBJ5.0A TVS; SS56 stays as barrel OR fallback"
   VIN_BUS: "OR-ed DC input bus (5-24V) feeding TPS54360B + controlled <=24V safe-wake stage"
-  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, NE555 pulse guard, RGB LEDs, buzzer)"
-  P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, W25Q128, INA226, 2.4in IPS LCD, switched ADAPT_3V3)"
+  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, NE555 pulse guard, RGB LEDs)"
+  P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, W25Q128, INA228, 2.4in IPS LCD, switched ADAPT_3V3)"
   PACK_POS: "0-70 V battery pack positive rail (15A 125V JFC2410 fuse + SMCJ70CA 113V-clamp TVS + 150V HV FETs + TLC555-capped 24.2ms 2A pulse-IR load)"
   ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V switched aux supply exported on 18P Pin 12 for adapter-local HV boost/UART"
   ADAPT_3V3: "Switched 3.3V logic rail exported on 18P Pin 13 for adapter STM32G031 MCU & AT24C02 ID EEPROM"
@@ -116,7 +124,7 @@ critical_bom:
     height_mm: 1.75
     datasheet_ref: "GigaDevice MD25Q128 (JEDEC SPI pinout, same footprint)"
   U5:
-    role: "CMOS Rail-to-Rail (4.95V VOH) Hardware Non-Retriggerable ~5.2 ms Pulse-IR Safety Monostable (1.1*4.7k*1uF, 2N7002 5V level-shifted edge trigger, Hard-Killed by INA226 ALERT_N)"
+    role: "CMOS Rail-to-Rail (4.95V VOH) Hardware Non-Retriggerable ~5.2 ms Pulse-IR Safety Monostable (1.1*4.7k*1uF, 2N7002 5V level-shifted edge trigger, Hard-Killed by INA228 ALERT_N)"
     mpn: "TLC555IDR"
     manufacturer: "Texas Instruments"
     lcsc: "C6987"
@@ -126,15 +134,15 @@ critical_bom:
     height_mm: 1.75
     datasheet_ref: "TI SLFS043I (CMOS rail-to-rail 4.95V gate drive; ESP32 freeze cannot hold HV pulse load ON)"
   U7:
-    role: "16-Bit Precision Low-Side Current & Power Monitor (10 mOhm Kelvin Shunt on PACK_NEG -> GND; I2C0 isolated)"
-    mpn: "INA226AQDGSRQ1"
+    role: "20-Bit Precision Low-Side Current & Power Monitor (10 mOhm Kelvin Shunt on PACK_NEG -> GND; I2C0 isolated)"
+    mpn: "INA228AIDGSR"
     manufacturer: "Texas Instruments"
-    lcsc: "C2653835"
+    lcsc: "C2887910"
     jlc_class: "Extended"
-    dual_source: "TI INA226AQDGSTQ1 | DigiKey 296-INA226AQDGSRQ1CT-ND"
+    dual_source: "TI INA228AIDGST (C2862904) | DigiKey 296-INA228AIDGSRCT-ND"
     package: "MSOP-10_3x3mm_P0.5mm"
     height_mm: 1.10
-    datasheet_ref: "TI SBOS743 (INA226-Q1 AEC-Q100; pin/register/die-ID identical to SBOS547 INA226; low-side shunt keeps Vcm < 0.2 V even at 75 V pack)"
+    datasheet_ref: "TI SLYS021 (INA228 pinout, own register map, device ID 2281h; shunt low-side, VBUS on HV_DIV_MID <= 38 V at 75 V pack)"
   ADAPTER_MCU:
     role: "Smart-Edge Brand Cartridge MCU (Flashed automatically in-dock via ST AN4221 ROM I2C Bootloader — zero ST-Link!)"
     mpn: "STM32G031F8P6"
@@ -152,20 +160,19 @@ derived:
     4:  {gpio: 4,  net: "ADC_PACK_V",    role: "ADC1_CH3 High-Side 0-75V Pack Voltage Sense"}
     5:  {gpio: 5,  net: "ADC_VIN_BUS",   role: "ADC1_CH4 External 5-24V Input Voltage Sense"}
     6:  {gpio: 6,  net: "HV_SENSE_EN",   role: "High-Side Pack Divider Enable"}
-    7:  {gpio: 7,  net: "INA_ALERT_N",   role: "INA226 Over-Current Alert + NE555 Hardware Kill"}
+    7:  {gpio: 7,  net: "INA_ALERT_N",   role: "INA228 Over-Current Alert + NE555 Hardware Kill"}
     8:  {gpio: 15, net: "I2C_DOCK_SDA",  role: "18P Dock Hardware I2C1 SDA (Telemetry + AN4221 Flash)"}
     9:  {gpio: 16, net: "I2C_DOCK_SCL",  role: "18P Dock Hardware I2C1 SCL (Telemetry + AN4221 Flash)"}
     10: {gpio: 17, net: "ADAPT_NRST",    role: "18P Dock Pin 16 Adapter Hardware Reset"}
     11: {gpio: 18, net: "ADAPT_BOOT0",   role: "18P Dock Pin 17 Adapter AN4221 ROM Bootloader Entry"}
-    12: {gpio: 8,  net: "I2C0_SDA",      role: "Internal Base I2C0 SDA (INA226 Isolated)"}
-    17: {gpio: 9,  net: "I2C0_SCL",      role: "Internal Base I2C0 SCL (INA226 Isolated)"}
+    12: {gpio: 8,  net: "I2C0_SDA",      role: "Internal Base I2C0 SDA (INA228 Isolated)"}
+    17: {gpio: 9,  net: "I2C0_SCL",      role: "Internal Base I2C0 SCL (INA228 Isolated)"}
     18: {gpio: 10, net: "FLASH_NCS",     role: "W25Q128 16MB Snapshot Vault CS"}
     19: {gpio: 11, net: "SPI_MOSI",      role: "SPI2 MOSI (W25Q128 + 2.4in IPS LCD)"}
     20: {gpio: 12, net: "SPI_SCK",       role: "SPI2 SCK (W25Q128 + 2.4in IPS LCD)"}
     21: {gpio: 13, net: "SPI_MISO",      role: "SPI2 MISO (W25Q128)"}
     22: {gpio: 14, net: "LCD_CS_N",      role: "2.4in IPS LCD Chip Select"}
     23: {gpio: 21, net: "ADAPT_INT_N",   role: "18P Dock Pin 18 Adapter Instant Fault/Event IRQ"}
-    24: {gpio: 47, net: "BUZZER_PWM",    role: "4 kHz Workshop Alert Buzzer FET Driver"}
     25: {gpio: 48, net: "LED_RGB_DIN",   role: "3x Hidden-Under-Plastic SK6805 RGB LED Chain"}
     28: {gpio: 35, net: "ADAPT_VBUS_EN", role: "Switched 12-24V/5V Aux Power to 18P Pin 12"}
     29: {gpio: 36, net: "ADAPT_3V3_EN",  role: "Switched 3.3V Logic Power to 18P Pin 13"}

@@ -26,3 +26,14 @@
 (rule "vin_ext_28v_clearance"
   (condition "A.NetName == 'VIN_RAW' || A.NetName == 'VIN_EXT' || A.NetName == 'VIN_BUS'")
   (constraint clearance (min 0.25mm)))
+
+# Ground pours keep the full 75 V distance to every net that can see the pack, also where tracks may run closer
+(rule "gnd_pour_to_pack_domain"
+  (constraint clearance (min 0.60mm))
+  (condition "(A.Type == 'Zone' && (B.NetName == 'PACK_POS_RAW' || B.NetName == 'PACK_POS' || B.NetName == 'WAKE_DIODE_IN' || B.NetName == 'LOAD_SW_NODE' || B.NetName == 'HV_DIV_TOP' || B.NetName == 'HV_DIV_MID' || B.NetName == 'Q_HVS_G' || B.NetName == 'Q_WAKE_G' || B.NetName == 'WAKE_SW' || B.NetName == 'WAKE_K1_OUT' || B.NetName == 'WAKE_PRE')) || (B.Type == 'Zone' && (A.NetName == 'PACK_POS_RAW' || A.NetName == 'PACK_POS' || A.NetName == 'WAKE_DIODE_IN' || A.NetName == 'LOAD_SW_NODE' || A.NetName == 'HV_DIV_TOP' || A.NetName == 'HV_DIV_MID' || A.NetName == 'Q_HVS_G' || A.NetName == 'Q_WAKE_G' || A.NetName == 'WAKE_SW' || A.NetName == 'WAKE_K1_OUT' || A.NetName == 'WAKE_PRE'))")
+)
+
+(rule "hv_divider_clearance"
+  (constraint clearance (min 0.50mm))
+  (condition "A.NetName == 'HV_DIV_TOP' || B.NetName == 'HV_DIV_TOP'")
+)

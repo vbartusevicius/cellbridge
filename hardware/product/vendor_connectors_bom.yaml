@@ -10,7 +10,7 @@
 #      the OEM terminal spade tabs into heavy Ø 2.4 mm plated solder cups P1/P2 WITH built-in PCB
 #      wire-weave strain-relief holes on each Adapter PCB.
 #   3. Electrical Signals (COM, TH, ID, C1-C4, HV_WAKE): 22-24 AWG silicone harness terminates in a
-#      keyed JST-XH (2.50 mm) plug mating to J2 on the Adapter PCB for 2-minute field serviceability.
+#      24 AWG silicone signal wires soldered into J2 of the adapter PCB (a mated JST-XH plug is too tall).
 #
 # PHYSICAL CALIPER GATE (Mandatory before final DVT adapter prints):
 #   Power-tool OEMs do not publish 3D CAD of spare terminal blocks. Rail profiles below are based on
@@ -41,7 +41,7 @@ vendor_connectors:
     order_from: ["Makita OEM Charger Spare Parts (DC18RC / DC18SD terminal block 643832-8)", "AliExpress / eBay 'Makita DC18RC charger battery terminal connector'"]
     est_unit_price_eur: 3.50
     lead_time_days: 7
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B4B-XH-A)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "milwaukee_m18"
     brand: "Milwaukee M18 (XC / HO / Forge)"
@@ -59,7 +59,7 @@ vendor_connectors:
     order_from: ["Milwaukee OEM Parts (eReplacementParts / PowerToolSpares)", "AliExpress / eBay 'Milwaukee M18 5-pin battery terminal connector'"]
     est_unit_price_eur: 3.40
     lead_time_days: 10
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B3B-XH-A)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "hikoki_multivolt"
     brand: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
@@ -77,7 +77,7 @@ vendor_connectors:
     order_from: ["HiKOKI OEM Spare Parts (hikoki-powertools.eu)", "AliExpress / eBay 'Hitachi HiKOKI 18V 36V battery terminal block'"]
     est_unit_price_eur: 3.60
     lead_time_days: 10
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B3B-XH-A)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "dewalt_20v_60v"
     brand: "DeWalt 20V MAX XR & 60V FlexVolt"
@@ -92,15 +92,15 @@ vendor_connectors:
     rail_profile_mm: "Female inward C-channel rails: 46.6 mm outer channel, 40.6 mm slot opening, 3.1 mm lip, 2.9 mm depth + 3.5 mm latch pocket (researched CAD; caliper-verify)"
     pocket_opening_mm: "48.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop + FlexVolt slide-switch boss"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 4.50)"
-    safety_note: "Mechanical slide-switch interlock boss in lower shoe + microswitch SW1 on adapter PCB MUST verify 20V vs 60V mode before energizing C1-C4!"
+    safety_note: "Mechanical slide-switch interlock boss in lower shoe + Omron D2F-01F switch (rod, 0.4 x 4.0 x 5 mm spring, cap; two M2 x 12 pins) wired to J3 MUST verify 20V vs 60V mode before energizing C1-C4!"
     order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 FlexVolt terminal block'"]
     est_unit_price_eur: 4.50
     lead_time_days: 7
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B6B-XH-A)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "dyson_v6_v15"
     brand: "Dyson V7 / V8 (Dedicated Bayonet — V10/V11/V15 Require Separate Lower Shoe)"
-    part_role: "4-Contact V7/V8 Pistol-Grip Bayonet Terminal Block + Optional JST-XH 7P Internal 6S Probe"
+    part_role: "4-Contact V7/V8 Pistol-Grip Bayonet Terminal Block + Optional 7-Wire Internal 6S Probe"
     oem_mpn: "967834-02"
     alt_mpns: ["DYSON-V7V8-DOCK-TERM", "9.5mm-Female-Spade + 2.5mm-Signal"]
     pins: 4
@@ -133,15 +133,15 @@ vendor_connectors:
 
   - adapter_id: "adapter_clamp_hardware"
     brand: "Hardened 2-Piece Adapter Clamp Fasteners & 14AWG Silicone Pigtail Kit (Per Adapter)"
-    part_role: "4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black Silicone Wire + JST-XH Pigtail"
+    part_role: "4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black Silicone Wire + 24AWG Silicone Signal Wires"
     oem_mpn: "RUTHEX-M3S + DIN912-M3x12-A2 + 14AWG-SIL-200C"
-    alt_mpns: ["CNC Kitchen M3 Standard", "JST XHP-2/3/4/6 Housing + SXH-001T-P0.6"]
+    alt_mpns: ["CNC Kitchen M3 Standard"]
     pins: 0
     pinout: ["Clamps Upper Carrier <-> Lower Brand Shoe around OEM terminal block; flexible silicone pigtails isolate PCB from shock"]
     voltage_rating_v: 600
     current_rating_a: 32
     blade_pitch_mm: "4x M3 clamp bolt pattern at X=+/-36.0 mm, Y=+/-24.0 mm"
-    order_from: ["3DJake / Amazon (Ruthex M3)", "LCSC / DigiKey (JST XHP housings & crimps)"]
+    order_from: ["3DJake / Amazon (Ruthex M3)", "any 24 AWG silicone wire"]
     est_unit_price_eur: 1.45
     lead_time_days: 5
     adapter_pcb_ref: "Mechanical Clamp + P1/P2/J2 Harness"

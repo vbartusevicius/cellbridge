@@ -16,6 +16,7 @@
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include <cstdio>
 #include <cstring>
 
@@ -42,7 +43,7 @@ namespace {
 
 hal::Esp32DockBus   g_dock;
 hal::Esp32RawI2c    g_i2c0;
-Ina226              g_ina(g_i2c0);
+Ina228              g_ina(g_i2c0);
 hal::Esp32PowerStage g_power(g_ina);
 hal::Esp32CommsBus  g_comms(g_dock);
 hal::Esp32SnapshotStorage g_nor;
@@ -64,6 +65,22 @@ public:
 SmartAdapterProxy g_proxy(g_dock, g_flasher, g_store);
 ProtocolRegistry  g_registry;
 CellBridgeService g_service(g_power, g_comms, g_nor, g_ui, g_registry);
+
+// g_service is touched from uiTask, dockTask, console and web_ui tasks.
+// A short FreeRTOS mutex serialises every call; it is never held across the
+// long I2C adapter flashing (flashAdapter() takes its own dock bus lock and
+// does not touch g_service state while flashing).
+SemaphoreHandle_t g_service_mutex = nullptr;
+
+// RAII helper: lock g_service for the scope of a call. Never used around
+// flashAdapter() or any blocking I2C; only around the quick service methods.
+class ServiceLock final {
+public:
+    ServiceLock()  { if (g_service_mutex) { xSemaphoreTake(g_service_mutex, portMAX_DELAY); } }
+    ~ServiceLock() { if (g_service_mutex) { xSemaphoreGive(g_service_mutex); } }
+    ServiceLock(const ServiceLock&) = delete;
+    ServiceLock& operator=(const ServiceLock&) = delete;
+};
 
 volatile uint8_t  g_pending_brand{0};
 volatile bool     g_web_flash_armed{false};
@@ -116,27 +133,50 @@ uint32_t nowMs() { return static_cast<uint32_t>(xTaskGetTickCount()); }
 bool armOp(const char* name) {
     PowerOp op{};
     if (!opFromName(name, op)) { return false; }
+    ServiceLock lock;
     return g_service.requestPowerOp(op, nowMs());
 }
 
 bool confirmOp(char* buf, int cap) {
+    ServiceLock lock;
     const OperationResult r = g_service.confirmPowerOp(nowMs());
-    std::snprintf(buf, cap, "{\"op_ok\":%d,\"reason\":%d,\"msg\":\"%s\"}",
-                  r.ok ? 1 : 0, static_cast<int>(r.reason), r.summary.data());
+    const PulseIrResult ir = g_service.lastPulseIrResult();
+    if (r.ok && ir.valid) {
+        // Console: "R 85 mOhm approx. incl. contacts (raw 168)"
+        std::snprintf(buf, cap,
+            "{\"op_ok\":1,\"reason\":0,\"ir_raw\":%u,\"ir_corr\":%u,"
+            "\"msg\":\"R %u mOhm approx. incl. contacts (raw %u)\"}",
+            ir.raw_ir_mohm, ir.pack_ir_mohm,
+            ir.pack_ir_mohm, ir.raw_ir_mohm);
+    } else {
+        std::snprintf(buf, cap, "{\"op_ok\":%d,\"reason\":%d,\"msg\":\"%s\"}",
+                      r.ok ? 1 : 0, static_cast<int>(r.reason), r.summary.data());
+    }
     return r.ok;
 }
 
 void statusJson(char* buf, int cap) {
     PackTelemetry tel{}; AdapterDescriptor ad{};
+    ServiceLock lock;
     const auto r = g_service.inspectPack(tel, ad, nowMs());
+    const PulseIrResult ir = g_service.lastPulseIrResult();
     std::snprintf(buf, cap,
-        "{\"op\":%d,\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d}",
+        "{\"op\":%d,\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d,"
+        "\"ir_valid\":%d,\"ir_raw\":%u,\"ir_corr\":%u}",
         r.ok ? 1 : 0, static_cast<long>(tel.pack_voltage.value),
         tel.cell_count, static_cast<int>(ad.vendor),
-        g_service.hasArmedOp() ? 1 : 0);
+        g_service.hasArmedOp() ? 1 : 0,
+        ir.valid ? 1 : 0, ir.raw_ir_mohm, ir.pack_ir_mohm);
 }
 
 bool flashAdapter() {
+    // A wake must NEVER be left on while flashing takes over the dock I2C
+    // bus for seconds. Stop it first (drops trickle + contactor) under the
+    // service lock, then release the lock for the long I2C flashing.
+    {
+        ServiceLock lock;
+        g_service.cancelPowerOp(nowMs());
+    }
     SmartAdapterIdentity id{};
     SyncReport rep{};
     g_web_flash_armed = false;
@@ -155,14 +195,14 @@ bool selfTest(char* buf, int cap) {
     };
     bool all = true;
 
-    // 1. INA226: MFG/DIE IDs + full alert-register read-back (re-programmed
+    // 1. INA228: MFG/DIE IDs + full alert-register read-back (re-programmed
     //    and re-verified — refuses if the shunt monitor is not really there).
     const bool ina = g_ina.initAndVerifyAlert();
-    emit("ina226", ina); all &= ina;
+    emit("ina228", ina); all &= ina;
 
     // 2. ALERT line: GPIO7 sampled (a tripped alert is a *state*, not a
     //    wiring fault — report it, do not fail on it).
-    emit("alert_pin", gpio_get_level(static_cast<gpio_num_t>(pins::kIna226AlertN.gpio)) >= 0);
+    emit("alert_pin", gpio_get_level(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio)) >= 0);
     emit("alert_clear", !g_power.isHardwareFaultLatched());
 
     // 3. NOR vault: JEDEC probe + last-sector erase/program/read-back.
@@ -226,6 +266,19 @@ void dockTask(void*) {
         // Both rails are released again whenever the adapter is absent or
         // mid-flash removal occurs — outputs are never left on with no
         // cartridge identified.
+        //
+        // While a wake/pre-charge is active, the dock I2C bus and the VBUS
+        // rail belong to the wake path: skip discoverAndSync/auto-flash and
+        // any VBUS/3V3 change so the running wake is not disturbed. The wake
+        // supervisor (uiTask serviceTick) is the only one allowed to stop it.
+        {
+            ServiceLock lock;
+            if (g_service.wakeActive()) {
+                esp_task_wdt_reset();
+                vTaskDelay(pdMS_TO_TICKS(1000));
+                continue;
+            }
+        }
         g_dock.setAdapter3v3(true);
         g_dock.delayMs(5);
         SmartAdapterIdentity id{};
@@ -261,11 +314,18 @@ void uiTask(void*) {
     int cycle = 0;
     uint8_t prev = 0;
     for (;;) {
+        const uint32_t now = nowMs();
+        // Wake supervisor: bounded pre-charge, ADC/hardware-fault/timeout stop.
+        {
+            ServiceLock lock;
+            g_service.serviceTick(now);
+        }
         const uint8_t m = g_ui.pollButton();
         const uint8_t edge = static_cast<uint8_t>(m & ~prev);
         prev = m;
         if (edge & btn_mask::kBack) {
-            g_service.cancelPowerOp();
+            ServiceLock lock;
+            g_service.cancelPowerOp(now);
             g_web_flash_armed = false;
             g_ui.renderLines("CellBridge", "", "", "");
         } else if ((m & btn_mask::kOk) && (edge & btn_mask::kArm)) {
@@ -279,7 +339,8 @@ void uiTask(void*) {
         } else if (edge & btn_mask::kArm) {
             PowerOp op = kCycle[cycle % 4];
             ++cycle;
-            (void)g_service.requestPowerOp(op, nowMs());
+            ServiceLock lock;
+            (void)g_service.requestPowerOp(op, now);
             char l[24];
             std::snprintf(l, sizeof(l), "ARMED %s", opName(op));
             g_ui.renderLines("CellBridge", l, "OK+ARM=run BACK=cancel", "");
@@ -294,6 +355,9 @@ void uiTask(void*) {
 extern "C" void app_main(void) {
     // 1. ALL power outputs off before anything else (contract requirement).
     hal::forceOutputsOffEarly();
+
+    // Service mutex (created before any task that touches g_service).
+    g_service_mutex = xSemaphoreCreateMutex();
 
     // 2. SPI bus shared by ST7789 + NOR (separate CS lines).
     spi_bus_config_t sb{};
@@ -327,7 +391,7 @@ extern "C" void app_main(void) {
 
     char ssid[24] = {}, pass[24] = {};
     wifiCreds(ssid, sizeof(ssid), pass, sizeof(pass));
-    g_ui.renderLines("CellBridge boot", power_ok ? "INA226 ok" : "INA226 FAIL",
+    g_ui.renderLines("CellBridge boot", power_ok ? "INA228 ok" : "INA228 FAIL",
                      st_ok ? "selftest ok" : "SELFTEST FAIL", ssid);
 
     console::status_fn = &statusJson;

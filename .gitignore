@@ -21,3 +21,4 @@ build/
 firmware/target/*/.pio
 firmware/target/*/$*firmware/target/esp32s3/.pio/
 firmware/target/esp32s3/sdkconfig.*
+!firmware/target/esp32s3/sdkconfig.defaults

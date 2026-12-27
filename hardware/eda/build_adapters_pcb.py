@@ -415,12 +415,12 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     # 3. Hardened Battery Harness: P1/P2 14AWG Power Lugs w/ NPTH Strain-Relief + Keyed JST-XH J2
     lug_y = hh - 6.0
     place_part(
-        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief",
+        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm",
         "P1", "B+_14AWG", -hw + 11.5, lug_y, 0.0, {"1": "PACK_POS"},
         "14AWG-SILICONE-RED-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (OEM B+)",
     )
     place_part(
-        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm_Relief",
+        "Connector_Wire:SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm",
         "P2", "B-_14AWG", hw - 16.0, lug_y, 0.0, {"1": "PACK_NEG"},
         "14AWG-SILICONE-BLK-35MM", "HAND_FIT", "Hardened 14AWG Power Pigtail (OEM B-)",
     )
@@ -430,7 +430,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     j_sig_x0 = -2.0 - (nsig - 1) * 2.50 / 2.0
     place_part(
         j_sig_fp, "J2", f"B{nsig}B-XH-A", j_sig_x0, hh - 5.5, 0.0,
-        dict(spec.sig_pins), f"B{nsig}B-XH-A ({spec.vendor_mpn.split()[0]})", jst_lcsc, "HandFit (Keyed Signal Harness)",
+        dict(spec.sig_pins), f"24AWG-SILICONE-x{nsig} ({spec.vendor_mpn.split()[0]})", "HAND_FIT", "HandFit (wires soldered, no connector: a mated XH plug does not fit the cartridge)",
     )
 
     # 4. Universal Smart-Edge Core: U1 (STM32G031F8P6 TSSOP-20, DS12992) + U2 (M24C02 Preferred I2C ID EEPROM)
@@ -462,8 +462,8 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "470R", 21.0, -6.0, 0.0, {"1": "MAK_SPU_R", "2": "MAK_1W"}, "0805W8F4700T5E", "C17710")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 21.0, -2.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 21.0, 3.0, 0.0, {"1": "MAK_1W", "2": "SGND"}, "SMF24A", "C19077514")
-        # DZ1: 3.6 V clamp on MAK_1W_RX (pin side of R4 1k); strong pull-up R2/Q2 stays on line side
-        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 14.5, -4.5, 0.0, {"1": "MAK_1W_RX", "2": "SGND"}, "BZT52C3V6", "C2113")
+        # DZ1: 4.3 V clamp on MAK_1W_RX (pin side of R4 1k); strong pull-up R2/Q2 stays on line side
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C4V3", 14.5, -4.5, 0.0, {"1": "MAK_1W_RX", "2": "SGND"}, "BZT52C4V3", "C2115")
         # AN2606 p.258 (STM32G031 BL V5.x): PA3 (U1 pad 10) LOW wedges the USART2
         # detect -> I2C ROM bootloader never answers. MAK_SPU_EN gets a 10k pull-up
         # to ADAPT_3V3: guarantees PA3 >=0.7 VDD with/without pack and also holds
@@ -499,10 +499,10 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         # with a 10k pull-up so the ROM bootloader USART2 detect can never wedge.
         u1_pins.update({"7": "HIK_T_NTC", "9": "HIK_LD_DATA_MCU", "10": "PA3_PU", "11": "BST_EN"})
         place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", -24.5, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "PA3_PU"}, "0805W8F1002T5E", "C17414")
-        # HIK_LD_DATA protection: 1k series + BZT52C3V6 clamp on the STM32 pin side (VDD=0 safe)
+        # HIK_LD_DATA protection: 1k series + BZT52C4V3 clamp on the STM32 pin side (VDD=0 safe)
         place_part("Resistor_SMD:R_0805_2012Metric", "R5", "1k", 5.5, -5.5, 0.0, {"1": "HIK_LD_DATA", "2": "HIK_LD_DATA_MCU"}, "0805W8F1001T5E", "C17513")
         place_part("Resistor_SMD:R_0805_2012Metric", "R6", "10k", 8.5, -5.5, 0.0, {"1": "HIK_LD_DATA", "2": "ADAPT_3V3"}, "0805W8F1002T5E", "C17414", flip_b=True)
-        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 15.5, -1.5, 0.0, {"1": "HIK_LD_DATA_MCU", "2": "SGND"}, "BZT52C3V6", "C2113")
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C4V3", 15.5, -1.5, 0.0, {"1": "HIK_LD_DATA_MCU", "2": "SGND"}, "BZT52C4V3", "C2115")
         # Boost input MLCC bank (behind PFET switch is charged via BST_VIN; the bank stays
         # on ADAPT_VBUS so the shared 60 uF sources the switched BST_VIN node).
         for des, cx, cy in (("C5", 17.0, -4.0), ("C7", 22.0, -4.0), ("C8", 27.0, -4.0),
@@ -547,7 +547,13 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
              "5": "BST_VIN", "6": "BST_VIN", "7": "BST_VIN", "8": "BST_VIN"},
             "AO4421", "C33484",
         )
-        place_part("Package_TO_SOT_SMD:SOT-23", "Q5", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PG"}, "2N7002", "C8545", flip_b=True)
+        place_part("Package_TO_SOT_SMD:SOT-23", "Q5", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PGD"}, "2N7002", "C8545", flip_b=True)
+        # Soft gate drive: R19 100k + C24 1uF (S-G) ramp the PFET over ~10 ms (start-up <= 1.7 A) and keep DZ2 out of
+        # conduction; without R19 the 12 V zener was shorted across ADAPT_VBUS. D5 pulls EN/UVLO low with BST_EN, so
+        # the converter stops at once while the PFET gate decays.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R19", "100k", 16.5, -1.25, 0.0, {"1": "BST_PG", "2": "BST_PGD"}, "0805W8F1003T5E", "C149504")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C24", "1uF", 15.25, -7.75, 0.0, {"1": "BST_PG", "2": "ADAPT_VBUS"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Diode_SMD:D_SOD-123", "D5", "1N4148W", 7.75, -14.25, 0.0, {"1": "BST_EN", "2": "BST_ENUV"}, "1N4148W", "C81598", flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R8", "100k", 4.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "0805W8F1003T5E", "C149504", flip_b=True)
         place_part("Diode_SMD:D_SOD-123", "DZ2", "BZT52C12", -1.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "BZT52C12", "C19077410", flip_b=True)
         # EN/UVLO divider on switched BST_VIN: 1.5 V typ -> start 9.9 V, stop ~9.3 V.
@@ -568,7 +574,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
         # C+ wake drive: 1k/1W limits to <=42 mA (logic-level wake, NOT the A-level charge path),
         # US1M blocks pack back-feed into the boost output cap (mirror of DeWalt chain).
-        place_part("Resistor_SMD:R_2512_6332Metric", "R18", "1k_1W", 5.5, 11.5, 0.0, {"1": "HV_WAKE_OUT", "2": "HIK_WAKE_R"}, "25121WF1001T4E", "C54315", flip_b=True)
+        place_part("Resistor_SMD:R_2512_6332Metric", "R18", "1.5k_2W", 5.5, 11.5, 0.0, {"1": "HV_WAKE_OUT", "2": "HIK_WAKE_R"}, "CRH2512J1K50E04Z", "C175461", flip_b=True)
         place_part("Diode_SMD:D_SMA", "D4", "US1M", 13.0, 9.0, 90.0, {"1": "HIK_C_PLUS", "2": "HIK_WAKE_R"}, "US1M", "C412437", flip_b=True)
         # BST_SW ringing snubber across D2: 100R (C17408) + 1.5nF (C1717), tau=150ns.
         # R7 on F.Cu so the whole SW->SN->OUT snubber stays on one layer (the
@@ -601,13 +607,14 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx}", "200k", bx, 6.2, 0.0, {"1": f"DW_C{idx}", "2": f"ADC_C{idx}"}, "0805W8F2003T5E", "C17539", flip_b=True)
             place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 4}", "10k", bx, 9.8, 0.0, {"1": f"ADC_C{idx}", "2": "SGND"}, "0805W8F1002T5E", "C17414", flip_b=True)
             place_part("Package_TO_SOT_SMD:SOT-23", f"Q{idx}", "2N7002", bx, -14.0, 0.0, {"1": f"BLD_{idx}", "2": "SGND", "3": f"BLD_D{idx}"}, "2N7002", "C8545", flip_b=True)
-            place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 8}", "1k", bx, -9.5, 0.0, {"1": f"DW_C{idx}", "2": f"BLD_D{idx}"}, "0805W8F1001T5E", "C17513", flip_b=True)
+            bleed = {1: ("1k", "0805W8F1001T5E", "C17513"), 2: ("2.2k", "0805W8F2201T5E", "C17520"), 3: ("2.2k", "0805W8F2201T5E", "C17520"), 4: ("4.7k", "0805W8F4701T5E", "C17673")}[idx]
+            place_part("Resistor_SMD:R_0805_2012Metric", f"R{idx + 8}", bleed[0], bx, -9.5, 0.0, {"1": f"DW_C{idx}", "2": f"BLD_D{idx}"}, bleed[1], bleed[2], flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R13", "10k", 14.0, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_TH"}, "0805W8F1002T5E", "C17414", flip_b=True)
         place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", 14.0, -10.0, 0.0, {"1": "ADAPT_3V3", "2": "DW_ID"}, "0805W8F1002T5E", "C17414", flip_b=True)
-        # FlexVolt mechanical interlock switch (F.Cu left bay, exact TS-1187A Basic footprint!)
+        # FlexVolt interlock: snap-action switch (Omron D2F-01L class) in the lower shoe, wired to J3 (closes DW_FV_SW to SGND)
         place_part(
-            "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "SW1", "FLEXVOLT_SW", -23.5, 2.0, 0.0,
-            {"1": "DW_FV_SW", "2": "SGND"}, "TS-1187A-B-A-B", "C318884",
+            "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical", "J3", "FLEXVOLT_SW", -24.0, 2.0, 0.0,
+            {"1": "DW_FV_SW", "2": "SGND"}, "24AWG-WIRE-PAIR", "HAND_FIT", "HandFit (wires soldered, no connector)",
         )
         # Local 50.2 V wake boost (F2 fix): XL6007E1 replaced by LM51581RTER (3.2-60 V in,
         # integrated 85 V/1.63 A switch, hiccup OCP via MODE=62k). RT=49.9k -> ~435 kHz,
@@ -635,7 +642,13 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
              "5": "BST_VIN", "6": "BST_VIN", "7": "BST_VIN", "8": "BST_VIN"},
             "AO4421", "C33484",
         )
-        place_part("Package_TO_SOT_SMD:SOT-23", "Q6", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PG"}, "2N7002", "C8545", flip_b=True)
+        place_part("Package_TO_SOT_SMD:SOT-23", "Q6", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PGD"}, "2N7002", "C8545", flip_b=True)
+        # Soft gate drive: R28 100k + C23 1uF (S-G) ramp the PFET over ~10 ms (start-up <= 1.7 A) and keep DZ1 out of
+        # conduction; without R28 the 12 V zener was shorted across ADAPT_VBUS. D4 pulls EN/UVLO low with BST_EN, so
+        # the converter stops at once while the PFET gate decays.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R28", "100k", 16.75, -6.25, 0.0, {"1": "BST_PG", "2": "BST_PGD"}, "0805W8F1003T5E", "C149504")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C23", "1uF", 14.0, -12.5, 0.0, {"1": "BST_PG", "2": "ADAPT_VBUS"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Diode_SMD:D_SOD-123", "D4", "1N4148W", 6.5, -14.5, 0.0, {"1": "BST_EN", "2": "BST_ENUV"}, "1N4148W", "C81598")
         place_part("Resistor_SMD:R_0805_2012Metric", "R21", "100k", 4.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "0805W8F1003T5E", "C149504", flip_b=True)
         place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C12", -1.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "BZT52C12", "C19077410", flip_b=True)
         # EN/UVLO divider on BST_VIN: start 9.9 V typ (off <9.4 V -> USB 5 V never boosts),
@@ -672,10 +685,10 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         for j, (cx, cy) in enumerate(((10.0, -8.3), (10.0, -11.5), (20.9, -11.5), (25.5, -11.5),
                                       (-8.5, -12.0), (20.9, -15.5), (25.5, -15.5))):
             place_part("Capacitor_SMD:C_1206_3216Metric", f"C{12 + j}", "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
-        # Route 50.2 V wake boost safely onto PACK_POS (B+) through 1k 2512/1W current-limit
+        # Route 50.2 V wake boost safely onto PACK_POS (B+) through 1.5k 2512/2W current-limit (1.7 W into a dead short)
         # (was 100R/0.25W -> ~10 W fault with 18-20 V pack attached!) + US1M 1000V reverse-block.
         # Firmware gates BST_EN on FlexVolt switch; wake current now ~50 mA.
-        place_part("Resistor_SMD:R_2512_6332Metric", "R17", "1k_1W", 13.5, 10.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "25121WF1001T4E", "C54315", flip_b=True)
+        place_part("Resistor_SMD:R_2512_6332Metric", "R17", "1.5k_2W", 13.5, 10.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "CRH2512J1K50E04Z", "C175461", flip_b=True)
         place_part("Diode_SMD:D_SMA", "D3", "US1M", 17.5, 6.0, 0.0, {"1": "PACK_POS", "2": "DW_WAKE_R"}, "US1M", "C412437", flip_b=True)
         # BST_SW ringing snubber across D2: 100R (C17408) + 1.5nF (C1717), tau=150ns, snubber loss ~0.75W @400kHz
         # R20 on F.Cu so the SW->SN->OUT snubber stays on one layer.
@@ -693,9 +706,9 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_DATA"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, 0.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 4.5, 0.0, {"1": "DYS_DATA", "2": "SGND"}, "SMF24A", "C19077514")
-        # DYS_DATA protection: 1k series + BZT52C3V6 clamp on STM32 pin side (pull-up R1 stays on line side)
+        # DYS_DATA protection: 1k series + BZT52C4V3 clamp on STM32 pin side (pull-up R1 stays on line side)
         place_part("Resistor_SMD:R_0805_2012Metric", "R15", "1k", 21.5, -17.5, 0.0, {"1": "DYS_DATA", "2": "DYS_DATA_MCU"}, "0805W8F1001T5E", "C17513")
-        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 26.5, -11.0, 0.0, {"1": "DYS_DATA_MCU", "2": "SGND"}, "BZT52C3V6", "C2113")
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C4V3", 26.5, -11.0, 0.0, {"1": "DYS_DATA_MCU", "2": "SGND"}, "BZT52C4V3", "C2115")
         # 5x cell-tap dividers on B.Cu bottom bay: R5..R9 = 200k top, R10..R14 = 27k bottom, C5..C9 = 10nF at pin
         for i in range(1, 6):
             xt = -22.0 + (i - 1) * 4.5   # 200k row: x = -22..-4
@@ -706,7 +719,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part(
             "Connector_JST:JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical", "J3", "DYSON_6S_PROBE", 2.5, -12.0, 0.0,
             {"1": "PACK_NEG", "2": "DYS_C1", "3": "DYS_C2", "4": "DYS_C3", "5": "DYS_C4", "6": "DYS_C5", "7": "PACK_POS"},
-            "B7B-XH-A", "C144398", "HandFit",
+            "24AWG-SILICONE-x7", "HAND_FIT", "HandFit (optional probe wires soldered, no connector)",
         )
 
     # Place U1 (STM32G031F8P6), U2 (M24C02 Preferred $0), and 0805 decoupling caps cleanly in top-left smart-edge bay!

@@ -15,6 +15,7 @@ C20,3.900mm,6.200mm,Bottom,90.0
 C21,4.400mm,11.300mm,Top,0.0
 C22,-1.550mm,5.750mm,Top,180.0
 C23,-7.350mm,8.250mm,Bottom,90.0
+C24,15.250mm,7.750mm,Top,90.0
 C3,10.400mm,-5.750mm,Bottom,90.0
 C4,-4.300mm,17.450mm,Bottom,180.0
 C5,13.450mm,10.650mm,Bottom,270.0
@@ -24,6 +25,7 @@ C8,13.400mm,5.500mm,Bottom,90.0
 C9,10.750mm,5.200mm,Bottom,90.0
 D2,-5.350mm,13.150mm,Top,270.0
 D4,-7.950mm,-14.500mm,Bottom,90.0
+D5,7.750mm,14.250mm,Bottom,180.0
 DZ1,8.500mm,-12.400mm,Top,0.0
 DZ2,14.600mm,1.700mm,Bottom,0.0
 L1,-12.800mm,10.100mm,Top,5.0
@@ -36,6 +38,7 @@ R12,1.550mm,12.200mm,Bottom,90.0
 R13,3.900mm,8.150mm,Top,90.0
 R14,7.750mm,-10.600mm,Bottom,90.0
 R18,-7.800mm,-6.800mm,Bottom,270.0
+R19,16.500mm,1.250mm,Top,90.0
 R2,3.100mm,14.000mm,Top,0.0
 R3,4.100mm,-8.950mm,Bottom,270.0
 R4,12.900mm,-10.000mm,Bottom,270.0

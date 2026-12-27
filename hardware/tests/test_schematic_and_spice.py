@@ -95,16 +95,15 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     for p, n in expected_lcd.items():
         assert pin_to_net[("J4", p)] == n, f"LCD J4 pin {p} expected {n}, got {pin_to_net.get(('J4', p))}"
 
-    # 5. 3x Hidden RGB LEDs (LED1..LED3) daisy-chained cleanly + 3x 1-Pin ADC1 Buttons (SW1..SW3) + Buzzer (BZ1)
+    # 5. 3x Hidden RGB LEDs (LED1..LED3) daisy-chained cleanly + 3x 1-Pin ADC1 Buttons (SW1..SW3)
     assert pin_to_net[("LED1", "4")] == "LED1_DIN"
     assert pin_to_net[("LED2", "4")] == "LED1_DOUT"
     assert pin_to_net[("LED3", "4")] == "LED2_DOUT"
     for sw in ("SW1", "SW2", "SW3"):
         assert pin_to_net[(sw, "1")] == "BTN_ADC"
-    assert pin_to_net[("BZ1", "1")] == "P5V_MAIN"
-    assert pin_to_net[("BZ1", "2")] == "BZ1_DRV"
+    assert not {"BZ1", "Q11", "D10", "R47"} & set(comps), "buzzer was removed"
 
-    # 6. Hardware <=25 ms TLC555IDR CMOS Pulse-IR Monostable Safety Guard (U5) + Q13 5V Level-Shift + INA226 ALERT hard kill!
+    # 6. Hardware <=25 ms TLC555IDR CMOS Pulse-IR Monostable Safety Guard (U5) + Q13 5V Level-Shift + INA228 ALERT hard kill!
     assert comps["U5"].value == "TLC555IDR"
     assert pin_to_net[("U5", "4")] == "INA_ALERT_N"  # Hardware over-current/fault aborts pulse immediately!
     assert pin_to_net[("U5", "3")] == "NE555_OUT"
@@ -112,12 +111,12 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("Q13", "1")] == "PULSE_TRIG"
     assert pin_to_net[("Q13", "3")] == "TRIG_5V_INV"
 
-    # 7. Low-side Kelvin shunt INA226 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 125V Fuse / 70V(113V) TVS / 150V HV FETs!
+    # 7. Low-side Kelvin shunt INA228 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 125V Fuse / 70V(113V) TVS / 150V HV FETs!
     assert comps["U4"].value in ("MD25Q128SIG", "W25Q128JVSIQ"), f"U4 must be 16MB JEDEC SPI NOR: {comps['U4'].value}"
     assert pin_to_net[("U4", "1")] == "FLASH_NCS"
-    # INA226 swapped inputs: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge reads positive
+    # INA228 swapped inputs: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge reads positive
     assert pin_to_net[("U7", "10")] == "GND"
-    assert pin_to_net[("U7", "8")] == "PACK_NEG"
+    assert pin_to_net[("U7", "8")] == "HV_DIV_MID"
     assert pin_to_net[("U7", "9")] == "PACK_NEG"
     # Pulse FET source on GND so pulse current traverses the R39 shunt
     assert pin_to_net[("Q2", "3")] == "GND"
@@ -138,7 +137,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert any(c.value == "AO4421" for c in comps.values())
     assert any(c.value == "US1M_1000V" for c in comps.values())
     assert len([r for r in comps if r.startswith("DZ")]) >= 4
-    assert ("U7", "8") in nets["PACK_NEG"]
+    assert ("U7", "9") in nets["PACK_NEG"] and ("U7", "8") in nets["HV_DIV_MID"]
 
 
 def _ohm(value: str) -> float:
@@ -171,7 +170,7 @@ def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
     assert {p2n[("R39", "1")], p2n[("R39", "2")]} == {"PACK_NEG", "GND"}
     # Q2 source on GND, drain on LOAD_SW_NODE (pulse current traverses the shunt)
     assert p2n[("Q2", "3")] == "GND" and p2n[("Q2", "2")] == "LOAD_SW_NODE"
-    # INA226 orientation: IN+ on GND, IN- on PACK_NEG
+    # INA228 orientation: IN+ on GND, IN- on PACK_NEG
     assert p2n[("U7", "10")] == "GND" and p2n[("U7", "9")] == "PACK_NEG"
     # Monostable RC from the netlist (R28, C20)
     r_t = _ohm(comps["R28"].value)
@@ -186,12 +185,13 @@ def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
 * CellBridge Rev B front-end — deck generated from cellbridge_base.net (no fixed topology)
 Vpack pack_pos 0 DC 75.0
 Rqhvs pack_pos pack_sw 0.5
-Rdiv1a pack_sw div_mid 150k
-Rdiv1b div_mid adc_pack_v 150k
-Rdiv2 adc_pack_v 0 10k
+Rdiv1a pack_sw div_mid 30k
+Rdiv1b div_mid adc_pack_v 30k
+Rina div_mid 0 1Meg
+Rdiv2 adc_pack_v 0 2k
 
 * Pulse-IR load: {len(load_rs)}x parallel = {r_bank:.2f}R + Q2 16mR + R39 {shunt * 1e3:.1f}mR
-* Q2 source on GND -> current returns through the shunt (GND->PACK_NEG), INA226 reads positive
+* Q2 source on GND -> current returns through the shunt (GND->PACK_NEG), INA228 reads positive
 Vpack75_ld p75_ld pack_neg DC 75.0
 Rld_bank p75_ld ld_drain {r_bank:.3f}
 Rqload ld_drain 0 0.016
@@ -251,11 +251,11 @@ quit
                     vals[k.strip().lower()] = float(v.strip().split()[0])
                 except ValueError:
                     pass
-        # 75 V * 10k / 310k = 2.4194 V (right inside ESP32-S3 ADC1 linear range, 2x 150k Basic 0805 = 300V rating!)
-        assert 2.39 <= vals["v(adc_pack_v)"] <= 2.45
+        # 75 V / 31.48 = 2.382 V (inside the ESP32-S3 ADC1 range; 38 V per 30k 0805, 150 V rated)
+        assert 2.36 <= vals["v(adc_pack_v)"] <= 2.40
         # Shunt drop = pulse current * 10 mR (positive node = discharge reads positive)
         assert vals["v(pack_neg)"] == pytest.approx(-(pulse_i * shunt), abs=3e-3)
-        assert vals["v(pack_neg)"] <= -0.015  # |PACK_NEG-GND| >= 15 mV -> INA226 clearly resolves it
+        assert vals["v(pack_neg)"] <= -0.015  # |PACK_NEG-GND| >= 15 mV -> INA228 clearly resolves it
         assert abs(vals["i(vpack75_ld)"]) == pytest.approx(pulse_i, abs=0.05)
         # Worst-case per-resistor pulse power must stay inside the SR2512 pulse curve (~50 W @5 ms)
         assert p_each <= 40.0, f"Per-resistor single-pulse power {p_each:.1f} W exceeds SR2512 curve"

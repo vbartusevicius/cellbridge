@@ -36,7 +36,7 @@ def pads_of(pcb, ref):
 base = os.path.join(REL, "board/cellbridge_base.kicad_pcb")
 u1 = pads_of(base, "U1")          # ESP32-S3-WROOM-1 module pads
 j1 = pads_of(base, "J1")          # 18P dock
-u7 = pads_of(base, "U7")          # INA226
+u7 = pads_of(base, "U7")          # INA228
 
 # ESP32-S3-WROOM-1 module pad -> GPIO (DS: WROOM-1 pin table; pad N = GPIO listed)
 MODULE_GPIO = {4: 4, 5: 5, 6: 6, 7: 7, 8: 15, 9: 16, 10: 17, 11: 18,
@@ -50,12 +50,12 @@ pinmap = dict(re.findall(r"k(\w+)\{(\d+)U,", open(
     os.path.join(ROOT, "firmware/include/cellbridge/PinMap.hpp")).read()))
 NAME2KEY = {
     "ADC_PACK_V": "AdcPackV", "ADC_VIN_BUS": "AdcVinBus", "HV_SENSE_EN": "HvSenseEn",
-    "INA_ALERT_N": "Ina226AlertN", "I2C_DOCK_SDA": "DockI2cSda", "I2C_DOCK_SCL": "DockI2cScl",
+    "INA_ALERT_N": "Ina228AlertN", "I2C_DOCK_SDA": "DockI2cSda", "I2C_DOCK_SCL": "DockI2cScl",
     "ADAPT_NRST": "AdapterNrst", "ADAPT_BOOT0": "AdapterBoot0",
     "I2C0_SDA": "InternalI2cSda", "I2C0_SCL": "InternalI2cScl",
     "FLASH_NCS": "FlashNcs", "SPI_MOSI": "SpiMosi", "SPI_SCK": "SpiSck",
     "SPI_MISO": "SpiMiso", "LCD_CS_N": "LcdCsN", "ADAPT_INT_N": "AdapterIntN",
-    "BUZZER_PWM": "BuzzerPwm", "LED_RGB_DIN": "RgbLedData",
+    "LED_RGB_DIN": "RgbLedData",
     "ADAPT_VBUS_EN": "AdapterVbusEn", "ADAPT_3V3_EN": "Adapter3v3En",
     "LCD_DC": "LcdDc", "LCD_RST_N": "LcdRstN", "LCD_BL_PWM": "LcdBlPwm",
     "RLY_K1_WAKE": "HvWakeRelay", "WAKE_CC_EN": "WakeCcEn",

@@ -16,7 +16,7 @@ NET_TO_CONST = {
     "ADC_VIN_BUS": "kAdcVinBus",
     "BTN_ADC": "kBtnLadderAdc",
     "HV_SENSE_EN": "kHvSenseEn",
-    "INA_ALERT_N": "kIna226AlertN",
+    "INA_ALERT_N": "kIna228AlertN",
     "I2C0_SDA": "kInternalI2cSda",
     "I2C0_SCL": "kInternalI2cScl",
     "I2C_DOCK_SDA": "kDockI2cSda",
@@ -38,7 +38,6 @@ NET_TO_CONST = {
     "WAKE_CC_EN": "kWakeCcEn",
     "PULSE_TRIG": "kPulseLoadTrig",
     "LED_RGB_DIN": "kRgbLedData",
-    "BUZZER_PWM": "kBuzzerPwm",
 }
 
 

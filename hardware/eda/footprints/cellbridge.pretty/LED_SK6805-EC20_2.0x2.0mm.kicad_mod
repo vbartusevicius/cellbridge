@@ -1,0 +1,243 @@
+(footprint "LED_SK6805-EC20_2.0x2.0mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "OPSCO SK6805-EC20 2.0x2.0 mm RGB LED, land pattern from SK6805-EC20-001 rev A1 section 6: 0.8x0.7 pads, 0.5 gaps")
+	(tags "LED RGB NeoPixel")
+	(property "Reference" "REF**"
+		(at 0 -1.75 0)
+		(layer "F.SilkS")
+		(uuid "5eef0c17-a001-4cac-a9cf-334b8379a91a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "LED_SK6812_EC15_1.5x1.5mm"
+		(at 0 1.75 0)
+		(layer "F.Fab")
+		(uuid "ad0d00d3-7a94-40c5-aa1a-b0a056531e71")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a5fd7a3e-bd31-4bb4-821e-ddb3778d7a8c")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c6216874-5252-4893-83b6-2d1a6e65f360")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1.3056 -1.3056)
+		(end -1.3056 -0.4216)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "5e9a194f-1ba3-4ddd-8c8f-4795f3118508")
+	)
+	(fp_line
+		(start -0.4216 -1.3056)
+		(end -1.3056 -1.3056)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "f2ed8464-6173-4589-83a4-0b3b76b1fc92")
+	)
+	(fp_line
+		(start -1.2 -1.2)
+		(end 1.2 -1.2)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "6fe6aaa2-5ed4-41d6-b944-02fc2fe699e0")
+	)
+	(fp_line
+		(start -1.2 1.2)
+		(end -1.2 -1.2)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "0afa7224-f360-47e2-b7be-83dfc83074fe")
+	)
+	(fp_line
+		(start 1.2 -1.2)
+		(end 1.2 1.2)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "0676f6c4-e7e6-4970-9323-819547e3edda")
+	)
+	(fp_line
+		(start 1.2 1.2)
+		(end -1.2 1.2)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "9fbfd8ce-5102-4b02-b3d1-4dc91f9e46fe")
+	)
+	(fp_line
+		(start -1.02 -0.51)
+		(end -0.51 -1.02)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "248e55d9-58f8-4b40-bbe2-c4e14ec56418")
+	)
+	(fp_line
+		(start -1.02 1.02)
+		(end -1.02 -0.51)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "73317814-e362-4317-b23a-36e75099dfab")
+	)
+	(fp_line
+		(start -0.51 -1.02)
+		(end 1.02 -1.02)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "eba53d74-e48e-4b39-a334-450551b60dae")
+	)
+	(fp_line
+		(start 1.02 -1.02)
+		(end 1.02 1.02)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "bdceba86-e20c-47e3-a837-d448fd5357df")
+	)
+	(fp_line
+		(start 1.02 1.02)
+		(end -1.02 1.02)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "96f40d53-eb0a-481e-bb9d-97ce5ace3a31")
+	)
+	(fp_poly
+		(pts
+			(xy 0.25 -0.15) (xy 0.45 0.15) (xy 0.65 -0.15)
+		)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "683fe2a0-1c98-44b7-a13f-7fbdb2a8296e")
+	)
+	(fp_text user "1"
+		(at -0.95 0.68 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "3d393ea5-80fc-432c-99a5-989243973c4d")
+		(effects
+			(font
+				(size 0.5 0.5)
+				(thickness 0.075)
+			)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at -0.1 0 90)
+		(layer "F.Fab")
+		(uuid "4a009d94-d249-4839-92db-29268698c8f1")
+		(effects
+			(font
+				(size 0.5 0.5)
+				(thickness 0.075)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -0.65 0.6 90)
+		(size 0.8 0.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "4d47292f-a5fb-48cd-889a-56c3b1e46213")
+	)
+	(pad "2" smd roundrect
+		(at 0.65 0.6 90)
+		(size 0.8 0.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "bf31e1fe-da3c-43dd-a10c-17b0e239c6d3")
+	)
+	(pad "3" smd roundrect
+		(at 0.65 -0.6 90)
+		(size 0.8 0.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "1b436515-aef2-4081-98c0-9c7302d6d993")
+	)
+	(pad "4" smd roundrect
+		(at -0.65 -0.6 90)
+		(size 0.8 0.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "083d5998-0fc8-4563-add1-cca5fa47c741")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/LED_SMD.3dshapes/LED_SK6812_EC15_1.5x1.5mm.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

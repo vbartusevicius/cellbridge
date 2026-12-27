@@ -111,6 +111,29 @@ def check_staleness(adapters_dir: Path, brands: list[str], expected: str) -> Non
             sys.exit(f"{binf} older than adapter sources — rebuild adapters")
 
 
+def read_embedded_version(data: bytes, brand: str) -> int:
+    """Read the fw_version baked into an adapter .bin's ImageHeader.
+
+    The header (see firmware/target/stm32g031/startup.cpp) lives in the
+    .image_header section, which objcopy places after the .isr_vector table
+    (not at offset 0). Scan the first 1 KiB for the magic 'CBFW'
+    (0x57464243 LE), then read brand_code + fw_version from the next 8 bytes.
+    Returns the embedded fw_version, or -1 if the header is absent/corrupt.
+    """
+    if len(data) < 12:
+        return -1
+    import struct
+    scan = min(len(data) - 12, 1024)
+    for i in range(scan):
+        if struct.unpack_from("<I", data, i)[0] != 0x57464243:
+            continue
+        bcode, fver = struct.unpack_from("<II", data, i + 4)
+        if bcode != BRAND_CODE[brand]:
+            return -1
+        return fver
+    return -1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--adapters-dir", type=Path, default=ROOT / "build/firmware/adapters")
@@ -133,6 +156,16 @@ def main() -> int:
             if not path.exists():
                 sys.exit(f"missing adapter image {path} (build adapters first)")
             data = path.read_bytes()
+            # Verify the binary's embedded fw_version matches Brands.hpp.
+            # A mismatch means the .bin was built from a stale Brands.hpp
+            # (or the Makefile's VER_* drifted from the table).
+            embedded = read_embedded_version(data, brand)
+            if embedded != ver:
+                sys.exit(
+                    f"{brand}.bin embedded fw_version 0x{embedded:04X} != "
+                    f"Brands.hpp 0x{ver:04X} — rebuild adapters from the "
+                    f"current Brands.hpp (make -C firmware/target/stm32g031)"
+                )
         if not (0 < len(data) < 64 * 1024):
             sys.exit(f"{brand}.bin size {len(data)} outside 1..65535")
         images.append(

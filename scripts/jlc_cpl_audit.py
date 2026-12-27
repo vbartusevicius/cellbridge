@@ -232,7 +232,7 @@ JLC_NATIVE_PIN1_BY_LCSC: dict[str, tuple[tuple[str, ...], float, float, str]] = 
     "C33484":   (("1",), -0.707, +0.707, "AO4421 -60V 6.2A P-FET SOIC-8"),
     "C7593":    (("1",), -0.707, +0.707, "NE555DR Preferred SOIC-8"),
     "C6987":    (("1",), -0.707, +0.707, "TLC555IDR CMOS SOIC-8"),
-    "C2653835": (("1",), -0.707, +0.707, "INA226AQDGSRQ1 VSSOP-10 DGS"),
+    "C2887910": (("1",), -0.707, +0.707, "INA228AIDGSR VSSOP-10 DGS"),
     # SOT-23 (JLC 0 deg: 2 pins right, 1 pin left, Pin 1 = bottom-right)
     "C78284":   (("1",), +0.707, +0.707, "BSS138 SOT-23"),
     "C8545":    (("1",), +0.707, +0.707, "2N7002 Basic SOT-23"),
@@ -246,7 +246,8 @@ JLC_NATIVE_PIN1_BY_LCSC: dict[str, tuple[tuple[str, ...], float, float, str]] = 
     "C75176":   (("1",), +0.707, +0.707, "PESD2CAN SOT-23"),
     # SOT-23-5 / SOT-23-6 (JLC 0 deg: Pin 1 = bottom-left)
     "C51118":   (("1",), -0.707, +0.707, "AP2112K-3.3 SOT-23-5"),
-    "C78988":   (("1",), -0.707, +0.707, "SY8089AAAC 2A Buck SOT-23-5"),
+    "C78988":   (("1",), +0.707, +0.707, "SY8089AAAC 2A Buck SOT-23-5 (Pin1 BR at JLC rot=0)"),
+    "C2832662": (("1",), -0.707, +0.707, "MD25Q128SIG SOIC-8-208mil (Pin1 BL at JLC rot=0)"),
     "C7519":    (("1",), -0.707, +0.707, "USBLC6-2SC6 SOT-23-6"),
     "C7420376": (("1",), -0.707, +0.707, "SRV05-4 Preferred SOT-23-6L"),
     # Diodes SMA / SOD-123 (JLC 0 deg: Pin 1 Cathode = left, Pin 2 Anode = right)

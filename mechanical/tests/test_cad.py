@@ -16,8 +16,6 @@ sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 from adapters import ADAPTER_SPECS, CLAMP_BOLTS, build_adapter_parts, export_all_adapters  # noqa: E402
 from drawings import generate_drawings  # noqa: E402
 from enclosure import (  # noqa: E402
-    BZ_X,
-    BZ_Y,
     LED_XS,
     LED_Y,
     build_base_parts,
@@ -63,19 +61,22 @@ def test_hidden_leds_blind_buzzer_and_vertical_dock_alignment() -> None:
         assert lid.isInside(cq.Vector(lx, LED_Y, H - 0.20)), f"Hidden LED at X={lx} roof skin pierced!"
         assert not lid.isInside(cq.Vector(lx, LED_Y, H - 1.50)), f"Hidden LED at X={lx} light-baffle bore missing!"
 
-    # 2. Verify blind buzzer diaphragm is sealed (0.90 mm roof skin intact, thinned beneath!)
-    assert lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 0.55)), "Buzzer roof skin must remain sealed!"
-    assert not lid.isInside(cq.Vector(BZ_X, BZ_Y, H - 1.60)), "Buzzer internal thinning pocket missing!"
+    # 2. Buzzer removed from board — no diaphragm test.
 
     # 3. Verify Base Tray underside UNIFIED 18P (2x9) vertical dock aperture at (X=0, Y=0) passes cleanly through deck!
     assert not tray.isInside(cq.Vector(0.0, 0.0, 5.0)), "Base underside vertical 18P dock bay blocked!"
     assert not tray.isInside(cq.Vector(-10.0, 0.0, 5.0)), "Base underside 18P PACK+ pins blocked!"
     assert not tray.isInside(cq.Vector(10.0, 0.0, 5.0)), "Base underside 18P I2C signal pins blocked!"
-    # 3b. Verify deep guide-pin sockets (open at Z=7.0, blind-sealed roof intact at Z=8.0 below PCB Z=8.4!)
+    # 3b. Verify deep guide-pin sockets: bore open at Z=6.5, sealed roof at Z=7.0 (boss edge).
+    #     Bore ends at Z=6.7, boss top at 7.55, roof = 0.85 mm (>=0.8 required).
+    #     No opening from dock bay into PCB cavity except the dock aperture.
     for gx in (-27.0, 27.0):
         for gy in (-17.0, 17.0):
-            assert not tray.isInside(cq.Vector(gx, gy, 7.0)), f"Guide socket ({gx},{gy}) not deep enough at Z=7.0!"
-            assert tray.isInside(cq.Vector(gx, gy, 8.0)), f"Guide socket ({gx},{gy}) pierced into PCB cavity!"
+            assert not tray.isInside(cq.Vector(gx, gy, 6.5)), f"Guide socket ({gx},{gy}) not deep enough at Z=6.5!"
+            # Bore sealed: center should be solid at Z=7.0 (above bore top 6.7, below boss top 7.55).
+            assert tray.isInside(cq.Vector(gx, gy, 7.0)), f"Guide socket ({gx},{gy}) bore not sealed at Z=7.0!"
+            # Boss wall solid at Z=7.3.
+            assert tray.isInside(cq.Vector(gx + 3.5, gy, 7.3)), f"Guide socket boss ({gx},{gy}) pierced!"
 
     # 4. Verify M3 standoff continuous load path
     mx = float(spec["mechanical"]["enclosure_mm"]["pcb_mounting_pitch_x"]) / 2.0

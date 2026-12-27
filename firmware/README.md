@@ -50,12 +50,12 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 
 1. Base on bench PSU via USB-C; all power outputs must be off at boot
    (scope: PULSE_TRIG, RLY_K1_WAKE, WAKE_CC_EN, ADAPT_VBUS_EN, ADAPT_3V3_EN).
-2. `status` on USB console → INA226 + NOR JEDEC + I2C scan result.
-3. `selftest` → INA226 alert read-back, NOR, dock scan.
+2. `status` on USB console → INA228 + NOR JEDEC + I2C scan result.
+3. `selftest` → INA228 alert read-back, NOR, dock scan.
 4. Dock a blank adapter → `flash-adapter` or watch auto-flash on LCD/web.
 5. With adapter running: mailbox `0x60` handshake, telemetry reads.
 6. Pulse-IR path LAST, on an electronic load: verify the 5.17 ms
-   TLC555 cap and INA226 ALERT_N kill before any pack test.
+   TLC555 cap and INA228 ALERT_N kill before any pack test.
 
 ## AN4221/AN2606/RM0444 verified facts (PDFs downloaded 2026-12-26)
 
@@ -131,18 +131,18 @@ A denied wake/balance drops its outputs immediately (running op stops).
 - Buttons: ARM cycles ops (LCD shows `ARMED <op>`), OK+ARM confirms, BACK
   cancels. Console: `arm <reset|balance|pulse|wake>` + `confirm`; `brand
   <code>` answers a blank-EEPROM adapter once; `selftest` runs the real
-  INA226/NOR/rails/dock suite that also gates OTA validity.
+  INA228/NOR/rails/dock suite that also gates OTA validity.
 
 ## Known gaps / stubs (honest status)
 
 - ST7789: built-in 3x5 font renders boot/adapter/flashing/ready/fault lines
   (verify readable on the real panel; generic LCD not verified).
-- SK6805 LEDs via RMT (GPIO48) and buzzer via LEDC (GPIO47 through Q11 FET):
-  implemented, not bench-verified.
+- SK6805 LEDs via RMT (GPIO48): implemented, not bench-verified. The buzzer
+  (GPIO47/LEDC) was removed; GPIO47 is unused.
 - UART vendor-line framing on adapters: EXPERIMENTAL, writes disabled.
 - Boost keep-alive contract (Rev B, no adapter VIN sense pad): the base puts
   its measured VIN_BUS into every boost command; adapter refuses <10 V or
-  >22 V (XL6007 DS: VIN abs-max 26 V, operating <=24 V) and drops boost after
+  >26.4 V (LM51581, 60 V input) and drops boost after
   1 s without a refresh. Base refreshes only while `commandLocalHvBoost` is
   re-issued — call cadence <=1 s or the stage self-disables.
 - Vendor line UART/1-Wire framing on adapters: EXPERIMENTAL, writes disabled.

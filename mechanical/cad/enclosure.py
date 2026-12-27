@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """CellBridge Rev B — Compact Parametric CadQuery Vertical-Stack Rugged Garage Enclosure.
 
-Compact Palm-Sized Vertical Stack Architecture (100.0 x 66.0 x 27.0 mm — 30% smaller!):
-  1. TOP: CellBridge Base Instrument (100 x 66 x 27 mm) — facing straight UP at technician:
-       - Crisp 2.4-inch IPS TFT LCD (48.96 x 36.72 mm active viewport, centered X=-10.5, Y=0)
+Compact Palm-Sized Vertical Stack Architecture (105.0 x 66.0 x 30.0 mm):
+  1. TOP: CellBridge Base Instrument (105 x 66 x 30 mm) — facing straight UP at technician:
+       - Crisp 2.4-inch IPS TFT LCD (GMT024-08-SPI8P, 49.66 x 37.42 mm visible area)
        - 3x Tightly Grouped Hidden-Through-Plastic Status LEDs (6.0 mm pitch, opaque baffle tubes
          ending 0.40 mm below solid unbroken roof skin — invisible when OFF, zero loose insert!)
        - 3x Tightly Grouped C-Shaped Living-Hinge Cantilever Buttons (9.5 mm pitch, 0.85 mm thinned
          flexure arm <= 2.0% strain, synced 1:1 with PCB 1-pin ADC1 resistor ladder!)
-       - Sealed blind 0.90 mm acoustic buzzer diaphragm with Braun 3x3 shallow cosmetic dots
   2. UNDERSIDE DOCK (Z = 0 face of Base Tray):
        - Compact straight-down (-Z) drop-in dock bay (66 x 46 mm) w/ 4x deep tapered alignment
          guide-pin sockets, asymmetric polarization slots, Base-owned dual +/-X spring-click
@@ -32,24 +31,66 @@ OUT_DIR = ROOT / "mechanical" / "build"
 REL_DIR = ROOT / "hardware" / "releases" / "evt-reva" / "enclosure"
 
 # Compact Aligned Console UI Grid (mm, CadQuery Y-up = -KiCad Y, synced 1:1 with spec.yaml!)
-LCD_CX = -10.5
+# Display: GMT024-08-SPI8P, landscape, header edge to the RIGHT (+X).
+# PCB from X=-49.3 to +21.0, Y centred on 0, glass front against the roof underside.
+LCD_CX = -11.12       # Window centre X = -49.3 + 38.18 = -11.12
 LCD_CY = 0.0
-LCD_ACTIVE_W = 48.96   # 2.4" 320x240 IPS TFT active width
-LCD_ACTIVE_H = 36.72   # 2.4" 320x240 IPS TFT active height (Y: -18.36 .. +18.36)
-LCD_MOD_W = 56.0
-LCD_MOD_H = 43.0
+LCD_ACTIVE_W = 49.66  # GMT024-08-SPI8P visible area width
+LCD_ACTIVE_H = 37.42  # GMT024-08-SPI8P visible area height
+LCD_MOD_W = 70.30     # GMT024-08-SPI8P PCB width
+LCD_MOD_H = 42.72     # GMT024-08-SPI8P PCB height
+LCD_MOD_CX = -49.3 + LCD_MOD_W / 2.0  # -14.15 (display PCB centre X)
+LCD_GLASS_W = 60.26   # Glass width
+LCD_GLASS_H = 42.72   # Glass height (= PCB height)
+LCD_GLASS_FRONT_TO_REAR = 3.85  # Glass front to PCB rear
+LCD_PCB_THICK = 1.20  # GMT024-08-SPI8P PCB thickness
+LCD_WINDOW_W = 50.3   # Opening width
+LCD_WINDOW_H = 38.0   # Opening height
+LCD_LENS_W = 52.56    # Lens recess width
+LCD_LENS_H = 40.32    # Lens recess height
+LCD_LENS_D = 1.20     # Lens recess depth
+LCD_SCREW_PX = 65.30  # 4x M2 mounting hole pitch X
+LCD_SCREW_PY = 37.72  # 4x M2 mounting hole pitch Y
 
-CTRL_COL_X = 30.0      # Tight right control column (X = +30.0 mm right beside LCD right edge X=+14.0)
+CTRL_COL_X = 30.0      # Tight right control column
 LED_Y = 16.5           # 3x tightly grouped hidden RGB LEDs (6.0 mm pitch!)
 LED_XS = (24.0, 30.0, 36.0)
 BTN_X = 30.0           # 3x tightly grouped C-buttons stacked vertically (9.5 mm pitch!)
 BTN_YS = (6.0, -3.5, -13.0)
-BZ_X = 16.0
-BZ_Y = -20.0           # Synced 1:1 with PCB BZ1 (KiCad Y=+20.0 = CadQuery Y=-20.0!)
 
 
 def load_spec() -> dict[str, Any]:
     return yaml.safe_load(SPEC_PATH.read_text())
+
+
+TUNNEL_SPLIT_Z = 16.0
+TUNNEL_WALL = 1.2
+
+
+def _half_space(z: float, above: bool) -> cq.Workplane:
+    return cq.Workplane("XY").workplane(offset=z if above else z - 60.0).box(200.0, 200.0, 60.0, centered=(True, True, False))
+
+
+def _plug_tunnel(kind: str, length: float) -> tuple[cq.Workplane, cq.Workplane]:
+    """(tunnel body inside the wall, bore through wall and body).
+
+    Without the body the wall holes open into the 8 mm gap in front of the connectors, and a finger or a wire can reach
+    a board that carries up to 63 V. USB-C: 13.6 x 7.8 bore, 0.5 mm end plate with a 9.8 x 3.8 slot 0.15 mm before the
+    receptacle (face X=-43.7). DC jack: dia 12.5 bore, open end 0.5 mm before the jack (face X=-42.8), which fills it.
+    """
+    x_out, x_in = -length / 2.0 - 1.0, -length / 2.0 + 1.0
+    if kind == "usb":
+        cy, cz, end = 10.0, 11.63, -43.85
+        body = cq.Workplane("XY").box(end - x_in, 13.6 + 2 * TUNNEL_WALL, 7.8 + 2 * TUNNEL_WALL).translate(((x_in + end) / 2, cy, cz))
+        bore = cq.Workplane("XY").box(end - 0.5 - x_out, 13.6, 7.8).edges("|X").fillet(2.0).translate(((x_out + end - 0.5) / 2, cy, cz))
+        slot = cq.Workplane("XY").box(2.0, 9.8, 3.8).edges("|X").fillet(1.2).translate((end - 0.5, cy, cz))
+        return body, bore.union(slot)
+    cy, cz, end = -9.9, 16.5, -43.3
+    body = cq.Workplane("YZ").workplane(offset=x_in).center(cy, cz).circle(6.25 + TUNNEL_WALL).extrude(end - x_in)
+    # 0.8 mm wall over the bore: the display board starts at Z=23.95
+    body = body.cut(_half_space(cz + 6.25 + 0.8, above=True))
+    bore = cq.Workplane("YZ").workplane(offset=x_out).center(cy, cz).circle(6.25).extrude(end + 0.1 - x_out)
+    return body, bore
 
 
 def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workplane]:
@@ -57,13 +98,13 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     enc = spec["mechanical"]["enclosure_mm"]
     pcb = spec["mechanical"]["pcb_mm"]
 
-    L = float(enc["length"])            # 100.0 mm
+    L = float(enc["length"])            # 105.0 mm
     W = float(enc["width"])             # 66.0 mm
-    H = float(enc["height"])            # 27.0 mm
+    H = float(enc["height"])            # 30.0 mm
     wall = float(enc["wall_thickness"]) # 2.5 mm
     floor = 2.2                         # Heavy base deck framing the underside 18P drop-in dock bay
     lid_t = 2.2                         # Rigid console roof (0.40 mm hidden LED skin & 0.85 mm C-buttons)
-    split_z = 16.0
+    split_z = float(enc.get("lid_split_z", 16.0))  # 16.0 mm
     clr = 0.25
 
     pcb_w = float(pcb["width"])         # 86.0 mm
@@ -75,7 +116,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     mx = float(enc["pcb_mounting_pitch_x"]) / 2.0  # 39.0 mm
     my = float(enc["pcb_mounting_pitch_y"]) / 2.0  # 23.0 mm
 
-    inner_L = L - 2.0 * wall            # 95.0 mm
+    inner_L = L - 2.0 * wall            # 100.0 mm
     inner_W = W - 2.0 * wall            # 61.0 mm
 
     # =========================================================================
@@ -95,13 +136,16 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     tray = tray.cut(cavity)
 
     # Compact Straight-Down (-Z) Vertical Drop-In Dock Bay (66.0 x 46.0 mm)
+    # Depth 5.0 mm (was 4.4) to clear adapter JST-XH connectors (top at Z=4.6).
     dock_pocket = (
         cq.Workplane("XY")
         .workplane(offset=-0.2)
         .center(0.0, 0.0)
-        .box(66.0, 46.0, 4.4, centered=(True, True, False))
+        .box(66.0, 46.0, 5.0, centered=(True, True, False))
     )
-    # 4x Reinforced Internal Guide-Pin Socket Bosses (Z = 5.2 .. 8.2 mm, 0.20 mm below PCB bottom Z=8.4!)
+    # 4x Reinforced Internal Guide-Pin Socket Bosses (Z = 5.2 .. 7.55 mm)
+    # Height reduced from 8.2 to 7.55 to clear bottom-side 0805 parts (R5/R8/R9/R61) at Z=7.8..8.4.
+    # Bore ends at Z=6.7, leaving 0.85 mm roof (>=0.8 required). No opening into PCB cavity.
     for gx in (-27.0, 27.0):
         for gy in (-17.0, 17.0):
             gp_boss = (
@@ -109,11 +153,12 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
                 .workplane(offset=floor + 2.8)
                 .center(gx, gy)
                 .circle(4.1)
-                .extrude(pcb_z0 - 0.20 - (floor + 2.8))
+                .extrude(7.55 - (floor + 2.8))
             )
             tray = tray.union(gp_boss)
 
-    # 4x Deep Vertical Alignment Guide-Pin Sockets (Z = 3.5 .. 7.7 mm -> 4.2 mm deep blind sockets!)
+    # 4x Deep Vertical Alignment Guide-Pin Sockets (Z = 3.5 .. 6.7 mm -> 3.2 mm deep blind sockets!)
+    # Bore shortened from 7.7 to 6.7 to keep >=0.8 mm roof above the bore (boss top 7.55).
     for gx in (-27.0, 27.0):
         for gy in (-17.0, 17.0):
             gp_sock = (
@@ -121,7 +166,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
                 .workplane(offset=3.5)
                 .center(gx, gy)
                 .circle(2.55)
-                .extrude(4.2)
+                .extrude(3.2)  # Z 3.5 .. 6.7
             )
             dock_pocket = dock_pocket.union(gp_sock)
 
@@ -149,6 +194,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
 
     # Dual +/-X BASE-OWNED INTEGRATED SPRING-CLICK & PUSH-TO-RELEASE SEESAW LATCHES!
     # SEALED FLOOR: latch_pkt starts at Z=+0.80 mm (leaving a continuous 0.80 mm closed bottom floor blocking swarf!)
+    # Latch hooks stay at the same |X| (they mate with adapter notches); release buttons move with L.
     for sign in (-1.0, 1.0):
         # 1. Sealed-bottom latch pocket inside lower Base Tray deck (Z = +0.80 .. 4.70 mm -> 0.80 mm floor + 0.90 mm ceiling!)
         latch_pkt = (
@@ -193,11 +239,11 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             .close()
             .extrude(10.0)
         )
-        # 6. External Textured Push-In Release Button (Y = +10.0 .. +19.0, |X| = 41.4 .. 51.4, recessed inside TPU bumper!)
+        # 6. External Textured Push-In Release Button (moved with L: |X| = 41.4 .. 51.4 -> 46.4 .. 56.4)
         release_btn = (
             cq.Workplane("XY")
             .workplane(offset=1.05)
-            .center(sign * 46.4, 14.5)
+            .center(sign * 51.4, 14.5)
             .box(10.0, 9.0, 3.30, centered=(True, True, False))
         )
         # 7. Integral Return Spring Stop & Optional Ø3.8 mm Coil-Spring Seat
@@ -243,7 +289,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             )
             tray = tray.union(boss).cut(bore)
 
-    # 4x Outer Corner Lid-Screw Bosses
+    # 4x Outer Corner Lid-Screw Bosses (moved with inner_L)
     csx, csy = inner_L / 2.0 - 2.3, inner_W / 2.0 - 2.3
     for sx in (-csx, csx):
         for sy in (-csy, csy):
@@ -263,27 +309,18 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             )
             tray = tray.union(cboss).cut(cbore)
 
-    # IP54 Clamshell Tongue-and-Groove Dust Labyrinth Lips fused straight onto the 2.5 mm Tray perimeter wall!
+    # IP54 Clamshell Tongue-and-Groove Dust Labyrinth Lips (lengthened for L=105)
     for sy in (-31.0, 31.0):
-        tray = tray.union(cq.Workplane("XY").workplane(offset=split_z - 0.6).center(0.0, sy).box(74.0, 1.0, 1.4, centered=(True, True, False)))
-    for sx in (-48.0, 48.0):
+        tray = tray.union(cq.Workplane("XY").workplane(offset=split_z - 0.6).center(0.0, sy).box(79.0, 1.0, 1.4, centered=(True, True, False)))
+    for sx in (-50.5, 50.5):
         tray = tray.union(cq.Workplane("XY").workplane(offset=split_z - 0.6).center(sx, 0.0).box(1.0, 42.0, 1.4, centered=(True, True, False)))
 
-    # Left Wall (-X = -50.0 mm): Tightened Flush 5V USB-C (9.0x3.4) & 5.5x2.1mm DC Barrel Jack (Ø9.0) w/ Tethered Plugs
-    usbc_cut = (
-        cq.Workplane("XY")
-        .workplane(offset=pcb_z1 + 0.1)
-        .center(-L / 2.0, 10.0)
-        .box(wall * 3.0, 9.0, 3.4, centered=(True, True, False))
-    )
-    dc_jack_cut = (
-        cq.Workplane("YZ")
-        .workplane(offset=-L / 2.0 - 2.0)
-        .center(-10.0, pcb_z1 + 4.8)
-        .circle(4.5)
-        .extrude(wall * 3.0)
-    )
-    tray = tray.cut(usbc_cut).cut(dc_jack_cut)
+    # Left wall: closed plug tunnels for USB-C and the DC jack, see _plug_tunnel()
+    for kind in ("usb", "dc"):
+        outer, bore = _plug_tunnel(kind, L)
+        upper = outer.intersect(_half_space(TUNNEL_SPLIT_Z, above=True)).cut(
+            cq.Workplane("XY").box(20.0, 200.0, 60.0).translate((-inner_L / 2.0 - 10.0 + 0.15, 0.0, 30.0)))
+        tray = tray.union(outer.cut(_half_space(TUNNEL_SPLIT_Z, above=True))).union(upper).cut(bore)
 
     # =========================================================================
     # 2. COMPACT TOP CONSOLE LID (Z = 16.25 .. 27.0 mm) — 2.4" IPS LCD + Tight
@@ -304,44 +341,73 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .edges("|Z").fillet(2.0)
     )
     lid = lid.cut(lid_cav)
-    # Matching IP54 tongue-and-groove mating channel cut into Lid bottom rim (0.30 mm radial & Z clearance to Tray lip!)
+    # Matching IP54 tongue-and-groove mating channel cut into Lid bottom rim (lengthened for L=105)
     for sy in (-31.0, 31.0):
-        lid = lid.cut(cq.Workplane("XY").workplane(offset=lid_z0 - 0.2).center(0.0, sy).box(75.0, 1.6, 1.1, centered=(True, True, False)))
-    for sx in (-48.0, 48.0):
+        lid = lid.cut(cq.Workplane("XY").workplane(offset=lid_z0 - 0.2).center(0.0, sy).box(80.0, 1.6, 1.1, centered=(True, True, False)))
+    for sx in (-50.5, 50.5):
         lid = lid.cut(cq.Workplane("XY").workplane(offset=lid_z0 - 0.2).center(sx, 0.0).box(1.6, 43.0, 1.1, centered=(True, True, False)))
 
-    # A. Crisp 2.4-inch IPS TFT LCD Viewport (48.96 x 36.72 mm active, 1.20 mm flush recess for 0.75 mm PC lens + 0.45 mm VHB gasket!)
+    # A. GMT024-08-SPI8P LCD: landscape, header edge to RIGHT (+X).
+    #    PCB from X=-49.3 to +21.0, Y centred on 0, glass front against roof underside (Z=27.8).
+    #    Window centre X = -49.3 + 38.18 = -11.12, Y=0; opening 50.3 x 38.0.
+    #    Lens recess 52.56 x 40.32 x 1.20 for the existing lens, centred on the window.
+    #    4x posts dia 4.2 from roof to module PCB front (Z 25.15..27.8), pilot dia 1.6, 3.4 deep.
+    #    M2x5 screws at X=-46.8/+18.5, Y=+/-18.86.
     lcd_win = (
         cq.Workplane("XY")
         .workplane(offset=H - lid_t - 1.0)
         .center(LCD_CX, LCD_CY)
-        .box(LCD_ACTIVE_W + 1.0, LCD_ACTIVE_H + 1.0, lid_t + 2.0, centered=(True, True, False))
+        .box(LCD_WINDOW_W + 1.0, LCD_WINDOW_H + 1.0, lid_t + 2.0, centered=(True, True, False))
     )
     lcd_bezel = (
         cq.Workplane("XY")
-        .workplane(offset=H - 1.20)
+        .workplane(offset=H - LCD_LENS_D)
         .center(LCD_CX, LCD_CY)
-        .box(LCD_ACTIVE_W + 3.6, LCD_ACTIVE_H + 3.6, 1.6, centered=(True, True, False))
+        .box(LCD_LENS_W, LCD_LENS_H, LCD_LENS_D + 0.4, centered=(True, True, False))
     )
-    lcd_cradle = (
-        cq.Workplane("XY")
-        .workplane(offset=H - lid_t - 3.8)
-        .center(LCD_CX, LCD_CY)
-        .box(LCD_MOD_W + 3.0, LCD_MOD_H + 3.0, 4.0, centered=(True, True, False))
-    )
+    # Display module PCB pocket: 70.30 x 42.72, glass front against roof underside.
+    # PCB rear face at Z = H - lid_t - LCD_GLASS_FRONT_TO_REAR = 30 - 2.2 - 3.85 = 23.95
+    lcd_pcb_z0 = H - lid_t - LCD_GLASS_FRONT_TO_REAR  # 23.95
+    # Pocket centered on the display PCB centre: X = -49.3 + 70.30/2 = -14.15
+    lcd_mod_cx = LCD_MOD_CX  # -14.15
     lcd_pocket = (
         cq.Workplane("XY")
-        .workplane(offset=H - lid_t - 4.0)
-        .center(LCD_CX, LCD_CY)
-        .box(LCD_MOD_W + 0.6, LCD_MOD_H + 0.6, 4.1, centered=(True, True, False))
+        .workplane(offset=lcd_pcb_z0 - LCD_PCB_THICK - 0.5)
+        .center(lcd_mod_cx, 0.0)
+        .box(LCD_MOD_W + 0.6, LCD_MOD_H + 0.6, (H - lid_t) - (lcd_pcb_z0 - LCD_PCB_THICK - 0.5), centered=(True, True, False))
     )
-    lid = lid.union(lcd_cradle).cut(lcd_pocket).cut(lcd_win).cut(lcd_bezel)
+    lid = lid.cut(lcd_pocket).cut(lcd_win).cut(lcd_bezel)
+
+    # 4x M2 display posts (dia 4.2, pilot dia 1.6) from the roof down to the module PCB FRONT face, 2.65 mm behind the
+    # glass front (Z=25.15); 3.4 mm deep pilots leave 1.45 mm of lid above them.
+    post_z0 = H - lid_t - (LCD_GLASS_FRONT_TO_REAR - LCD_PCB_THICK)
+    lcd_screw_xs = (-46.8, 18.5)
+    lcd_screw_ys = (-18.86, 18.86)
+    for sx in lcd_screw_xs:
+        for sy in lcd_screw_ys:
+            post = (
+                cq.Workplane("XY")
+                .workplane(offset=post_z0)
+                .center(sx, sy)
+                .circle(2.1)
+                .extrude(H - lid_t - post_z0)
+            )
+            pilot = (
+                cq.Workplane("XY")
+                .workplane(offset=post_z0 - 0.1)
+                .center(sx, sy)
+                .circle(0.8)
+                .extrude(3.5)
+            )
+            lid = lid.union(post).cut(pilot)
 
     # B. 3x Tightly Grouped HIDDEN-UNDER-PLASTIC RGB LEDs (6.0 mm pitch at Y=+16.5 mm!)
+    #    Bottom end as low as neighboring real parts allow with >=0.3 mm clearance.
+    #    U2 (TI_SO-PowerPAD-8) top at Z=11.75 -> baffle starts at Z=12.05.
     led_win_d = 2.8
     baffle_wall = 0.75
     led_skin = 0.40
-    baffle_z0 = pcb_z1 + 1.4
+    baffle_z0 = 12.05  # was pcb_z1 + 1.4 = 11.4; raised to clear U2 (top 11.75 + 0.3 mm)
     for lx in LED_XS:
         tube = (
             cq.Workplane("XY")
@@ -360,6 +426,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         lid = lid.union(tube).cut(bore)
 
     # C. 3x Tightly Grouped C-SHAPED LIVING-HINGE CANTILEVER BUTTONS (9.5 mm pitch at X=+30.0 mm!)
+    #    Switch TS-1187A-B-A-B is 1.5 mm tall (not 3.8 mm). Plunger bottom at Z 11.65.
     btn_pad_d = 5.6
     btn_arm_w = 2.8
     btn_slot = 0.60
@@ -368,7 +435,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     tab_top_z = H - 0.45
     tab_bot_z = tab_top_z - btn_thick
     cut_bot_z = H - lid_t - 1.2
-    sw_act_top = pcb_z1 + 3.8
+    sw_act_top = pcb_z1 + 1.5  # TS-1187A is 1.5 mm tall (was 3.8 mm)
 
     for by in BTN_YS:
         btn_root_x = BTN_X + btn_arm_len
@@ -411,19 +478,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         )
         lid = lid.union(bump).union(plunger)
 
-    # D. Sealed Blind 0.90 mm Acoustic Buzzer Diaphragm + Braun 3x3 Shallow Cosmetic Dots
-    bz_thin = (
-        cq.Workplane("XY")
-        .workplane(offset=H - lid_t - 0.2)
-        .center(BZ_X, BZ_Y)
-        .circle(4.8)
-        .extrude(lid_t - 0.90 + 0.2)
-    )
-    lid = lid.cut(bz_thin)
-    for dx in (-2.0, 0.0, 2.0):
-        for dy in (-2.0, 0.0, 2.0):
-            dot = cq.Workplane("XY").workplane(offset=H - 0.25).center(BZ_X + dx, BZ_Y + dy).circle(0.42).extrude(0.4)
-            lid = lid.cut(dot)
+    # D. Buzzer removed from board — no diaphragm or cosmetic dots.
 
     # 4x Countersunk M3 Corner Lid Screw Holes
     for sx in (-csx, csx):
@@ -432,8 +487,12 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
             csink = cq.Workplane("XY").workplane(offset=H - 2.0).center(sx, sy).circle(3.0).extrude(2.8)
             lid = lid.cut(shole).cut(csink)
 
+    # The tunnels stand in the tray, also above the split: the display is fitted from below and must pass the lid edge
+    lid = lid.cut(_plug_tunnel("usb", L)[1]).cut(_plug_tunnel("dc", L)[1])
+
     # =========================================================================
     # 3. SIGNAL ORANGE (#F05A1A) COMPACT GARAGE DROP BUMPER FRAME
+    #    Bumper cut-outs extended to clear USB-C and DC jack pockets by 1 mm.
     # =========================================================================
     bmp_t = 3.0
     bmp_outer = (
@@ -448,7 +507,8 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .box(L + 2 * clr, W + 2 * clr, H + 2.0, centered=(True, True, False))
         .edges("|Z").fillet(4.0)
     )
-    bmp_left_cut = cq.Workplane("XY").workplane(offset=8.0).center(-L / 2.0 - bmp_t, 0.0).box(bmp_t * 3.0, 38.0, 12.5, centered=(True, True, False))
+    # Left wall cut-out for USB-C + DC jack pockets (clear by 1 mm).
+    bmp_left_cut = cq.Workplane("XY").workplane(offset=8.0).center(-L / 2.0 - bmp_t, 0.0).box(bmp_t * 3.0, 44.0, 18.0, centered=(True, True, False))
     bmp_rel_l = cq.Workplane("XY").workplane(offset=0.5).center(-L / 2.0 - bmp_t, 14.5).box(bmp_t * 3.5, 11.5, 4.8, centered=(True, True, False))
     bmp_rel_r = cq.Workplane("XY").workplane(offset=0.5).center(L / 2.0 + bmp_t, 14.5).box(bmp_t * 3.5, 11.5, 4.8, centered=(True, True, False))
     bumper = bmp_outer.cut(bmp_inner).cut(bmp_left_cut).cut(bmp_rel_l).cut(bmp_rel_r)
@@ -477,7 +537,11 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
 
 
 def build_dock_blank_plug() -> cq.Workplane:
-    """Captive Snap-Fit 18P Undocked Dust & Swarf Blanking Plug (seals 70V dock port when no adapter is mounted!)."""
+    """Captive Snap-Fit 18P Undocked Dust & Swarf Blanking Plug (seals 70V dock port when no adapter is mounted!).
+
+    Base header pins end at Z=-0.10, so the plug needs a pocket 24.0 x 6.2 from Z=-0.6 upward
+    to clear the pin tails when inserted.
+    """
     plate = (
         cq.Workplane("XY")
         .workplane(offset=-2.5)
@@ -493,12 +557,22 @@ def build_dock_blank_plug() -> cq.Workplane:
         .box(25.2, 8.2, 2.2, centered=(True, True, False))
         .edges("|Z").fillet(1.0)
     )
-    # 4x tapered guide posts + passive +/-X catch notches matching Base Tray spring-click latches
-    plug = plate.union(port_seal)
+    # Pin-tail pocket: 24.0 x 6.2 from Z=-0.6 upward (clears base header pins ending at Z=-0.10).
+    # Cut into the TOP of the plate (the plate top is at Z=-2.5+6.4=3.9, but the plug sits below
+    # the tray at Z<0; the pin tips at Z=-0.10 need clearance, so the pocket goes from Z=-0.6 up).
+    pin_pocket = (
+        cq.Workplane("XY")
+        .workplane(offset=-0.6)
+        .center(0.0, 0.0)
+        .box(24.0, 6.2, 4.5, centered=(True, True, False))  # Z=-0.6 .. 3.9 (through the plate top)
+    )
+    # 4x tapered guide posts (shortened to match new socket bore depth 3.5..6.7).
+    # Posts start at Z=3.8, end at Z=6.4 (6.7 - 0.3 gap), length = 2.6 mm.
+    plug = plate.union(port_seal).cut(pin_pocket)
     for gx in (-27.0, 27.0):
         for gy in (-17.0, 17.0):
             plug = plug.union(
-                cq.Workplane("XY").workplane(offset=3.8).center(gx, gy).circle(2.2).extrude(3.0)
+                cq.Workplane("XY").workplane(offset=3.8).center(gx, gy).circle(2.2).extrude(2.6)
             )
     for sign in (-1.0, 1.0):
         plug = plug.cut(

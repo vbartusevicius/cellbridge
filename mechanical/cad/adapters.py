@@ -26,6 +26,7 @@ each ~EUR 3-4 OEM block on your bench before printing final DVT production shell
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +43,20 @@ CLAMP_BOLTS: tuple[tuple[float, float], ...] = (
     (36.0, 24.0),
 )
 
+
+# DeWalt FlexVolt interlock: Omron D2F-01F, plunger down, two M2 pins through its 2 mm holes (Omron D2F data sheet, pin
+# plunger model D2F-01F: OP 5.5 +/-0.3, face 5.0 from the hole axis, PT <= 0.5, OT >= 0.25, OF <= 0.74 N, plunger 1.3 from one hole).
+# Pack -> rod -> 0.4 x 4.0 x 5 mm steel spring -> cap -> plunger: the spring takes up the pack travel the switch can't.
+FV_X = 4.0
+FV_BODY = (12.8, 5.8, 6.5)
+FV_BODY_DX = 1.95                  # body centre from the plunger axis
+FV_HOLES_DX = (-1.3, 5.2)
+FV_AXIS = 5.0                      # plunger face to hole axis
+FV_FACE_Z = -18.25                 # switch face on the cradle floor
+FV_BOSS_Z = -31.0                  # lower end of the boss on the shoe
+FV_LIP_Z = -28.8                   # retaining lip in the boss
+FV_HEAD, FV_SPRING_L, FV_CAP = 2.0, 5.0, 2.0
+FV_REACH = 2.5                     # stem beyond the boss = rod travel when the pack is on
 
 @dataclass(frozen=True)
 class AdapterSpec:
@@ -185,7 +200,7 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
                 .workplane(offset=2.8)
                 .center(gx, gy)
                 .circle(2.25)
-                .extrude(3.9)
+                .extrude(3.0)  # tip at Z=5.8, loft to 6.4, socket bore ends at 6.7 -> 0.3 mm gap
                 .faces(">Z")
                 .workplane()
                 .circle(2.25)
@@ -211,36 +226,62 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
         body = body.cut(catch_notch)
 
     # Internal Smart-Edge Adapter PCB Cavity (fits 60-64 x 38-42 mm STM32G031 PCBs cleanly!)
+    # PCB top face at Z=-2.9 (was -10.25). Cavity 67 x 44.5 from Z=-14.5 to -2.6.
+    # Above that 62.6 x 42.6 up to Z=2.5 for top parts, but keep >=1.2 mm wall behind latch notches.
     pcb_bay = (
         cq.Workplane("XY")
         .workplane(offset=z_split - 0.5)
         .center(0.0, 0.0)
-        .box(67.0, 44.5, 11.5, centered=(True, True, False))
+        .box(67.0, 44.5, 11.9, centered=(True, True, False))  # Z -14.5 .. -2.6
     )
+    # Upper cavity for top parts: 62.6 x 42.6 from Z=-2.6 to Z=2.5.
+    # Neck top stays 3.65, notch walls >=1.2, bosses extend to neck top.
+    # Tall parts (L1 5.2 mm, JST-XH 5.9 mm) that exceed Z=2.5 get local pockets cut above.
+    top_cav_low = (
+        cq.Workplane("XY")
+        .workplane(offset=-2.6)
+        .center(0.0, 0.0)
+        .box(62.6, 42.6, 5.1, centered=(True, True, False))  # Z -2.6 .. 2.5
+    )
+    # No wide tall extensions — local pockets for tall parts are cut below from envelopes.
     v_dock18_thru = (
         cq.Workplane("XY")
         .workplane(offset=z_split)
         .center(0.0, 0.0)
         .box(26.0, 9.0, 20.0, centered=(True, True, False))
     )
-    body = body.cut(pcb_bay).cut(v_dock18_thru)
+    body = body.cut(pcb_bay).cut(top_cav_low).cut(v_dock18_thru)
 
-    # 4x Rigid M2.5 Adapter PCB Standoff Bosses hanging from Upper Carrier ceiling (Z = -10.25 .. -2.5 mm)
-    for sx in (-26.2, 26.2):
-        for sy in (-15.2, 15.2):
+    # 4x Rigid M2.5 Adapter PCB Standoff Bosses (Z = -2.9 .. 3.65 mm, through the cavity to neck top)
+    # Hole positions per board_envelopes.json: +/-26.2,+/-15.2 for 60x38; +/-28.2,+/-17.2 for 64x42.
+    # Use the actual board outline from envelopes, not deck_len_mm (Milwaukee has
+    # deck_len_mm=98 but a 60x38 board).
+    env_path = ROOT / "mechanical" / "cad" / "board_envelopes.json"
+    board_key = spec.slug.replace("adapter_", "")
+    _bx_pitch, _by_pitch = 26.2, 15.2  # default for 60x38
+    if env_path.exists():
+        _env = json.loads(env_path.read_text())
+        _board = _env["boards"].get(board_key)
+        if _board is not None:
+            _w = _board["outline"]["width"]
+            if _w >= 63.0:  # 64x42 boards (HiKOKI/DeWalt)
+                _bx_pitch, _by_pitch = 28.2, 17.2
+    bx_pitch, by_pitch = _bx_pitch, _by_pitch
+    for sx in (-bx_pitch, bx_pitch):
+        for sy in (-by_pitch, by_pitch):
             boss = (
                 cq.Workplane("XY")
-                .workplane(offset=-10.25)
+                .workplane(offset=-2.9)
                 .center(sx, sy)
                 .circle(3.0)
-                .extrude(8.2)
+                .extrude(6.55)  # boss from Z=-2.9 to Z=3.65 (neck top)
             )
             bore = (
                 cq.Workplane("XY")
-                .workplane(offset=-10.5)
+                .workplane(offset=-3.2)
                 .center(sx, sy)
-                .circle(1.25)
-                .extrude(6.5)
+                .circle(1.025)  # pilot dia 2.05 for M2.5 thread-forming
+                .extrude(6.0)  # 6 mm deep
             )
             body = body.union(boss).cut(bore)
 
@@ -254,6 +295,38 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
             .extrude(7.5)
         )
         body = body.cut(insert_bore)
+
+    # Local pockets for tall top-side parts (L1, JST-XH) that exceed the cavity top (Z=2.5).
+    # Each part gets a local pocket from Z=2.5 to its top + 0.4 mm clearance, sized to the part bbox + 0.3 mm.
+    # This keeps notch walls and boss connections intact.
+    env_path = ROOT / "mechanical" / "cad" / "board_envelopes.json"
+    if env_path.exists():
+        env = json.loads(env_path.read_text())
+        board_key = spec.slug.replace("adapter_", "")
+        board = env["boards"].get(board_key)
+        if board is not None:
+            cav_top = 2.5
+            pcb_top_z = -2.9
+            pcb_t = 1.6
+            for part in board["parts"]:
+                if part["side"] != "top":
+                    continue
+                part_top_z = pcb_top_z + pcb_t + part["height"]
+                if part_top_z <= cav_top + 0.1:
+                    continue  # fits in the main cavity
+                # Local pocket from Z=cav_top to Z=part_top + 0.4, sized to part bbox + 0.3 mm.
+                px0 = part["x0"] - 0.3
+                px1 = part["x1"] + 0.3
+                py0 = part["y0"] - 0.3
+                py1 = part["y1"] + 0.3
+                pz0 = cav_top
+                pz1 = part_top_z + 0.4
+                pocket = (
+                    cq.Workplane("XY")
+                    .box(px1 - px0, py1 - py0, pz1 - pz0, centered=False)
+                    .translate((px0, py0, pz0))
+                )
+                body = body.cut(pocket)
 
     return body
 
@@ -433,14 +506,25 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
             .center(4.0, 0.0)
             .box(8.0, 6.0, 9.0, centered=(True, True, False))
         )
-        fv_bore = (
+        cradle = (
             cq.Workplane("XY")
-            .workplane(offset=z_bot - 9.0)
-            .center(4.0, 0.0)
-            .circle(2.2)
-            .extrude(17.5)
+            .workplane(offset=FV_FACE_Z - 0.5)
+            .center(FV_X + FV_BODY_DX, 0.0)
+            .box(FV_BODY[0] + 4.4, FV_BODY[1] + 4.4, FV_BODY[2] + 0.5, centered=(True, True, False))
         )
-        shoe = shoe.union(fv_boss).cut(fv_bore)
+        seat = (
+            cq.Workplane("XY")
+            .workplane(offset=FV_FACE_Z)
+            .center(FV_X + FV_BODY_DX, 0.0)
+            .box(FV_BODY[0] + 0.4, FV_BODY[1] + 0.4, 12.0, centered=(True, True, False))
+        )
+        shoe = shoe.union(fv_boss).union(cradle).cut(seat)
+        for z0, z1, r in ((FV_LIP_Z, FV_FACE_Z + 0.1, 2.2), (FV_BOSS_Z - 0.5, FV_LIP_Z + 0.1, 1.7)):
+            shoe = shoe.cut(cq.Workplane("XY").workplane(offset=z0).center(FV_X, 0.0).circle(r).extrude(z1 - z0))
+        for hole_dx in FV_HOLES_DX:
+            shoe = shoe.cut(
+                cq.Workplane("XZ").workplane(offset=-10.0).center(FV_X + hole_dx, FV_FACE_Z + FV_AXIS).circle(1.05).extrude(20.0)
+            )
 
     # 4x Countersunk M3 Clamping Thru-Bolt Holes (X=+/-36, Y=+/-24) bolting up into Upper Carrier's M3 inserts!
     for bx, by in CLAMP_BOLTS:
@@ -502,6 +586,21 @@ def build_reference_battery_pack() -> cq.Workplane:
     return pack.union(deck)
 
 
+def build_flexvolt_push_rod() -> cq.Workplane:
+    """Push rod at rest: dia 4 head on the boss lip, dia 3 stem FV_REACH proud of the boss.
+
+    FV_REACH is an estimate: check it on a real 60 V and a real 20 V pack and reprint the rod if needed.
+    """
+    stem = cq.Workplane("XY").workplane(offset=FV_BOSS_Z - FV_REACH).center(FV_X, 0.0).circle(1.5).extrude(FV_LIP_Z - FV_BOSS_Z + FV_REACH)
+    head = cq.Workplane("XY").workplane(offset=FV_LIP_Z).center(FV_X, 0.0).circle(2.0).extrude(FV_HEAD)
+    return stem.union(head)
+
+
+def build_flexvolt_spring_cap() -> cq.Workplane:
+    """Disc between the spring and the switch plunger, at rest."""
+    return cq.Workplane("XY").workplane(offset=FV_LIP_Z + FV_HEAD + FV_SPRING_L).center(FV_X, 0.0).circle(2.0).extrude(FV_CAP)
+
+
 def export_all_adapters() -> list[Path]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     REL_DIR.mkdir(parents=True, exist_ok=True)
@@ -515,6 +614,11 @@ def export_all_adapters() -> list[Path]:
             cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}{suffix}.step"))
             cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}{suffix}.stl"))
             written.append(step_p)
+    for name, wp in (("dewalt_flexvolt_push_rod", build_flexvolt_push_rod()), ("dewalt_flexvolt_spring_cap", build_flexvolt_spring_cap())):
+        for ext in (".step", ".stl"):
+            cq.exporters.export(wp, str(OUT_DIR / f"{name}{ext}"))
+            cq.exporters.export(wp, str(REL_DIR / f"{name}{ext}"))
+        written.append(OUT_DIR / f"{name}.step")
     print(f"Exported {len(ADAPTER_SPECS)} Hardened 2-Piece Bolted Brand Cartridges ({len(written)} STEPs) to {OUT_DIR}")
     return written
 

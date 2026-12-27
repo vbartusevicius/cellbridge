@@ -1,6 +1,7 @@
 #include "cellbridge/ButtonLadderDecoder.hpp"
 #include "cellbridge/CellBridgeService.hpp"
 #include "cellbridge/PinMap.hpp"
+#include "cellbridge/PulseIrMath.hpp"
 #include "cellbridge/SmartAdapterProtocol.hpp"
 
 #include <array>
@@ -28,6 +29,10 @@ public:
     int pulse_calls{0};
     int balance_calls{0};
 
+    // Pulse-IR sampling double: tests set these to simulate INA228 samples.
+    IPowerStageHal::PulseIrRaw pulse_raw{};
+    bool pulse_raw_set{false};
+
     int powerOutputCalls() const {
         return hv_contactor_calls + trickle_calls + pulse_calls + balance_calls;
     }
@@ -41,6 +46,32 @@ public:
     void setWakeTrickleCurrent(bool en) override { trickle = en; ++trickle_calls; }
     void runLoadPulse(Milliamps, uint16_t) override { ++pulse_calls; }
     void setBalanceBleedMask(uint8_t cell_mask) override { last_balance_mask = cell_mask; ++balance_calls; }
+    IPowerStageHal::PulseIrRaw runPulseIrSampling() override {
+        ++pulse_calls;
+        if (pulse_raw_set) { return pulse_raw; }
+        // Default: simulate a healthy 50 mOhm pack consistent with pwr.pack_v.
+        // V_VBUS = pack_v * k = pack_v * 0.50826 (in µV).
+        // R_total = 50 + fixture(Dyson=131) = 181 mOhm.
+        // I = V_pack / (37.5 + 0.181 + 0.066) = V_pack / 37.747 A.
+        // V_shunt = I * 10 mOhm (in µV) = I * 10000 µV/A.
+        // dV_pack = I * 0.181 V. dV_bus = dV_pack * 0.50826 (in µV).
+        IPowerStageHal::PulseIrRaw r{};
+        const int32_t v_pack_mv = pack_v.value;
+        const int32_t bus_before_uv = static_cast<int32_t>(
+            static_cast<int64_t>(v_pack_mv) * 1000LL * 50826LL / 100000LL);
+        // I in mA = V_pack(mV) / 37.747 (Ohm) = V_pack * 1000 / 37747 mA.
+        const int32_t current_ma = v_pack_mv * 1000 / 37747;
+        r.shunt_during_uv = current_ma * 10;  // µV = mA * mOhm
+        const int32_t dv_pack_uv = current_ma * 181;  // mOhm * mA = µV
+        const int32_t dv_bus_uv = static_cast<int32_t>(
+            static_cast<int64_t>(dv_pack_uv) * 50826LL / 100000LL);
+        r.bus_before_uv = bus_before_uv;
+        r.bus_during_uv = bus_before_uv - dv_bus_uv;
+        r.rail_drift_mv = 2;
+        r.alert_tripped = false;
+        r.read_ok = true;
+        return r;
+    }
 };
 
 class FakeCommsHal final : public ICommsBusHal {
@@ -134,11 +165,9 @@ public:
 class FakeUiHal final : public IUiHal {
 public:
     RgbColor last_verdict{0, 0, 0};
-    int beep_count{0};
 
     void renderLines(std::string_view, std::string_view, std::string_view, std::string_view) override {}
     void setStatusLeds(RgbColor, RgbColor, RgbColor verdict_led) override { last_verdict = verdict_led; }
-    void beep(uint16_t, uint16_t) override { ++beep_count; }
 };
 
 // Adapter-mailbox double: serves the pack NTC reading the base cannot
@@ -231,7 +260,7 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     FakeUiHal ui{};
     comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, false, false, 0x11223344ULL};
 
-    // 1. Cell 3 at 1.9V -> MUST hard-deny (copper dendrite fire risk) + sound 4kHz alarm!
+    // 1. Cell 3 at 1.9V -> MUST hard-deny (copper dendrite fire risk).
     comms.telemetry_frame = makeFrame({3800, 3800, 1900, 3800, 3800}, 90, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
@@ -239,7 +268,6 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     const OperationResult dendrite = svc.executeHealthGatedReset(0, 1000U);
     assert(!dendrite.ok);
     assert(dendrite.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
-    assert(ui.beep_count >= 1);
 
     // 2. Blown physical fuse -> hard-deny!
     comms.telemetry_frame = makeFrame({3900, 3900, 3900, 3900, 3900}, 90, 0x03);
@@ -314,10 +342,9 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     const OperationResult unlock_attempt = svc.executeHealthGatedReset(0, 3000U);
     assert(!unlock_attempt.ok);
     assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
-    // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (27 GPIOs!)
-    assert(pins::kIna226AlertN.gpio == 7U && pins::kIna226AlertN.module_pad == 7U);
+    // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (26 GPIOs!)
+    assert(pins::kIna228AlertN.gpio == 7U && pins::kIna228AlertN.module_pad == 7U);
     assert(pins::kPulseLoadTrig.gpio == 42U && pins::kPulseLoadTrig.module_pad == 35U);
-    assert(pins::kBuzzerPwm.gpio == 47U && pins::kBuzzerPwm.module_pad == 24U);
     assert(pins::kRgbLedData.gpio == 48U && pins::kRgbLedData.module_pad == 25U);
     assert(pins::kBtnLadderAdc.gpio == 1U && pins::kBtnLadderAdc.module_pad == 39U);
     assert(pins::kDockI2cSda.gpio == 15U && pins::kDockI2cScl.gpio == 16U);
@@ -630,7 +657,7 @@ void testPulseIrHealthGateAndCooldown() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
-    pwr.pack_v = Millivolts{22200};
+    pwr.pack_v = Millivolts{18000};  // 18 V pack: ESP ADC and INA228 cross-check agree
     FakeCommsHal comms{};
     comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
@@ -641,8 +668,24 @@ void testPulseIrHealthGateAndCooldown() {
     svc.setAdapterBridge(&bridge);
     primePackSample(svc, 500U);
 
-    // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse
-    assert(svc.executePulseIrTest(1000U).ok);
+    // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse.
+    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 131 mOhm).
+    // R_total = 50 + 131 = 181 mOhm. I = 18/37.747 = 0.4768 A. V_shunt = 4768 µV.
+    // dV_pack = 0.4768*0.181 = 86.30 mV = 86300 µV.
+    // dV_bus = 86300*0.50826 = 43863 µV. bus_during = 9148680-43863 = 9104817.
+    pwr.pulse_raw_set = true;
+    pwr.pulse_raw.bus_before_uv = 9148680;
+    pwr.pulse_raw.bus_during_uv = 9104817;
+    pwr.pulse_raw.shunt_during_uv = 4768;
+    pwr.pulse_raw.rail_drift_mv = 2;
+    pwr.pulse_raw.alert_tripped = false;
+    pwr.pulse_raw.read_ok = true;
+    const OperationResult first = svc.executePulseIrTest(1000U);
+    assert(first.ok);
+    // The service stores the IR result for LCD/JSON display.
+    const PulseIrResult ir = svc.lastPulseIrResult();
+    assert(ir.valid);
+    assert(ir.pack_ir_mohm == 50U);  // 50 mOhm pack (rounded to 5)
     // Immediate retrigger is refused: SR2512 bank needs >=30 s between shots
     const OperationResult hot = svc.executePulseIrTest(2000U);
     assert(!hot.ok && hot.reason == SafetyDenialReason::PulseCooldownActive);
@@ -653,6 +696,145 @@ void testPulseIrHealthGateAndCooldown() {
     comms.telemetry_frame = makeFrame({3650, 3960, 1200, 3955, 3945, 3950}, 210, 0x01);
     const OperationResult blocked = svc.executePulseIrTest(60000U);
     assert(!blocked.ok && blocked.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
+}
+
+// =========================================================================
+// PulseIrMath: portable integer maths — known synthetic samples -> exact mOhm
+// =========================================================================
+
+void testPulseIrMathKnownVectors() {
+    // 50 mOhm Makita pack at 18 V (fixture = 118 mOhm).
+    // R_total = 50 + 118 = 168 mOhm. I = 18/(37.5+0.168+0.066) = 0.47705 A.
+    // V_shunt = 4770 µV. dV_pack = 0.47705*0.168 = 80.14 mV = 80140 µV.
+    // dV_bus = 80140 * 0.50826 = 40732 µV. bus_before = 18000*0.50826*1000 = 9148680.
+    // bus_during = 9148680 - 40732 = 9107948 µV.
+    {
+        PulseIrResult r = computePackIr(9148680, 9107948, 4770, 118, false, 2);
+        assert(r.valid);
+        assert(r.raw_ir_mohm == 168U);
+        assert(r.pack_ir_mohm == 50U);
+    }
+    // 100 mOhm Makita pack at 18 V (fixture = 118 mOhm).
+    // R_total = 100 + 118 = 218 mOhm. I = 18/37.784 = 0.4764 A.
+    // V_shunt = 4764 µV. dV_pack = 0.4764*0.218 = 103.86 mV = 103860 µV.
+    // dV_bus = 103860 * 0.50826 = 52790 µV. bus_during = 9148680 - 52790 = 9095890.
+    {
+        PulseIrResult r = computePackIr(9148680, 9095890, 4764, 118, false, 2);
+        assert(r.valid);
+        assert(r.raw_ir_mohm >= 215U && r.raw_ir_mohm <= 220U);
+        assert(r.pack_ir_mohm == 100U);
+    }
+    // 50 mOhm Makita pack at 54 V (fixture = 118 mOhm).
+    // R_total = 168 mOhm. I = 54/37.734 = 1.431 A. V_shunt = 14310 µV.
+    // dV_pack = 1.431*0.168 = 240.41 mV = 240410 µV.
+    // V_VBUS = 54000*0.50826*1000 = 27446040 µV.
+    // dV_bus = 240410*0.50826 = 122214 µV. bus_during = 27446040-122214 = 27323826.
+    {
+        PulseIrResult r = computePackIr(27446040, 27323826, 14310, 118, false, 2);
+        assert(r.valid);
+        assert(r.raw_ir_mohm >= 165U && r.raw_ir_mohm <= 170U);
+        assert(r.pack_ir_mohm == 50U);
+    }
+}
+
+void testPulseIrMathInvalidCases() {
+    // ALERT tripped -> invalid
+    {
+        PulseIrResult r = computePackIr(9148680, 9108630, 4770, 118, true, 2);
+        assert(!r.valid);
+        assert(r.reason == SafetyDenialReason::HardwareComparatorTripped);
+    }
+    // Current < 0.3 A -> invalid (shunt_uv = 2999 µV -> 299 mA)
+    {
+        PulseIrResult r = computePackIr(9148680, 9148000, 2999, 118, false, 2);
+        assert(!r.valid);
+    }
+    // Negative dV (bus_during > bus_before) -> invalid
+    {
+        PulseIrResult r = computePackIr(9108630, 9148680, 4770, 118, false, 2);
+        assert(!r.valid);
+    }
+    // Negative shunt -> invalid
+    {
+        PulseIrResult r = computePackIr(9148680, 9108630, -4770, 118, false, 2);
+        assert(!r.valid);
+    }
+    // Rail drift > 10 mV -> invalid
+    {
+        PulseIrResult r = computePackIr(9148680, 9108630, 4770, 118, false, 15);
+        assert(!r.valid);
+        assert(r.reason == SafetyDenialReason::RateOfChangeUnknown);
+    }
+    // R_total clearly below the fixture (118 - 15) -> invalid; within the contact spread -> 0 mOhm
+    {
+        PulseIrResult r = computePackIr(9148680, 9148680 - 22000, 4770, 118, false, 2);
+        assert(!r.valid);
+        r = computePackIr(9148680, 9148680 - 27000, 4770, 118, false, 2);
+        assert(r.valid && r.pack_ir_mohm == 0U && r.raw_ir_mohm < 118U);
+    }
+    // Collapsed pack / open contact: R_total > 20 Ohm must not wrap into a small number
+    {
+        PulseIrResult r = computePackIr(9148680, 100000, 3100, 118, false, 2);
+        assert(!r.valid);
+    }
+    // V_pack overflow > 75 V -> invalid
+    // V_VBUS = 75001 * 0.50826 * 1000 = 38120700 µV
+    {
+        PulseIrResult r = computePackIr(38120700, 38000000, 4770, 118, false, 2);
+        assert(!r.valid);
+        assert(r.reason == SafetyDenialReason::PackOvervoltageEnvelope);
+    }
+}
+
+void testPulseIrMathRounding() {
+    // 53 mOhm -> rounds to 55 (nearest 5)
+    // R_total = 53 + 118 = 171 mOhm. I = 477 mA. Need dv_pack_uv >= 171*477 = 81567.
+    // dv_bus = 41465 -> dv_pack = 81582 -> r_total = 171. bus_during = 9148680-41465 = 9107215.
+    {
+        PulseIrResult r = computePackIr(9148680, 9107215, 4770, 118, false, 2);
+        assert(r.valid);
+        assert(r.raw_ir_mohm == 171U);
+        assert(r.pack_ir_mohm == 55U);  // 171-118 = 53 -> roundTo5 = 55
+    }
+    // 52 mOhm -> rounds to 50
+    // R_total = 52 + 118 = 170. dv_bus = 41220 -> dv_pack = 81100 -> r_total = 170.
+    // bus_during = 9148680-41220 = 9107460.
+    {
+        PulseIrResult r = computePackIr(9148680, 9107460, 4770, 118, false, 2);
+        assert(r.valid);
+        assert(r.pack_ir_mohm == 50U);  // 170-118 = 52 -> roundTo5 = 50
+    }
+}
+
+void testPulseIrMathPerCartridgeFixture() {
+    // DeWalt fixture = 138 mOhm, 50 mOhm pack
+    // R_total = 50 + 138 = 188 mOhm. I = 18/37.754 = 0.4768 A. V_shunt = 4768 µV.
+    // dV_pack = 0.4768*0.188 = 89.64 mV = 89640 µV.
+    // dV_bus = 89640*0.50826 = 45561 µV. bus_during = 9148680-45561 = 9103119.
+    {
+        PulseIrResult r = computePackIr(9148680, 9103119, 4768, 138, false, 2);
+        assert(r.valid);
+        assert(r.pack_ir_mohm == 50U);
+    }
+    // HiKOKI fixture = 133 mOhm, 50 mOhm pack
+    // R_total = 50 + 133 = 183 mOhm. I = 18/37.749 = 0.4768 A. V_shunt = 4768 µV.
+    // dV_pack = 0.4768*0.183 = 87.25 mV = 87250 µV.
+    // dV_bus = 87250*0.50826 = 44345 µV. bus_during = 9148680-44345 = 9104335.
+    {
+        PulseIrResult r = computePackIr(9148680, 9104335, 4768, 133, false, 2);
+        assert(r.valid);
+        assert(r.pack_ir_mohm == 50U);
+    }
+    // Unknown vendor -> fixture = 0, pack_ir = raw
+    // R_total = 50 + 0 = 50 mOhm. I = 18/37.566 = 0.4792 A. V_shunt = 4792 µV.
+    // dV_pack = 0.4792*0.050 = 23.96 mV = 23960 µV.
+    // dV_bus = 23960*0.50826 = 12178 µV. bus_during = 9148680-12178 = 9136502.
+    {
+        PulseIrResult r = computePackIr(9148680, 9136502, 4792, 0, false, 2);
+        assert(r.valid);
+        // raw = 50, pack_ir = 50 - 0 = 50, rounds to 50
+        assert(r.pack_ir_mohm == 50U);
+    }
 }
 
 void testConfirmedPowerOpsAndNoGateBypass() {
@@ -678,11 +860,15 @@ void testConfirmedPowerOpsAndNoGateBypass() {
     assert(svc.requestPowerOp(PowerOp::kWakePrecharge, 2000));
     const OperationResult wake = svc.confirmPowerOp(2500);
     assert(wake.ok && pwr.hv_contactor && pwr.trickle);
-    // immediate re-wake refused by cooldown
+    assert(svc.wakeActive());
+    // immediate re-wake refused: a wake is already active.
     assert(svc.requestPowerOp(PowerOp::kWakePrecharge, 2600));
-    assert(svc.confirmPowerOp(2700).reason == SafetyDenialReason::PulseCooldownActive);
+    assert(svc.confirmPowerOp(2700).reason == SafetyDenialReason::WakeAlreadyActive);
+    // BACK cancels the active wake (rest window starts).
+    svc.cancelPowerOp(2800);
+    assert(!svc.wakeActive() && !pwr.hv_contactor && !pwr.trickle);
 
-    // 3. Pulse via armed+confirmed path.
+    // 3. Pulse via armed+confirmed path (stops any wake first).
     assert(svc.requestPowerOp(PowerOp::kPulseIr, 5000));
     assert(svc.confirmPowerOp(5100).ok);
     assert(pwr.pulse_calls == 1);
@@ -818,6 +1004,136 @@ void testPa3BootloaderWedge() {
     assert(flasher.flashAndVerify(img.bytes, img.size) == FlashStatus::kOk);
 }
 
+// Wake supervisor: bounded pre-charge with hard stops on timeout, ADC fault,
+// pack reaching stop voltage, latched HW fault, BACK, and pre-op drop.
+void testWakeSupervisor() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    pwr.pack_v = Millivolts{22200};  // 6S Dyson @ 3.7 V avg -> below 4.10 V/cell
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.telemetry_frame = makeFrame({3700, 3700, 3700, 3700, 3700, 3700}, 90, 0x01);
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    primePackSample(svc, 500U);
+
+    // 1. Start wake: outputs on, wake_active true.
+    assert(svc.executeWakePrecharge(1000U).ok);
+    assert(svc.wakeActive() && pwr.hv_contactor && pwr.trickle);
+    // Still on at 9.999 s (just under the 10 s hard limit).
+    svc.serviceTick(1000U + 9999U);
+    assert(svc.wakeActive() && pwr.hv_contactor && pwr.trickle);
+    // Stops at exactly 10 s.
+    svc.serviceTick(1000U + 10000U);
+    assert(!svc.wakeActive() && !pwr.hv_contactor && !pwr.trickle);
+
+    // 2. Re-start refused within 10 s of the end (rest window).
+    //    wake_ended_ms_ = 11000. At 20000 (9 s later) -> refused.
+    assert(svc.executeWakePrecharge(20000U).reason == SafetyDenialReason::PulseCooldownActive);
+    assert(!pwr.hv_contactor && !pwr.trickle);
+    // Allowed after the rest window (>= 10 s after end).
+    assert(svc.executeWakePrecharge(11000U + 10000U + 1U).ok);
+    assert(svc.wakeActive());
+    // Stop it cleanly for the next sub-test.
+    svc.cancelPowerOp(11000U + 10000U + 2U);
+    assert(!svc.wakeActive());
+
+    // 3. Stops on ADC failure (readPackVoltage returns negative).
+    //    Start the wake with a good ADC, then fail it mid-run.
+    assert(svc.executeWakePrecharge(50000U).ok);
+    assert(svc.wakeActive());
+    pwr.pack_v = Millivolts{-1};  // ADC fails mid-run
+    svc.serviceTick(50001U);
+    assert(!svc.wakeActive() && !pwr.hv_contactor && !pwr.trickle);
+    pwr.pack_v = Millivolts{22200};
+
+    // 4. Stops on latched HW fault.
+    //    Start the wake healthy, then latch the HW fault mid-run.
+    assert(svc.executeWakePrecharge(70000U).ok);
+    assert(svc.wakeActive());
+    pwr.hw_fault = true;
+    svc.serviceTick(70001U);
+    assert(!svc.wakeActive() && !pwr.hv_contactor && !pwr.trickle);
+    pwr.hw_fault = false;
+
+    // 5. Stops when pack voltage reaches the stop voltage (4.10 V/cell target).
+    //    6S Dyson: stop = 4100 * 6 = 24600 mV. Pack at 22200 -> runs.
+    //    Raise pwr.pack_v to 24600 -> stop.
+    assert(svc.executeWakePrecharge(90000U).ok);
+    pwr.pack_v = Millivolts{24600};  // == stop voltage -> stop
+    svc.serviceTick(90001U);
+    assert(!svc.wakeActive());
+    // Below stop voltage keeps running.
+    pwr.pack_v = Millivolts{22200};
+    assert(svc.executeWakePrecharge(110000U).ok);
+    pwr.pack_v = Millivolts{24599};  // below stop (24600)
+    svc.serviceTick(110001U);
+    assert(svc.wakeActive());
+    svc.cancelPowerOp(110002U);
+    assert(!svc.wakeActive());
+
+    // 6. BACK (cancelPowerOp) stops an active wake.
+    assert(svc.executeWakePrecharge(130000U).ok);
+    assert(svc.wakeActive());
+    svc.cancelPowerOp(130001U);
+    assert(!svc.wakeActive() && !pwr.hv_contactor && !pwr.trickle);
+
+    // 7. Pulse/reset/balance stop the wake before acting.
+    assert(svc.executeWakePrecharge(150000U).ok);
+    assert(svc.wakeActive());
+    // Pulse stops wake first, then fires.
+    assert(svc.executePulseIrTest(150001U).ok);
+    assert(!svc.wakeActive());
+    // Re-start wake after the rest window, then reset stops it.
+    // (need a healthy pack for reset: cells are 3700 mV, spread 0 -> ok)
+    assert(svc.executeWakePrecharge(150001U + 10001U).ok);  // >10 s after end
+    assert(svc.wakeActive());
+    const OperationResult reset = svc.executeHealthGatedReset(0, 160002U);
+    (void)reset;
+    assert(!svc.wakeActive());
+    // Re-start wake after the rest window, then balance stops it.
+    assert(svc.executeWakePrecharge(160002U + 10001U).ok);
+    assert(svc.wakeActive());
+    (void)svc.executeExternalBalanceStep(Millivolts{50}, 170003U);
+    assert(!svc.wakeActive());
+
+    // 8. Refusal on a pack already at >= 4.10 V/cell average.
+    comms.telemetry_frame = makeFrame({4150, 4150, 4150, 4150, 4150, 4150}, 90, 0x01);
+    pwr.pack_v = Millivolts{24900};
+    primePackSample(svc, 200000U);
+    primePackSample(svc, 201000U);
+    const OperationResult charged = svc.executeWakePrecharge(202000U);
+    assert(!charged.ok && charged.reason == SafetyDenialReason::WakePackAlreadyCharged);
+    assert(!pwr.hv_contactor && !pwr.trickle);
+
+    // 9. uint32 millis wrap during a wake: start near UINT32_MAX, tick wraps.
+    comms.telemetry_frame = makeFrame({3700, 3700, 3700, 3700, 3700, 3700}, 90, 0x01);
+    pwr.pack_v = Millivolts{22200};
+    primePackSample(svc, 300000U);
+    primePackSample(svc, 301000U);
+    const uint32_t start = 0xFFFF'FFF0U;
+    assert(svc.executeWakePrecharge(start).ok);
+    assert(svc.wakeActive());
+    // Tick wraps past 0: now = 0x0000'0005 (start was 0xFFFF'FFF0).
+    // Wrap-safe: 0x0000'0005 - 0xFFFF'FFF0 = 0x0000'0015 = 21 ms -> still on.
+    svc.serviceTick(0x0000'0005U);
+    assert(svc.wakeActive());
+    // 10 s after start (wrap-safe): 0xFFFF'FFF0 + 10000 = 0x0000'2710.
+    svc.serviceTick(0x0000'2710U);
+    assert(!svc.wakeActive());
+
+    // 10. Refusal paths leave both outputs off.
+    pwr.hv_contactor = false; pwr.trickle = false;
+    // Already-charged pack (still 4150 cells from above): refusal leaves off.
+    const OperationResult charged2 = svc.executeWakePrecharge(400000U);
+    assert(!charged2.ok);
+    assert(!pwr.hv_contactor && !pwr.trickle);
+}
+
 }  // namespace
 
 int main() {
@@ -832,6 +1148,11 @@ int main() {
     testConfirmedPowerOpsAndNoGateBypass();
     testMissingTelemetryInputsDenied();
     testPa3BootloaderWedge();
-    std::cout << "ALL 8 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder verified)\n";
+    testWakeSupervisor();
+    testPulseIrMathKnownVectors();
+    testPulseIrMathInvalidCases();
+    testPulseIrMathRounding();
+    testPulseIrMathPerCartridgeFixture();
+    std::cout << "ALL 13 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder + INA228 Pulse-IR verified)\n";
     return 0;
 }

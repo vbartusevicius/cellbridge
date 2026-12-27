@@ -4,20 +4,10 @@
 
 namespace cellbridge {
 
-OledScreenState OledViewModel::buildScreen(const PackTelemetry& telemetry,
-                                           const SafetyGateDecision& gate,
-                                           std::string_view protocol_name) noexcept {
-    OledScreenState s{};
-    std::snprintf(s.line1.data(), s.line1.size(), "%.*s",
-                  static_cast<int>(protocol_name.size()), protocol_name.data());
-    std::snprintf(s.line2.data(), s.line2.size(), "V:%ld.%02ldV dV:%ldmV",
-                  static_cast<long>(telemetry.pack_voltage.value / 1000),
-                  static_cast<long>((telemetry.pack_voltage.value % 1000) / 10),
-                  static_cast<long>(telemetry.cellSpread().value));
-    std::snprintf(s.line3.data(), s.line3.size(), "Min:%ldmV Cyc:%u",
-                  static_cast<long>(telemetry.minCell().value),
-                  static_cast<unsigned>(telemetry.cycle_count));
+namespace {
 
+void buildVerdict(OledScreenState& s, const SafetyGateDecision& gate,
+                  const PackTelemetry& telemetry) noexcept {
     if (!gate.allowed && (gate.reason == SafetyDenialReason::CellUndervoltageDendriteHazard ||
                           gate.reason == SafetyDenialReason::BlownPhysicalFuse ||
                           gate.reason == SafetyDenialReason::HardwareComparatorTripped ||
@@ -36,6 +26,49 @@ OledScreenState OledViewModel::buildScreen(const PackTelemetry& telemetry,
         s.verdict_led = {0, 200, 60};
         std::snprintf(s.line4.data(), s.line4.size(), "GRN: PACK HEALTHY");
     }
+}
+
+}  // namespace
+
+OledScreenState OledViewModel::buildScreen(const PackTelemetry& telemetry,
+                                           const SafetyGateDecision& gate,
+                                           std::string_view protocol_name) noexcept {
+    OledScreenState s{};
+    std::snprintf(s.line1.data(), s.line1.size(), "%.*s",
+                  static_cast<int>(protocol_name.size()), protocol_name.data());
+    std::snprintf(s.line2.data(), s.line2.size(), "V:%ld.%02ldV dV:%ldmV",
+                  static_cast<long>(telemetry.pack_voltage.value / 1000),
+                  static_cast<long>((telemetry.pack_voltage.value % 1000) / 10),
+                  static_cast<long>(telemetry.cellSpread().value));
+    std::snprintf(s.line3.data(), s.line3.size(), "Min:%ldmV Cyc:%u",
+                  static_cast<long>(telemetry.minCell().value),
+                  static_cast<unsigned>(telemetry.cycle_count));
+    buildVerdict(s, gate, telemetry);
+    return s;
+}
+
+OledScreenState OledViewModel::buildScreen(const PackTelemetry& telemetry,
+                                           const SafetyGateDecision& gate,
+                                           std::string_view protocol_name,
+                                           const PulseIrResult& ir) noexcept {
+    OledScreenState s{};
+    std::snprintf(s.line1.data(), s.line1.size(), "%.*s",
+                  static_cast<int>(protocol_name.size()), protocol_name.data());
+    std::snprintf(s.line2.data(), s.line2.size(), "V:%ld.%02ldV dV:%ldmV",
+                  static_cast<long>(telemetry.pack_voltage.value / 1000),
+                  static_cast<long>((telemetry.pack_voltage.value % 1000) / 10),
+                  static_cast<long>(telemetry.cellSpread().value));
+    if (ir.valid) {
+        // "R 85 mOhm approx. incl. contacts" — rounded to 5 mOhm, "approx."
+        // because contacts vary (~+/-15 mOhm real accuracy).
+        std::snprintf(s.line3.data(), s.line3.size(), "R:%umO approx.",
+                      static_cast<unsigned>(ir.pack_ir_mohm));
+    } else {
+        std::snprintf(s.line3.data(), s.line3.size(), "Min:%ldmV Cyc:%u",
+                      static_cast<long>(telemetry.minCell().value),
+                      static_cast<unsigned>(telemetry.cycle_count));
+    }
+    buildVerdict(s, gate, telemetry);
     return s;
 }
 
@@ -44,9 +77,6 @@ void OledViewModel::renderToUi(const OledScreenState& state, IUiHal& ui, bool ex
     const RgbColor pwr_led = external_24v ? RgbColor{0, 160, 255} : RgbColor{180, 180, 180};
     const RgbColor mode_led{240, 90, 26};  // CellBridge Signal Orange
     ui.setStatusLeds(pwr_led, mode_led, state.verdict_led);
-    if (state.severity == VerdictSeverity::RedHazard) {
-        ui.beep(4000, 250);
-    }
 }
 
 }  // namespace cellbridge

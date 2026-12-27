@@ -23,6 +23,20 @@ public:
     virtual void setWakeTrickleCurrent(bool enable) = 0;
     virtual void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) = 0;
     virtual void setBalanceBleedMask(uint8_t cell_mask) = 0;
+
+    // Pulse-IR timing-critical sampling. Turns on HV_SENSE_EN, settles 10 ms,
+    // averages >=8 VBUS readings, fires the pulse, samples VSHUNT and VBUS
+    // from 2.5 ms to 4.3 ms after the trigger edge (never after 4.3 ms), then
+    // turns off HV_SENSE_EN. Total time < 40 ms. Returns raw µV values.
+    struct PulseIrRaw {
+        int32_t bus_before_uv{0};    // averaged VBUS before pulse (µV at INA228 pin)
+        int32_t bus_during_uv{0};    // averaged VBUS during pulse (µV)
+        int32_t shunt_during_uv{0};  // averaged VSHUNT during pulse (µV across shunt)
+        int32_t rail_drift_mv{0};    // max VBUS drift across pre-pulse window (mV)
+        bool alert_tripped{false};   // INA228 ALERT latched during pulse
+        bool read_ok{false};         // all I2C reads succeeded
+    };
+    [[nodiscard]] virtual PulseIrRaw runPulseIrSampling() = 0;
 };
 
 class ICommsBusHal {
@@ -56,7 +70,6 @@ public:
     virtual void renderLines(std::string_view l1, std::string_view l2,
                              std::string_view l3, std::string_view l4) = 0;
     virtual void setStatusLeds(RgbColor power_led, RgbColor mode_led, RgbColor verdict_led) = 0;
-    virtual void beep(uint16_t freq_hz, uint16_t duration_ms) = 0;
 };
 
 }  // namespace cellbridge

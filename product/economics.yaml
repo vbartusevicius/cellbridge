@@ -1,5 +1,5 @@
 currency: "EUR"
-last_updated: "2026-12-22"
+last_updated: "2026-12-27"
 pricing_status: "PROVISIONAL_ESTIMATE"
 retail_price_note: "Updated post Rev B Smart-Edge Clean-Sheet Refactor & Gate Review (single-MCU ESP32-S3-N16R2 Base 86x54mm, 18P I2C dock, STM32G031 adapters): 229.00 EUR ex-VAT Base-Only, 259.00 EUR Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters); spare smart adapters repriced to 45.00 EUR standard / 49.00 EUR DeWalt 60V HV boost ex-VAT to defend >=55% DTC GM (est.)."
 target_retail_ex_vat_eur: 229.00
@@ -26,7 +26,7 @@ bom_highlights_verified_eur_500u_est:
   esp32_s3_wroom_1_n16r8_single_base_mcu_est: 3.40
   ne555dr_hw_25ms_pulse_safety_guard_basic_est: 0.14
   g6k_2f_y_dc5_safe_wake_relay_x1_est: 0.68
-  ina226_precision_shunt_monitor_est: 1.40
+  ina228_pack_drop_and_shunt_monitor_est: 3.40
   w25q128jvsiq_16mb_snapshot_vault_basic_c97521_est: 0.92
   tps54360b_60v_buck_c524806_est: 0.40
   sy8089aaac_2a_3v3_buck_c78988_est: 0.35
@@ -49,7 +49,7 @@ tiers:
     inbound_freight_duties_eur: 12.00
     landed_cogs_eur: 157.50
     gross_margin_pct: 31.2
-    notes: "Rev B EVT NRE prototype (not sellable): 4-layer compact 86x54 mm PCBA (ESP32-S3-N16R2, TLC555, 150V HV FETs, 125V fuse) + IP54-hardened 100x66x27 mm MJF PA12-FR shell + EVT conformal coat (est.)"
+    notes: "Rev B EVT NRE prototype (not sellable): 4-layer compact 86x54 mm PCBA (ESP32-S3-N16R2, TLC555, 150V HV FETs, 125V fuse) + IP54-hardened 105x66x30 mm MJF PA12-FR shell + EVT conformal coat (est.)"
 
   qty_50:
     label: "DVT Pilot Batch (50 Rev B Universal Base units, est.)"
@@ -79,4 +79,4 @@ tiers:
     inbound_freight_duties_eur: 2.70
     landed_cogs_eur: 45.79
     gross_margin_pct: 80.0
-    notes: "Compact 100x66x27 mm injection-molded PC/ABS UL94-V0 housing; exceeds both >=55% DTC and >=65% distributor guardrails by wide margin at 229 EUR ex-VAT (est.)."
+    notes: "Compact 105x66x30 mm injection-molded PC/ABS UL94-V0 housing; exceeds both >=55% DTC and >=65% distributor guardrails by wide margin at 229 EUR ex-VAT (est.)."

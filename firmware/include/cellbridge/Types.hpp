@@ -70,6 +70,10 @@ enum class SafetyDenialReason : uint8_t {
     CellVoltagesUnknown,        // no valid per-cell readings from the pack
     AdapterTelemetryStale,      // mailbox data older than the freshness window
     RateOfChangeUnknown,        // dV/dt cannot be proven (need 2 fresh samples)
+    WakePackAlreadyCharged,     // pack already at >= 4.10 V/cell average: wake not needed
+    WakeAlreadyActive,          // a wake is already running: refuse the new one
+    PulseIrRailUnstable,        // VBUS drift > 10 mV before the pulse
+    PulseIrCrossCheckFailed,    // INA228 and ESP pack ADC disagree > 5 %
 };
 
 struct ProtocolCapabilities {

@@ -225,6 +225,10 @@
       },
       {
         "netclass": "BST_LV",
+        "pattern": "BST_PGD"
+      },
+      {
+        "netclass": "BST_LV",
         "pattern": "BST_PGOOD"
       },
       {

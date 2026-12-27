@@ -144,7 +144,7 @@ bool AdapterCore::handleBoost(const uint8_t* p, std::size_t len) noexcept {
         return false;
     }
     if (vin_mv < kBoostMinInputMv || vin_mv > kBoostMaxInputMv) {
-        return false;  // refuse: out of XL6007 safe input window
+        return false;  // refuse: out of LM51581 safe input window
     }
     if (cfg_.boost_needs_interlock && !hal_.interlockClosed()) {
         return false;

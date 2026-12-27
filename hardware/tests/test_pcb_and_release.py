@@ -124,11 +124,14 @@ def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
             assert pref in fps, f"{apcb.name} missing hardened 14AWG power lug {pref}!"
             pads = list(fps[pref].Pads())
             pth = [p for p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
-            npth = [p for p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
             assert pth and pcbnew.ToMM(pth[0].GetDrillSize().x) >= 2.2, f"{apcb.name} {pref} drill too small for 14AWG!"
             assert pth[0].GetNetname() == expected_net, f"{apcb.name} {pref} wrong net: {pth[0].GetNetname()}"
-            assert len(npth) >= 1, f"{apcb.name} {pref} missing built-in PCB wire-weave strain-relief hole!"
-        assert "J2" in fps and "JST_XH" in fps["J2"].GetFPIDAsString(), f"{apcb.name} J2 must be keyed JST-XH signal plug!"
+        # The old "strain-relief" holes were drilled 15 mm outside the board outline: every hole must be on the board.
+        edge = ab.GetBoardEdgesBoundingBox()
+        for fp in fps.values():
+            for p in fp.Pads():
+                assert not p.GetDrillSizeX() or edge.Contains(p.GetPosition()), f"{apcb.name} {fp.GetReference()} hole outside the board"
+        assert "J2" in fps and all(p.GetDrillSizeX() for p in fps["J2"].Pads()), f"{apcb.name} J2 signal wire holes missing"
 
         # Verify DRC = 0 and 0 unconnected on EVERY adapter PCB!
         arpt = apcb.parent / "drc_pytest.json"
@@ -158,7 +161,7 @@ def _fp_map(board: pcbnew.BOARD) -> dict[str, pcbnew.FOOTPRINT]:
 
 
 def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
-    """Pulse FET Q2 source must return via the 10 mOhm shunt; INA226 reads discharge positive."""
+    """Pulse FET Q2 source must return via the 10 mOhm shunt; INA228 reads discharge positive."""
     board = pcbnew.LoadBoard(str(PCB_PATH))
     p2n = _pad_nets(board)
     fps = _fp_map(board)
@@ -167,16 +170,17 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
     assert fps["Q2"].GetValue() == "AOD2544", f"Q2 must be logic-level AOD2544, got {fps['Q2'].GetValue()}"
     assert p2n[("Q2", "3")] == "GND", f"Q2 source must be on GND, got {p2n[('Q2', '3')]}"
     assert p2n[("Q2", "2")] == "LOAD_SW_NODE"
-    # INA226 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
-    assert p2n[("U7", "10")] == "GND", f"INA226 IN+ must be GND, got {p2n[('U7', '10')]}"
-    assert p2n[("U7", "9")] == "PACK_NEG", f"INA226 IN- must be PACK_NEG, got {p2n[('U7', '9')]}"
-    assert p2n[("U7", "8")] == "PACK_NEG"  # VBUS stays on shunt top (~20 mV << 36 V limit)
+    # INA228 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
+    assert p2n[("U7", "10")] == "GND", f"INA228 IN+ must be GND, got {p2n[('U7', '10')]}"
+    assert p2n[("U7", "9")] == "PACK_NEG", f"INA228 IN- must be PACK_NEG, got {p2n[('U7', '9')]}"
+    assert p2n[("U7", "8")] == "HV_DIV_MID" and fps["U7"].GetValue() == "INA228AIDGSR"  # 85 V bus input on the pack divider
     # R39 Kelvin shunt spans PACK_NEG <-> GND
     assert {p2n[("R39", "1")], p2n[("R39", "2")]} == {"PACK_NEG", "GND"}
     # Monostable shortened: R28 = 4.7k -> t ~ 1.1*4.7k*1uF = 5.17 ms < 25 ms
     assert fps["R28"].GetValue() == "4.7k", f"R28 must be 4.7k, got {fps['R28'].GetValue()}"
     # 8x parallel SR2512JK-7W300RL anti-surge 2W (bank = 37.5R -> 2.0 A at 75 V)
-    pulse_rs = [r for r in fps if r.startswith("R") and fps[r].GetValue() == "300R_2W_SR"]
+    pulse_rs = [r for r in fps if r.startswith("R") and fps[r].GetValue() == "300R_2W_SR" and r != "R60"]
+    assert fps["R60"].GetValue() == "300R_2W_SR" and {p2n[("R60", "1")], p2n[("R60", "2")]} == {"WAKE_SW", "WAKE_DIODE_IN"}
     assert len(pulse_rs) == 8, f"Expected 8x parallel 300R_2W_SR pulse resistors, got {pulse_rs}"
     for r in pulse_rs:
         assert "R_2512" in fps[r].GetFPIDAsString()
@@ -300,7 +304,7 @@ def test_pa3_boot0_rom_bootloader_high_all_adapters() -> None:
 
 
 def test_fix4_data_line_series_r_and_zener() -> None:
-    """Dyson DYS_DATA & HiKOKI HIK_LD_DATA need 1k series + 3.6 V zener at the STM32 pin."""
+    """Dyson DYS_DATA & HiKOKI HIK_LD_DATA need 1k series + 4.3 V zener at the STM32 pin."""
     for slug, line, mcu_net, u1_pin in (
         ("dyson_v6_v15", "DYS_DATA", "DYS_DATA_MCU", "8"),
         ("hikoki_multivolt", "HIK_LD_DATA", "HIK_LD_DATA_MCU", "9"),
@@ -314,18 +318,18 @@ def test_fix4_data_line_series_r_and_zener() -> None:
         ), f"{slug}: missing 1k series on {line}"
         zeners = [
             z for z in fps if z.startswith(("DZ", "D"))
-            and fps[z].GetValue() == "BZT52C3V6"
+            and fps[z].GetValue() == "BZT52C4V3"
             and {p2n[(z, "1")], p2n[(z, "2")]} == {mcu_net, "SGND"}
         ]
-        assert zeners, f"{slug}: missing BZT52C3V6 clamp on {mcu_net}"
+        assert zeners, f"{slug}: missing BZT52C4V3 clamp on {mcu_net}"
     # Makita 1-Wire RX pin also gets the clamp (strong pull-up stays on line side)
     board = _adapter_board("makita_lxt")
     p2n, fps = _pad_nets(board), _fp_map(board)
     assert any(
-        z.startswith(("DZ", "D")) and fps[z].GetValue() == "BZT52C3V6"
+        z.startswith(("DZ", "D")) and fps[z].GetValue() == "BZT52C4V3"
         and {p2n[(z, "1")], p2n[(z, "2")]} == {"MAK_1W_RX", "SGND"}
         for z in fps
-    ), "makita: missing BZT52C3V6 clamp on MAK_1W_RX"
+    ), "makita: missing BZT52C4V3 clamp on MAK_1W_RX"
 
 
 def test_fix5_xl6019_boost_input_output_caps() -> None:
@@ -359,7 +363,7 @@ def test_fix5_xl6019_boost_input_output_caps() -> None:
 def test_fix6_dewalt_r17_1k_2512() -> None:
     board = _adapter_board("dewalt_20v_60v")
     p2n, fps = _pad_nets(board), _fp_map(board)
-    assert fps["R17"].GetValue() == "1k_1W", f"R17 must be 1k/1W 2512, got {fps['R17'].GetValue()}"
+    assert fps["R17"].GetValue() == "1.5k_2W", f"R17 must be 1.5k/2W 2512, got {fps['R17'].GetValue()}"
     assert "R_2512" in fps["R17"].GetFPIDAsString()
     assert {p2n[("R17", "1")], p2n[("R17", "2")]} == {"HV_WAKE_OUT", "DW_WAKE_R"}
 
@@ -503,8 +507,16 @@ def test_fix7_lm5158_boost_safety_topology() -> None:
             fps[z].GetValue() == "BZT52C12" and {p2n[(z, "1")], p2n[(z, "2")]} == {"ADAPT_VBUS", "BST_PG"}
             for z in fps if z.startswith(("DZ", "D"))
         ), f"{slug}: missing BZT52C12 PFET Vgs clamp"
-        nfets = [q for q in fps if fps[q].GetValue() == "2N7002" and p2n.get((q, "3")) == "BST_PG"]
+        nfets = [q for q in fps if fps[q].GetValue() == "2N7002" and p2n.get((q, "3")) == "BST_PGD"]
         assert len(nfets) == 1 and p2n[(nfets[0], "1")] == "BST_EN" and p2n[(nfets[0], "2")] == "SGND"
+        assert not any(net == "BST_PG" and fps[q].GetValue() == "2N7002" for (q, _), net in p2n.items()), "2N7002 must not sit on the zener node"
+
+        def two_pin(prefix: str, value: str, a: str, b: str) -> bool:
+            return any(fps[x].GetValue() == value and (p2n[(x, "1")], p2n[(x, "2")]) in ((a, b), (b, a)) for x in fps if x.startswith(prefix))
+
+        assert two_pin("R", "100k", "BST_PG", "BST_PGD") and two_pin("C", "1uF", "BST_PG", "ADAPT_VBUS"), f"{slug}: soft gate drive missing"
+        assert any(fps[x].GetValue() == "1N4148W" and p2n[(x, "1")] == "BST_EN" and p2n[(x, "2")] == "BST_ENUV" for x in fps if x.startswith("D")), (
+            f"{slug}: fast-stop diode (K=BST_EN, A=BST_ENUV) missing")
         # BST_EN pull-down present (unprogrammed MCU -> boost OFF)
         assert any(
             fps[r].GetValue() == "10k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_EN", "SGND"}
@@ -587,7 +599,7 @@ def test_fix8_adapter_eeprom_brand_straps() -> None:
 def test_fix9_hikoki_cplus_current_limit() -> None:
     board = _adapter_board("hikoki_multivolt")
     p2n, fps = _pad_nets(board), _fp_map(board)
-    assert fps["R18"].GetValue() == "1k_1W" and "R_2512" in fps["R18"].GetFPIDAsString()
+    assert fps["R18"].GetValue() == "1.5k_2W" and "R_2512" in fps["R18"].GetFPIDAsString()
     assert {p2n[("R18", "1")], p2n[("R18", "2")]} == {"HV_WAKE_OUT", "HIK_WAKE_R"}
     assert {p2n[("D4", "1")], p2n[("D4", "2")]} == {"HIK_C_PLUS", "HIK_WAKE_R"}
     # J2 pin1 must reach HIK_C_PLUS (not raw HV_WAKE_OUT)
@@ -598,3 +610,22 @@ def test_fix9_hikoki_cplus_current_limit() -> None:
     assert fps["R6"].GetValue() == "10k"
     assert fps["R6"].GetValue() != "10k_DNP"
     assert {p2n[("R6", "1")], p2n[("R6", "2")]} == {"HIK_LD_DATA", "ADAPT_3V3"}
+
+
+def test_every_jlc_part_lands_on_its_own_pads() -> None:
+    """Independent of the hand-kept rotation tables: JLC's own land pattern, placed by the CPL, must hit our copper."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import jlc_footprint_audit as fa
+
+    for pcb in fa.BOARDS:
+        res = fa.check_board(pcb)
+        assert not [r for r in res if not r.startswith("NOTE")], res
+        # parts whose numbering legitimately differs: same nets were checked by hand against the datasheet
+        differs = {r.split()[2] for r in res if "numbering differs" in r}
+        assert differs <= {"C165948", "C2890036", "C2982926", "C318884"}, res
+    base = fa.BOARDS[0]
+    pads = json.loads(fa.STORE.read_text())
+    turned = {"C78988": pads["C78988"] | {"pads": [[n, -y, x, h, w] for n, x, y, w, h in pads["C78988"]["pads"]]}}
+    assert [r for r in fa.check_board(base, turned) if "U3" in r], "a regulator turned by 90 degrees must be caught"
+    small = {"C2832662": pads["C2832662"] | {"pads": [[n, x / 2, y / 2, w, h] for n, x, y, w, h in pads["C2832662"]["pads"]]}}
+    assert [r for r in fa.check_board(base, small) if "U4" in r and "no copper" in r], "a part on the wrong land must be caught"

@@ -4,7 +4,8 @@
 
 #include "driver/gpio.h"
 #include "driver/i2c.h"
-#include "driver/ledc.h"
+#include "esp_timer.h"
+#include <cstdint>
 #include "driver/spi_master.h"
 #include "driver/rmt_tx.h"
 #include "esp_adc/adc_oneshot.h"
@@ -51,7 +52,7 @@ void allPowerOutputsOff() {
     gpio_set_direction(static_cast<gpio_num_t>(pins::kAdapterBoot0.gpio), GPIO_MODE_INPUT);
     gpio_set_direction(static_cast<gpio_num_t>(pins::kAdapterNrst.gpio), GPIO_MODE_INPUT);
     gpio_set_direction(static_cast<gpio_num_t>(pins::kAdapterIntN.gpio), GPIO_MODE_INPUT);
-    gpio_set_direction(static_cast<gpio_num_t>(pins::kIna226AlertN.gpio), GPIO_MODE_INPUT);
+    gpio_set_direction(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio), GPIO_MODE_INPUT);
 }
 
 bool adcRead(adc_oneshot_unit_handle_t u, adc_channel_t ch, adc_cali_handle_t cal, int& mv) {
@@ -116,7 +117,7 @@ bool Esp32RawI2c::init() {
     c.sda_io_num = pins::kInternalI2cSda.gpio;
     c.scl_io_num = pins::kInternalI2cScl.gpio;
     c.sda_pullup_en = true; c.scl_pullup_en = true;
-    c.master.clk_speed = 400000;   // INA226 supports fast mode (DS table 6.5)
+    c.master.clk_speed = 400000;   // INA228 supports fast mode (TI SLYS021)
     return i2c_param_config(kIntPort, &c) == ESP_OK &&
            i2c_driver_install(kIntPort, I2C_MODE_MASTER, 0, 0, 0) == ESP_OK;
 }
@@ -128,6 +129,21 @@ bool Esp32RawI2c::readReg16(uint8_t a, uint8_t reg, uint16_t& v) {
     uint8_t d[2] = {};
     if (i2c_master_write_read_device(kIntPort, a, &reg, 1, d, 2, pdMS_TO_TICKS(20)) != ESP_OK) { return false; }
     v = (uint16_t(d[0]) << 8) | d[1];
+    return true;
+}
+bool Esp32RawI2c::readReg24(uint8_t a, uint8_t reg, int32_t& v) {
+    // INA228 24-bit registers: 3 bytes big-endian, 20-bit left-aligned
+    // (data in bits [23:4], bits [3:0] = 0). Read 3 bytes, shift right by 4
+    // to get the 20-bit value. Sign-extend from bit 19 (SHUNTV is signed;
+    // BUSV is unsigned but pack voltages keep bit 19 clear so this is safe).
+    uint8_t d[3] = {};
+    if (i2c_master_write_read_device(kIntPort, a, &reg, 1, d, 3, pdMS_TO_TICKS(20)) != ESP_OK) { return false; }
+    const uint32_t raw = (uint32_t(d[0]) << 16) | (uint32_t(d[1]) << 8) | uint32_t(d[2]);
+    int32_t val = static_cast<int32_t>(raw >> 4);  // right-align the 20-bit data
+    if (val & 0x00080000) {  // bit 19 set -> sign-extend
+        val |= static_cast<int32_t>(0xFFF00000);
+    }
+    v = val;
     return true;
 }
 
@@ -146,7 +162,7 @@ bool Esp32PowerStage::init() {
     s_cali_vin  = s_cali_pack;
     s_cali_btn  = s_cali_pack;
     ina_ok_ = ina_.initAndVerifyAlert();
-    if (!ina_ok_) { ESP_LOGE(TAG, "INA226 alert read-back FAILED — pulses refused"); }
+    if (!ina_ok_) { ESP_LOGE(TAG, "INA228 alert read-back FAILED — pulses refused"); }
     return ina_ok_;
 }
 Millivolts Esp32PowerStage::readPackVoltage() {
@@ -155,9 +171,13 @@ Millivolts Esp32PowerStage::readPackVoltage() {
     vTaskDelay(pdMS_TO_TICKS(2));            // divider settle (BENCH: scope it)
     const bool ok = adcRead(s_adc1, ADC_CHANNEL_3, s_cali_pack, mv);
     gpio_set_level(static_cast<gpio_num_t>(pins::kHvSenseEn.gpio), 0);
-    // Released board: HV_DIV_TOP -(R54 150k)- HV_DIV_MID -(R61 150k)-
-    // ADC_PACK_V -(R55 10k)- GND  =>  x31  (70 V -> 2.26 V)
-    return Millivolts{ok ? mv * 31 : -1};    // <0 = unmeasured, gate refuses
+    // Released board: HV_DIV_TOP -(R54 30k)- HV_DIV_MID -(R61 30k)-
+    // ADC_PACK_V -(R55 2k)- GND, loaded by INA228 ~1 MOhm VBUS input.
+    // k = (32k||1M)/(30k + 32k||1M) = 0.50826. ESP ADC sees the full divider
+    // (R54 + R61||R55||1M) -> multiplier x31.48 (1/(0.50826*2/32)).
+    // Single source of constants: kDivNumerator/kDivDenominator in Ina228.
+    constexpr int32_t kEspAdcMultiplier = 3148;  // x31.48 (scaled by 100)
+    return Millivolts{ok ? (mv * kEspAdcMultiplier) / 100 : -1};
 }
 Milliamps Esp32PowerStage::readPackCurrent() {
     return Milliamps{ina_.shuntCurrentMa()};
@@ -168,8 +188,8 @@ bool Esp32PowerStage::isExternal24VPresent() const {
     return mv * 11 >= 10000;
 }
 bool Esp32PowerStage::isHardwareFaultLatched() const {
-    return gpio_get_level(static_cast<gpio_num_t>(pins::kIna226AlertN.gpio)) == 0 ||
-           const_cast<Ina226&>(ina_).alertLatched();
+    return gpio_get_level(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio)) == 0 ||
+           const_cast<Ina228&>(ina_).alertLatched();
 }
 bool Esp32PowerStage::isFlexVoltInterlockClosed() const { return true; } // adapter-local
 void Esp32PowerStage::setHvContactor(bool en) {
@@ -185,6 +205,53 @@ void Esp32PowerStage::runLoadPulse(Milliamps, uint16_t) {
     gpio_set_level(static_cast<gpio_num_t>(pins::kPulseLoadTrig.gpio), 1);
     vTaskDelay(pdMS_TO_TICKS(1));
     gpio_set_level(static_cast<gpio_num_t>(pins::kPulseLoadTrig.gpio), 0);
+}
+IPowerStageHal::PulseIrRaw Esp32PowerStage::runPulseIrSampling() {
+    // The TLC555 ends the pulse at 5.17 ms +/-15 %, so only samples finished before 4.3 ms count. Timing comes from
+    // esp_timer, not from ticks: a preempted sample is dropped, never averaged in.
+    constexpr int64_t kFirstUs = 2500, kLastUs = 4300, kStepUs = 550;
+    PulseIrRaw r{};
+    if (!ina_ok_) { return r; }
+    const auto level = [](uint8_t gpio, uint32_t v) { gpio_set_level(static_cast<gpio_num_t>(gpio), v); };
+    struct SenseOff { ~SenseOff() { gpio_set_level(static_cast<gpio_num_t>(pins::kHvSenseEn.gpio), 0); } } sense_off;
+    level(pins::kHvSenseEn.gpio, 1);
+    vTaskDelay(pdMS_TO_TICKS(10));
+    (void)ina_.alertLatched();  // drop a stale latch, it would hold the TLC555 in reset
+
+    int32_t sum = 0, lo = INT32_MAX, hi = INT32_MIN;
+    for (int i = 0; i < 8; ++i) {
+        int32_t uv = 0;
+        vTaskDelay(pdMS_TO_TICKS(2));  // one conversion pair takes 1.08 ms: every reading is a new one
+        if (!ina_.readBusMicrovolts(uv)) { return r; }
+        sum += uv;
+        lo = uv < lo ? uv : lo;
+        hi = uv > hi ? uv : hi;
+    }
+    r.bus_before_uv = sum / 8;
+    r.rail_drift_mv = static_cast<int32_t>(static_cast<int64_t>(hi - lo) * Ina228::kDivDenominator / Ina228::kDivNumerator / 1000);
+
+    level(pins::kPulseLoadTrig.gpio, 1);
+    const int64_t t0 = esp_timer_get_time();
+    const auto wait_until = [t0](int64_t us) { while (esp_timer_get_time() - t0 < us) {} };
+    wait_until(1000);
+    level(pins::kPulseLoadTrig.gpio, 0);
+
+    int32_t shunt_sum = 0, bus_sum = 0, n = 0;
+    for (int64_t at = kFirstUs; at < kLastUs; at += kStepUs) {
+        int32_t suv = 0, buv = 0;
+        wait_until(at);
+        if (!ina_.readShuntMicrovolts(suv) || !ina_.readBusMicrovolts(buv)) { return r; }
+        if (esp_timer_get_time() - t0 > kLastUs) { break; }
+        shunt_sum += suv;
+        bus_sum += buv;
+        ++n;
+    }
+    r.alert_tripped = ina_.alertLatched();
+    if (n < 2) { return r; }
+    r.shunt_during_uv = shunt_sum / n;
+    r.bus_during_uv = bus_sum / n;
+    r.read_ok = true;
+    return r;
 }
 void Esp32PowerStage::setBalanceBleedMask(uint8_t) {}  // bleed FETs live on adapter
 
@@ -220,15 +287,7 @@ bool Esp32UiHal::init() {
         rmt_new_bytes_encoder(&bc, &s_rmt_enc);
         rmt_enable(s_rmt);
     }
-    // buzzer PWM: LEDC timer1/channel1 on BUZZER_PWM (through Q11 driver FET)
-    ledc_timer_config_t bt{};
-    bt.speed_mode = LEDC_LOW_SPEED_MODE; bt.duty_resolution = LEDC_TIMER_8_BIT;
-    bt.timer_num = LEDC_TIMER_1; bt.freq_hz = 2730; bt.clk_cfg = LEDC_AUTO_CLK;
-    ledc_timer_config(&bt);
-    ledc_channel_config_t bc{};
-    bc.gpio_num = pins::kBuzzerPwm.gpio; bc.speed_mode = LEDC_LOW_SPEED_MODE;
-    bc.channel = LEDC_CHANNEL_1; bc.timer_sel = LEDC_TIMER_1; bc.duty = 0;
-    ledc_channel_config(&bc);
+    // buzzer removed: GPIO47 is unused (no LEDC channel configured).
     return lcd_.init();
 }
 void Esp32UiHal::renderLines(std::string_view l1, std::string_view l2,
@@ -243,14 +302,6 @@ void Esp32UiHal::setStatusLeds(RgbColor a, RgbColor b, RgbColor c) {
     rmt_transmit_config_t t{};
     rmt_transmit(s_rmt, s_rmt_enc, leds, sizeof(leds), &t);
     rmt_tx_wait_all_done(s_rmt, pdMS_TO_TICKS(5));
-}
-void Esp32UiHal::beep(uint16_t freq_hz, uint16_t duration_ms) {
-    ledc_set_freq(LEDC_LOW_SPEED_MODE, LEDC_TIMER_1, freq_hz ? freq_hz : 2000);
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, 128);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1);
-    vTaskDelay(pdMS_TO_TICKS(duration_ms));
-    ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1, 0);
-    ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_1);
 }
 uint8_t Esp32UiHal::pollButton() {
     int mv = 0;

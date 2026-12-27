@@ -221,7 +221,7 @@ def build_pcb() -> int:
     for ref, cinfo in sorted(comps.items()):
         fp_spec = cinfo.footprint
         lib_name, fp_name = fp_spec.split(":", 1)
-        lib_path = FP_ROOT / f"{lib_name}.pretty"
+        lib_path = (EDA_DIR / "footprints" if lib_name == "cellbridge" else FP_ROOT) / f"{lib_name}.pretty"
         fp = pcbnew.FootprintLoad(str(lib_path), fp_name)
         assert fp is not None, f"Missing KiCad stock footprint: {fp_spec}"
         fp.SetReference(ref)

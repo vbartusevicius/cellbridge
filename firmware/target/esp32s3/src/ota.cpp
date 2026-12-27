@@ -1,6 +1,6 @@
 // OTA with rollback: next-OTA-partition write via esp_https_ota is the
 // operator path; rollback safety = new image stays ESP_OTA_IMG_NEW until a
-// full self-test (SPI NOR ID + INA226 read-back + I2C dock scan) marks it
+// full self-test (SPI NOR ID + INA228 read-back + I2C dock scan) marks it
 // valid. A failed first boot falls back automatically (RTC fast boot count).
 #include "esp_ota_ops.h"
 #include "esp_https_ota.h"

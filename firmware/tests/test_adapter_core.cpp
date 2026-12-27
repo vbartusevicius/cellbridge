@@ -98,9 +98,9 @@ void testBoostGating() {
     CHECK(core.onWrite(f.data(), f.size()));
     CHECK(core.boostActive() && hal.boost);
 
-    // boost refuses when base-reported VIN < 10 V or > 22 V (XL6007 margin)
+    // boost refuses when base-reported VIN < 10 V or > 26.4 V (LM51581 margin)
     auto f_uv = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x28, 0x23});  // 9000
-    auto f_ov = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x10, 0x59});  // 22800
+    auto f_ov = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x84, 0x67});  // 26500 = 0x6784
     auto off = frame(reg::kHvBoost, {0, 0, 0, 0, 0});
     CHECK(core.onWrite(off.data(), off.size()));
     CHECK(!core.boostActive());
@@ -210,6 +210,30 @@ void testFuzz() {
     std::printf("fuzz: 20000 malformed frames, crc_errors=%u\n", core.crcErrors());
 }
 
+// LM51581 boost input window: 26.4 V accepted, 26.5 V refused.
+void testBoostInputWindow26400() {
+    const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
+    FakeHal hal;
+    AdapterCore core(*cfg, hal);
+    (void)core.tick();
+    hal.fault_irq = false;
+
+    // 26.4 V input: accepted (kBoostMaxInputMv = 26400).
+    // target 50200 = 0xC418 (LE: 0x18, 0xC4), vin 26400 = 0x6720 (LE: 0x20, 0x67)
+    auto f264 = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x20, 0x67});
+    CHECK(core.onWrite(f264.data(), f264.size()));
+    CHECK(core.boostActive() && hal.boost);
+
+    // Turn off, then 26.5 V: refused.
+    auto off = frame(reg::kHvBoost, {0, 0, 0, 0, 0});
+    CHECK(core.onWrite(off.data(), off.size()));
+    CHECK(!core.boostActive());
+    // vin 26500 = 0x6784 (LE: 0x84, 0x67)
+    auto f265 = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x84, 0x67});
+    CHECK(!core.onWrite(f265.data(), f265.size()));
+    CHECK(!core.boostActive());
+}
+
 }  // namespace
 
 int main() {
@@ -220,6 +244,7 @@ int main() {
     testSilenceAndCrcFailsafe();
     testExperimentalWritesBlocked();
     testFuzz();
+    testBoostInputWindow26400();
     if (failures == 0) { std::printf("test_adapter_core: ALL PASS\n"); }
     return failures == 0 ? 0 : 1;
 }

@@ -15,11 +15,12 @@ endif()
 
 idf_component_register(
     SRCS
-        "app_main.cpp" "hal_esp32.cpp" "ina226.cpp" "st7789.cpp"
+        "app_main.cpp" "hal_esp32.cpp" "ina228.cpp" "st7789.cpp"
         "nor_vault.cpp" "web_ui.cpp" "console.cpp" "ota.cpp"
         "${CORE_DIR}/SafetyHealthGate.cpp" "${CORE_DIR}/SnapshotVault.cpp"
         "${CORE_DIR}/ProtocolRegistry.cpp" "${CORE_DIR}/OledViewModel.cpp"
-        "${CORE_DIR}/CellBridgeService.cpp" "${CORE_DIR}/ButtonLadderDecoder.cpp"
+        "${CORE_DIR}/CellBridgeService.cpp" "${CORE_DIR}/PulseIrMath.cpp"
+        "${CORE_DIR}/ButtonLadderDecoder.cpp"
         "${CORE_DIR}/SmartAdapterProtocol.cpp" "${ADP_DIR}/AdapterCore.cpp"
         "${GEN_DIR}/adapter_images.cpp"
     INCLUDE_DIRS "." "${CORE_INC}" "${CMAKE_CURRENT_SOURCE_DIR}/../../../")

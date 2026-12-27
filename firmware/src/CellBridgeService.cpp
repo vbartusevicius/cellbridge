@@ -92,7 +92,8 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
 
     const SafetyGateDecision gate = safety_gate_.evaluateReset(
         out_telemetry, out_adapter, proto->capabilities(), power_.isHardwareFaultLatched());
-    const OledScreenState screen = OledViewModel::buildScreen(out_telemetry, gate, proto->name());
+    const OledScreenState screen = OledViewModel::buildScreen(
+        out_telemetry, gate, proto->name(), last_pulse_ir_);
     OledViewModel::renderToUi(screen, ui_, power_.isExternal24VPresent());
     // Shift the pack-V history: prev_ = the sample before this inspection,
     // last_ = this sample. evalWakeBalance rates current vs prev_ only.
@@ -107,6 +108,8 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
 }
 
 OperationResult CellBridgeService::executeHealthGatedReset(uint32_t snapshot_slot, uint32_t now_ms) {
+    // A running wake must never overlap a reset: drop it first.
+    if (wake_active_) { stopWake(now_ms); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -141,6 +144,8 @@ OperationResult CellBridgeService::executeHealthGatedReset(uint32_t snapshot_slo
 }
 
 OperationResult CellBridgeService::executeExternalBalanceStep(Millivolts spread_threshold_mv, uint32_t now_ms) {
+    // A running wake must never overlap a balance: drop it first.
+    if (wake_active_) { stopWake(now_ms); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -161,6 +166,8 @@ OperationResult CellBridgeService::executeExternalBalanceStep(Millivolts spread_
 }
 
 OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
+    // A running wake must never overlap a pulse: drop it first.
+    if (wake_active_) { stopWake(now_ms); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -177,10 +184,62 @@ OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
         return {false, SafetyDenialReason::PulseCooldownActive, 0,
                 "Pulse-IR cooldown: SR2512 bank needs >=30 s between shots"};
     }
-    power_.runLoadPulse(SafetyHealthGate::kPulseCurrentMa, SafetyHealthGate::kHardwarePulseDurationMs);
+
+    // Timing-critical sampling: HV_SENSE_EN on, settle, average, fire, sample.
+    // Runs with the service mutex held by the caller (total < 40 ms).
+    const IPowerStageHal::PulseIrRaw raw = power_.runPulseIrSampling();
+    if (!raw.read_ok) {
+        last_pulse_ir_ = {};
+        return {false, SafetyDenialReason::HardwareComparatorTripped, 0,
+                "Pulse-IR: INA228 I2C read failure"};
+    }
+
+    // Cross-check: INA228 VBUS and ESP pack ADC must agree within 5 %.
+    const int32_t ina_pack_mv = static_cast<int32_t>(
+        static_cast<int64_t>(raw.bus_before_uv) *
+        static_cast<int64_t>(kDivDenominator) /
+        static_cast<int64_t>(kDivNumerator) / 1000LL);
+    const int32_t esp_pack_mv = telemetry.pack_voltage_known
+        ? telemetry.pack_voltage.value : ina_pack_mv;
+    if (ina_pack_mv > 0 && esp_pack_mv > 0) {
+        const int32_t diff = ina_pack_mv > esp_pack_mv
+            ? ina_pack_mv - esp_pack_mv : esp_pack_mv - ina_pack_mv;
+        if (diff * 20 > esp_pack_mv) {  // >5 % disagreement
+            last_pulse_ir_ = {};
+            last_pulse_ms_ = now_ms;
+            pulse_fired_ = true;
+            return {false, SafetyDenialReason::PulseIrCrossCheckFailed, 0,
+                    "Pulse-IR: INA228/ESP pack ADC disagree >5%"};
+        }
+    }
+
+    // Portable integer maths: compute pack IR from raw samples.
+    const uint16_t fixture = fixtureMilliohm(adapter.vendor);
+    last_pulse_ir_ = computePackIr(
+        raw.bus_before_uv, raw.bus_during_uv, raw.shunt_during_uv,
+        fixture, raw.alert_tripped, raw.rail_drift_mv);
+
     last_pulse_ms_ = now_ms;
     pulse_fired_ = true;
-    return {true, SafetyDenialReason::Allowed, 0, "Pulse-IR shot fired (2.0 A, ~5.2 ms HW cap)"};
+
+    if (!last_pulse_ir_.valid) {
+        return {false, last_pulse_ir_.reason, 0, "Pulse-IR: measurement invalid"};
+    }
+
+    // Display rounding: "R 85 mOhm approx. incl. contacts"
+    // JSON keeps both raw and corrected values.
+    return {true, SafetyDenialReason::Allowed, last_pulse_ir_.raw_ir_mohm,
+            "Pulse-IR measured"};
+}
+
+void CellBridgeService::stopWake(uint32_t now_ms) noexcept {
+    // Contactor OFF first (breaks the HV path), then drop the trickle current.
+    power_.setHvContactor(false);
+    power_.setWakeTrickleCurrent(false);
+    if (wake_active_) {
+        wake_active_ = false;
+        wake_ended_ms_ = now_ms;
+    }
 }
 
 OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
@@ -188,27 +247,81 @@ OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
     if (!insp.ok) {
+        // A running wake must be dropped on any inspection failure so its
+        // outputs never stay on after a refusal (e.g. stale adapter NTC).
+        if (wake_active_) { stopWake(now_ms); }
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
     const SafetyGateDecision gate = evalWakeBalance(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {
-        power_.setWakeTrickleCurrent(false);
-        power_.setHvContactor(false);
+        stopWake(now_ms);
         return {false, gate.reason, 0, gate.message};
     }
-    if (wake_fired_ && now_ms - last_wake_ms_ < kMinWakeIntervalMs) {
+    // Refuse on a pack already at >= 4.10 V/cell average: wake not needed.
+    if (telemetry.cells_known && telemetry.cell_count > 0) {
+        const int32_t sum = [telemetry]() {
+            int32_t s = 0;
+            for (uint8_t i = 0; i < telemetry.cell_count; ++i) {
+                s += telemetry.cell_mv[i].value;
+            }
+            return s;
+        }();
+        const int32_t avg_mv = sum / static_cast<int32_t>(telemetry.cell_count);
+        if (avg_mv >= kMaxWakeCellAvg.value) {
+            stopWake(now_ms);
+            return {false, SafetyDenialReason::WakePackAlreadyCharged, 0,
+                    "Pack already charged: wake not needed"};
+        }
+    }
+    // Refuse while a wake is already running.
+    if (wake_active_) {
+        stopWake(now_ms);
+        return {false, SafetyDenialReason::WakeAlreadyActive, 0,
+                "Wake already active: refused"};
+    }
+    // Refuse within kMinWakeRestMs of the previous wake's END (wrap-safe).
+    if (wake_ever_ && (now_ms - wake_ended_ms_) < kMinWakeRestMs) {
         return {false, SafetyDenialReason::PulseCooldownActive, 0,
-                "Wake re-armed too soon: outputs dropped, wait >=1 s"};
+                "Wake rest: wait >=10 s after the previous wake ended"};
     }
     // Safe-wake sequence: current-limited trickle FIRST (K1 pre-charge path),
-    // then the HV contactor. Any later refusal path drops both.
+    // then the HV contactor. The stop voltage is the target: 4.10 V/cell.
+    // The supervisor ends the run when the pack reaches it (catches a
+    // pulled/charged pack whose voltage rises during the wake).
+    wake_stop_pack_mv_ = Millivolts{kMaxWakeCellAvg.value * static_cast<int32_t>(telemetry.cell_count)};
     power_.setWakeTrickleCurrent(true);
     power_.setHvContactor(true);
-    last_wake_ms_ = now_ms;
-    wake_fired_ = true;
+    wake_active_ = true;
+    wake_ever_ = true;
+    wake_started_ms_ = now_ms;
     return {true, SafetyDenialReason::Allowed, 0, "Wake path armed (trickle + K1)"};
+}
+
+void CellBridgeService::serviceTick(uint32_t now_ms) noexcept {
+    if (!wake_active_) { return; }
+    // Wrap-safe unsigned subtraction: now - start >= kMaxWakeMs.
+    if (now_ms - wake_started_ms_ >= kMaxWakeMs) {
+        stopWake(now_ms);
+        return;
+    }
+    // ADC failure (readPackVoltage returns negative on a channel fault).
+    const Millivolts v = power_.readPackVoltage();
+    if (v.value < 0) {
+        stopWake(now_ms);
+        return;
+    }
+    // Pack reached the stop voltage: a pulled/charged pack ends the wake.
+    if (v.value >= wake_stop_pack_mv_.value) {
+        stopWake(now_ms);
+        return;
+    }
+    // Latched hardware fault (INA228 ALERT_N held): drop everything.
+    if (power_.isHardwareFaultLatched()) {
+        stopWake(now_ms);
+        return;
+    }
 }
 
 // ============================================================================
@@ -220,6 +333,12 @@ bool CellBridgeService::requestPowerOp(PowerOp op, uint32_t now_ms, Millivolts a
     armed_at_ms_ = now_ms;
     armed_ = true;
     return true;
+}
+
+void CellBridgeService::cancelPowerOp(uint32_t now_ms) noexcept {
+    // BACK button: drop any armed op AND any active wake (rest window starts).
+    armed_ = false;
+    if (wake_active_) { stopWake(now_ms); }
 }
 
 OperationResult CellBridgeService::confirmPowerOp(uint32_t now_ms) {

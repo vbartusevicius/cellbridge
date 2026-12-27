@@ -1,8 +1,13 @@
 # Per-brand adapter images. Produces build/firmware/adapters/<brand>.bin.
 # Needs arm-none-eabi-g++ (docker fw service or local toolchain).
+#
+# Single source of truth for fw_version: scripts/adapter_versions.py parses
+# firmware/adapter/Brands.hpp and emits VER_<brand>=0xNNNN. Never hand-edit a
+# second version table here — bump the version in Brands.hpp and re-run.
 CROSS   ?= arm-none-eabi-
 CXX     := $(CROSS)g++
 OBJCOPY := $(CROSS)objcopy
+PYTHON3 ?= python3
 
 CXXFLAGS := -mcpu=cortex-m0plus -mthumb -Os -std=c++17 \
     -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti \
@@ -23,6 +28,12 @@ SRC_DEPS := $(sort $(wildcard ../../adapter/*.cpp ../../adapter/*.hpp) \
 SRC_HASH := $(shell cat $(SRC_DEPS) | sha256sum | cut -c1-64)
 SRCHASH_DEPS := $(OUT)/.srchash.$(SRC_HASH)
 
+# fw_version per brand, derived from Brands.hpp (single source of truth).
+# adapter_versions.py prints "VER_<brand>=0xNNNN" lines; $(eval) makes them
+# make variables. Never hand-maintain a second version table here.
+ADAPTER_VERSIONS := $(shell $(PYTHON3) ../../../scripts/adapter_versions.py)
+$(foreach line,$(ADAPTER_VERSIONS),$(eval $(line)))
+
 all: $(addprefix $(OUT)/,$(addsuffix .bin,$(BRANDS))) $(SRCHASH_DEPS)
 
  $(OUT)/%.elf: main.cpp hal_stm32.cpp startup.cpp runtime.cpp ../../adapter/AdapterCore.cpp | $(OUT)
@@ -40,21 +51,17 @@ $(OUT)/.srchash.$(SRC_HASH): $(SRC_DEPS) | $(OUT)
 $(OUT):
 	mkdir -p $(OUT)
 
+# Brand index/code are positional and stable (strap table order in Brands.hpp).
 IDX_makita=0
 CODE_makita=1
-VER_makita=0x0100
 IDX_milwaukee=1
 CODE_milwaukee=2
-VER_milwaukee=0x0101
 IDX_hikoki=2
 CODE_hikoki=3
-VER_hikoki=0x0100
 IDX_dewalt=3
 CODE_dewalt=4
-VER_dewalt=0x0101
 IDX_dyson=4
 CODE_dyson=7
-VER_dyson=0x0101
 
 clean:
 	rm -rf $(OUT)

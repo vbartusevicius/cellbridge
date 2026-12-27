@@ -5,7 +5,7 @@
 #include "cellbridge/HalInterfaces.hpp"
 #include "cellbridge/SmartAdapterProtocol.hpp"
 #include "cellbridge/PinMap.hpp"
-#include "ina226.hpp"
+#include "ina228.hpp"
 #include "st7789.hpp"
 #include "nor_vault.hpp"
 
@@ -27,18 +27,19 @@ public:
     void delayMs(uint32_t ms) override;
 };
 
-// I2C0 internal bus (GPIO8 SDA / GPIO9 SCL) for INA226 register access.
+// I2C0 internal bus (GPIO8 SDA / GPIO9 SCL) for INA228 register access.
 class Esp32RawI2c final : public II2cRaw {
 public:
     bool init();
     bool writeReg16(uint8_t addr7, uint8_t reg, uint16_t value) override;
     bool readReg16(uint8_t addr7, uint8_t reg, uint16_t& value) override;
+    bool readReg24(uint8_t addr7, uint8_t reg, int32_t& value) override;
 };
 
 class Esp32PowerStage final : public IPowerStageHal {
 public:
-    Esp32PowerStage(Ina226& ina) noexcept : ina_(ina) {}
-    bool init();   // returns false if INA226 alert read-back fails -> pulses refused
+    Esp32PowerStage(Ina228& ina) noexcept : ina_(ina) {}
+    bool init();   // returns false if INA228 alert read-back fails -> pulses refused
 
     Millivolts readPackVoltage() override;
     Milliamps readPackCurrent() override;
@@ -49,10 +50,11 @@ public:
     void setWakeTrickleCurrent(bool enable) override;
     void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) override;
     void setBalanceBleedMask(uint8_t cell_mask) override;
+    PulseIrRaw runPulseIrSampling() override;
     [[nodiscard]] bool alertPathVerified() const noexcept { return ina_ok_; }
 
 private:
-    Ina226& ina_;
+    Ina228& ina_;
     bool ina_ok_{false};
 };
 
@@ -76,7 +78,6 @@ public:
     void renderLines(std::string_view l1, std::string_view l2,
                      std::string_view l3, std::string_view l4) override;
     void setStatusLeds(RgbColor power, RgbColor mode, RgbColor verdict) override;
-    void beep(uint16_t freq_hz, uint16_t duration_ms) override;
     [[nodiscard]] uint8_t pollButton();           // 0=none 1..3 ladder
 private:
     St7789 lcd_;

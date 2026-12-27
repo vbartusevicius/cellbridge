@@ -77,10 +77,10 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
                                                            const AdapterDescriptor& adapter,
                                                            const ProtocolCapabilities& caps,
                                                            bool external_24v_present,
-                                                           bool ina226_alert_latched,
+                                                           bool ina228_alert_latched,
                                                            int32_t dv_dt_mv_per_sec,
                                                            bool dv_dt_known) const noexcept {
-    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, ina226_alert_latched);
+    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, ina228_alert_latched);
     if (!base.allowed) {
         return base;
     }

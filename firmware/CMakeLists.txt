@@ -11,6 +11,7 @@ add_library(cellbridge_core STATIC
     src/ProtocolRegistry.cpp
     src/OledViewModel.cpp
     src/CellBridgeService.cpp
+    src/PulseIrMath.cpp
     src/ButtonLadderDecoder.cpp
     src/SmartAdapterProtocol.cpp
 )
@@ -44,6 +45,11 @@ if(CELLBRIDGE_BUILD_TESTS)
     target_link_libraries(test_adapter_core PRIVATE cellbridge_adapter_core)
     target_compile_options(test_adapter_core PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
     target_link_options(test_adapter_core PRIVATE -fsanitize=address,undefined)
+
+    add_executable(test_ina228 tests/test_ina228.cpp target/esp32s3/src/ina228.cpp)
+    target_include_directories(test_ina228 PRIVATE target/esp32s3/src)
+    target_compile_options(test_ina228 PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
+    target_link_options(test_ina228 PRIVATE -fsanitize=address,undefined)
 
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # synthetic embedded images for the manifest test (no ARM toolchain needed)

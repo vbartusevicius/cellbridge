@@ -23,9 +23,8 @@ anchors:
   # Exact 0.000 mm 1:1 pin-for-pin match with Adapter PCB J1 (F.Cu, x=-10.16, y=-1.27, rot=90)!
   J1:      {x: -10.16, y: -1.27, rot: 270.0, side: "B"}
 
-  # TOP CONSOLE UI (F.Cu, synced 1:1 with compact 100x66x27mm Top Lid: 2.4" LCD + tight LEDs + C-Buttons + Buzzer!)
+  # TOP CONSOLE UI (F.Cu, synced 1:1 with compact 105x66x30mm Top Lid: 2.4" LCD + tight LEDs + C-Buttons + Buzzer!)
   J4:      {x: -16.0, y:  21.5, rot: 90.0,  side: "F"}
-  BZ1:     {x:  16.0, y:  20.0, rot: 0.0,   side: "F"}
   LED1:    {x:  24.0, y: -16.5, rot: 0.0,   side: "F"}
   LED2:    {x:  30.0, y: -16.5, rot: 0.0,   side: "F"}
   LED3:    {x:  36.0, y: -16.5, rot: 0.0,   side: "F"}

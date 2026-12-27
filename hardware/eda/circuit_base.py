@@ -4,11 +4,11 @@ Clean-sheet vendor-isolated architecture (86.0 x 54.0 mm 4-layer ENIG PCB, 0805 
   - U1 (ESP32-S3-WROOM-1-N16R2): Single Base controller (Wi-Fi/BLE WebUI, Native USB-C, 2.4" IPS LCD,
     16 MB Snapshot Vault + Adapter .bin Cache, Dual Hardware I2C, ST AN4221 ROM I2C Adapter Flasher).
   - U5 (NE555DR, JLCPCB Basic): Hardware non-retriggerable ~5.2 ms pulse-IR safety monostable
-    (AC-coupled trigger + INA226 ALERT_N hard kill on Pin 4 — ESP32 freeze cannot hold 75 V load ON).
+    (AC-coupled trigger + INA228 ALERT_N hard kill on Pin 4 — ESP32 freeze cannot hold 75 V load ON).
   - J1 (18P 2x9 2.54 mm straight-down blind-mate dock, B.Cu, centroid (0,0)):
       Pins 1-3  : PACK_POS_RAW (0-75 V, 9 A cont / 15 A pulse)
       Pins 4-5  : NC HV Guard #1
-      Pins 6-8  : PACK_NEG (low-side 10 mOhm Kelvin shunt -> INA226 on isolated I2C0)
+      Pins 6-8  : PACK_NEG (low-side 10 mOhm Kelvin shunt -> INA228 on isolated I2C0)
       Pins 9-10 : NC SELV Barrier #2 (EN 61010-1)
       Pin  11   : SGND
       Pin  12   : ADAPT_VBUS_OUT (5 V or 12-24 V, 1.5 A PPTC switched aux rail)
@@ -263,7 +263,6 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u1["21"] += net("SPI_MISO")
     u1["22"] += net("LCD_CS_N")
     u1["23"] += net("ADAPT_INT_N")
-    u1["24"] += net("BUZZER_PWM")
     u1["25"] += net("LED_RGB_DIN")
     u1["27"] += net("ESP_BOOT_N")
     u1["28"] += net("ADAPT_VBUS_EN")
@@ -572,7 +571,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _cap(c, "C14", "100nF", adapt_3v3, gnd)
 
     # =========================================================================
-    # 6. 0-70 V HV FRONT-END (125V FUSE, 70V/113V TVS, 150V HV FETs, 10 mOhm KELVIN INA226,
+    # 6. 0-70 V HV FRONT-END (125V FUSE, 70V/113V TVS, 150V HV FETs, 10 mOhm KELVIN INA228,
     #    HIGH-SIDE PACK VOLTAGE SENSE, TLC555 CMOS 24.2 ms PULSE-IR LOAD w/ 5V LEVEL-SHIFT, & SAFE WAKE)
     # =========================================================================
     f1 = _make_part(
@@ -584,14 +583,14 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _diode_2pin(c, "D4", "SMCJ70CA", gnd, pack_pos, fp="Diode_SMD:D_SMC", lcsc="C438223", mpn="SMCJ70CA", jlc_class="Extended", manufacturer="MDD")
     _res(c, "R39", "10mR_1%", pack_neg, gnd, pkg="2512", lcsc="C5375464", mpn="HoYLR2512-3W-10mR-1%", jlc_class="Extended")
 
-    # U7 — INA226 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)
-    # INA226AQDGSRQ1 (INA226-Q1, SBOS743): pin-for-pin + register/die-ID identical to
-    # INA226AIDGSR (SBOS547); C49851 was at zero stock -> automotive Q1 drop-in.
+    # U7 — INA228 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)
+    # INA228AIDGSR (SLYS021): INA228 pinout and address, 20-bit, 85 V bus input. It reads the pack drop during the
+    # load pulse at HV_DIV_MID with ~0.4 mV resolution (the ESP32 ADC only sees 25 mV steps).
     u7 = _make_part(
-        c, "INA226AQDGSRQ1", "U", "U7", "INA226AQDGSRQ1", "Package_SO:MSOP-10_3x3mm_P0.5mm",
+        c, "INA228AIDGSR", "U", "U7", "INA228AIDGSR", "Package_SO:MSOP-10_3x3mm_P0.5mm",
         [("1", "A1"), ("2", "A0"), ("3", "ALERT"), ("4", "SDA"), ("5", "SCL"),
          ("6", "VS"), ("7", "GND"), ("8", "VBUS"), ("9", "IN-"), ("10", "IN+")],
-        mpn="INA226AQDGSRQ1", lcsc="C2653835", jlc_class="Extended", manufacturer="Texas Instruments",
+        mpn="INA228AIDGSR", lcsc="C2887910", jlc_class="Extended", manufacturer="Texas Instruments",
     )
     u7["1"] += gnd
     u7["2"] += gnd
@@ -602,8 +601,8 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u7["7"] += gnd
     # Kelvin sense across R39: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads
     # POSITIVE (shunt current flows GND->PACK_NEG), charge/wake reads negative so the SOL alert
-    # can kill the pulse. VBUS (8) stays on PACK_NEG (~20 mV << 36 V max, INA226 SBOS547C p1).
-    u7["8"] += pack_neg
+    # can kill the pulse. VBUS (8) sits on the pack divider tap: 38 V at 75 V pack, 85 V max.
+    u7["8"] += net("HV_DIV_MID")
     u7["9"] += pack_neg
     u7["10"] += gnd
     _cap(c, "C15", "100nF", p3v3, gnd)
@@ -619,9 +618,9 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _sot23_npn(c, "Q4", "MMBT5551", net("Q4_B"), gnd, net("Q3_G_R"))
     _res(c, "R33", "10k", net("HV_SENSE_EN"), net("Q4_B"))
     _res(c, "R34", "10k", net("HV_SENSE_EN"), gnd)
-    _res(c, "R54", "150k", net("HV_DIV_TOP"), net("HV_DIV_MID"), lcsc="C17470", mpn="0805W8F1503T5E")
-    _res(c, "R61", "150k", net("HV_DIV_MID"), net("ADC_PACK_V"), lcsc="C17470", mpn="0805W8F1503T5E")
-    _res(c, "R55", "10k", net("ADC_PACK_V"), gnd)
+    _res(c, "R54", "30k", net("HV_DIV_TOP"), net("HV_DIV_MID"), lcsc="C17621", mpn="0805W8F3002T5E")
+    _res(c, "R61", "30k", net("HV_DIV_MID"), net("ADC_PACK_V"), lcsc="C17621", mpn="0805W8F3002T5E")
+    _res(c, "R55", "2k", net("ADC_PACK_V"), gnd, lcsc="C17604", mpn="0805W8F2001T5E")
     _cap(c, "C16", "10nF", net("ADC_PACK_V"), gnd, lcsc="C1710", mpn="CL21B103KBANNNC")
     _bat54s(c, "D6", gnd, p3v3, net("ADC_PACK_V"))
 
@@ -654,7 +653,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     # ~0.5 s AFTER the pulse ends (100k*10uF, recharge to Q18 Vth ~2.1 V), so Q18 blocks
     # any further TRIG dips for a minimum ~0.55 s period. Worst-case repeated-trigger
     # duty <= ~1% -> <0.2 W avg into the 8x SR2512 2W pulse bank (112 mJ/pulse), safe even
-    # if the INA226 ALERT_N kill is unprogrammed and the MCU toggles PULSE_TRIG at max rate.
+    # if the INA228 ALERT_N kill is unprogrammed and the MCU toggles PULSE_TRIG at max rate.
     _sot23_fet(c, "Q18", "2N7002", net("PULSE_BUSY_N"), net("TRIG_5V_INV"), net("NE555_TRIG_SRC"))
     _sot23_fet(c, "Q19", "2N7002", net("NE555_OUT"), gnd, net("PULSE_BUSY_N"))
     _res(c, "R67", "100k", p5v, net("PULSE_BUSY_N"), lcsc="C149504", mpn="0805W8F1003T5E")
@@ -673,7 +672,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     )
     q2["1"] += net("LOAD_GATE")
     q2["2"] += net("LOAD_SW_NODE")
-    q2["3"] += gnd  # Source on GND: pulse current returns through R39 shunt -> INA226 sees it
+    q2["3"] += gnd  # Source on GND: pulse current returns through R39 shunt -> INA228 sees it
     _res(c, "R29", "100R", net("NE555_OUT"), net("LOAD_GATE"), lcsc="C17408", mpn="0805W8F1000T5E")
     _res(c, "R30", "10k", net("LOAD_GATE"), gnd)
     # 8x parallel YAGEO SR2512JK-7W300RL (300R, 2W anti-surge, pulse-load rated, LCSC C20167104):
@@ -683,7 +682,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     for rname in ("R35", "R36", "R37", "R38", "R68", "R69", "R70", "R71"):
         _res(c, rname, "300R_2W_SR", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C20167104", mpn="SR2512JK-7W300RL", jlc_class="Extended")
 
-    # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 33R 1W -> US1M 1000V -> PACK_POS!)
+    # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 300R 2W (1.7 W into a dead short at 24 V) -> US1M 1000V -> PACK_POS!)
     # KiCad 10 Relay_DPDT_Omron_G6K-2F-Y pad numbers: A1(COIL+), A2(COIL-), 11/12/14(COM1/NC1/NO1), 21/22/24(COM2/NC2/NO2)
     k1 = _make_part(
         c, "G6K_2F_Y", "K", "K1", "G6K-2F-Y-5V", "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y",
@@ -718,12 +717,12 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _sot23_npn(c, "Q12", "MMBT5551", net("Q12_B"), gnd, net("Q5_G_R"))
     _res(c, "R58", "10k", net("WAKE_CC_EN"), net("Q12_B"))
     _res(c, "R59", "10k", net("WAKE_CC_EN"), gnd)
-    _res(c, "R60", "33R_1W", net("WAKE_SW"), net("WAKE_DIODE_IN"), pkg="2512", lcsc="C53728", mpn="25121WF330JT4E", jlc_class="Extended")
+    _res(c, "R60", "300R_2W_SR", net("WAKE_SW"), net("WAKE_DIODE_IN"), pkg="2512", lcsc="C20167104", mpn="SR2512JK-7W300RL", jlc_class="Extended")
     _diode_2pin(c, "D11", "US1M_1000V", net("WAKE_DIODE_IN"), pack_pos, fp="Diode_SMD:D_SMA", lcsc="C412437", mpn="US1M", jlc_class="Basic")
 
     # =========================================================================
     # 7. COMPACT CONSOLE UI: 2.4" SPI IPS LCD (J4, GMT024-08-SPI8P 1:1 Pinout!),
-    #    1-PIN ADC1 3-BUTTON LADDER (SW1-3), 3x HIDDEN SK6805 RGB LEDs (LED1-3), & BUZZER (BZ1)
+    #    1-PIN ADC1 3-BUTTON LADDER (SW1-3), 3x HIDDEN SK6805 RGB LEDs (LED1-3)
     # =========================================================================
     j4 = _make_part(
         c, "LCD_SPI_8P", "J", "J4", "LCD_2.4IN_IPS_SPI", "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
@@ -765,7 +764,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     led_in = net("LED1_DIN")
     for idx in (1, 2, 3):
         led = _make_part(
-            c, "SK6805_EC20", "LED", f"LED{idx}", "SK6805-EC20", "LED_SMD:LED_SK6812_EC15_1.5x1.5mm",
+            c, "SK6805_EC20", "LED", f"LED{idx}", "SK6805-EC20", "cellbridge:LED_SK6805-EC20_2.0x2.0mm",
             [("1", "VDD"), ("2", "DOUT"), ("3", "GND"), ("4", "DIN")],
             mpn="SK6805-EC20", lcsc="C2890036", jlc_class="Extended", manufacturer="OPSCO",
         )
@@ -776,17 +775,6 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
         led["2"] += led_out
         _cap(c, f"C{29 + idx}", "100nF", p5v, gnd)
         led_in = led_out
-
-    # Sealed Workshop Buzzer (MLT-5020 driven by 2N7002 + 1N4148W flyback!)
-    bz1 = _make_part(
-        c, "MLT_5020", "BZ", "BZ1", "MLT-5020", "Buzzer_Beeper:MagneticBuzzer_ProSignal_ABI-009-RC",
-        [("1", "POS"), ("2", "NEG")], mpn="MLT-5020", lcsc="C94598", jlc_class="Extended", manufacturer="Jiangsu Huaneng",
-    )
-    bz1["1"] += p5v
-    bz1["2"] += net("BZ1_DRV")
-    _sot23_fet(c, "Q11", "2N7002", net("BUZZER_PWM"), gnd, net("BZ1_DRV"))
-    _res(c, "R47", "10k", net("BUZZER_PWM"), gnd)
-    _diode_2pin(c, "D10", "1N4148W", net("BZ1_DRV"), p5v)
 
     # 4x M3 Grounded Mechanical Mounting Holes (78.0 x 46.0 mm pitch)
     for i in range(1, 5):

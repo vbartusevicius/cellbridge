@@ -2,6 +2,7 @@
 
 #include "cellbridge/HalInterfaces.hpp"
 #include "cellbridge/OledViewModel.hpp"
+#include "cellbridge/PulseIrMath.hpp"
 #include "cellbridge/ProtocolRegistry.hpp"
 #include "cellbridge/SafetyHealthGate.hpp"
 #include "cellbridge/SmartAdapterProtocol.hpp"
@@ -16,7 +17,7 @@ namespace cellbridge {
 enum class PowerOp : uint8_t {
     kSoftLockoutReset = 0,  // EEPROM write: pre-write NOR snapshot mandatory
     kExternalBalance,       // adapter bleed FETs
-    kPulseIr,               // 2.0 A load shot (555-capped)
+    kPulseIr,               // load shot (V_pack/37.7 Ohm, 555-capped ~5.2 ms)
     kWakePrecharge,         // K1 safe-wake relay + trickle current
 };
 
@@ -25,7 +26,13 @@ class CellBridgeService final {
 public:
     // Confirmation window between requestPowerOp() and confirmPowerOp().
     static constexpr uint32_t kConfirmWindowMs{30000};
-    static constexpr uint32_t kMinWakeIntervalMs{1000};
+    // Wake path hard limits. The wake is a bounded pre-charge: it never runs
+    // longer than kMaxWakeMs, never starts on a pack already at
+    // >= kMaxWakeCellAvg per cell, and cannot be re-armed within
+    // kMinWakeRestMs of the previous wake's END (measured from wake_ended_ms_).
+    static constexpr uint32_t kMaxWakeMs{10000};
+    static constexpr Millivolts kMaxWakeCellAvg{Millivolts{4100}};
+    static constexpr uint32_t kMinWakeRestMs{10000};
     // Adapter NTC mailbox freshness: older than this and the gate refuses.
     static constexpr uint32_t kMaxAdapterTelemetryAgeMs{2000};
 
@@ -49,10 +56,16 @@ public:
     // kConfirmWindowMs of the arm; anything else or a timeout = refuse.
     [[nodiscard]] bool requestPowerOp(PowerOp op, uint32_t now_ms,
                                       Millivolts arg_mv = Millivolts{0}) noexcept;
-    void cancelPowerOp() noexcept { armed_ = false; }
+    void cancelPowerOp(uint32_t now_ms) noexcept;
     [[nodiscard]] bool hasArmedOp() const noexcept { return armed_; }
     [[nodiscard]] PowerOp armedOp() const noexcept { return armed_op_; }
     [[nodiscard]] OperationResult confirmPowerOp(uint32_t now_ms);
+
+    // Periodic wake supervisor: call from the UI task every tick (~50 ms).
+    // Stops an active wake on timeout, ADC failure, pack reaching the stop
+    // voltage, or a latched hardware fault. Idempotent when no wake is active.
+    void serviceTick(uint32_t now_ms) noexcept;
+    [[nodiscard]] bool wakeActive() const noexcept { return wake_active_; }
 
     // ---- direct gated ops (same gate, same denial reasons) -----------------
     // These are the single implementation used by confirmPowerOp; console
@@ -61,9 +74,14 @@ public:
 
     [[nodiscard]] OperationResult executeExternalBalanceStep(Millivolts spread_threshold_mv, uint32_t now_ms);
 
-    // Pulse-IR measurement: health-gated 2.0 A / ~5.2 ms hardware-capped load shot.
-    // Enforces SafetyHealthGate::kMinPulseIntervalMs between shots (SR2512 bank thermal duty).
+    // Pulse-IR measurement: health-gated load shot that measures pack internal
+    // resistance from dV/dI during a ~5.2 ms hardware-capped pulse. Pulse current
+    // is V_pack/37.7 Ohm (~0.5 A at 18 V, ~1.7 A at 63 V). Enforces
+    // SafetyHealthGate::kMinPulseIntervalMs between shots (SR2512 bank thermal duty).
+    // On success, last_pulse_ir_ holds the result for LCD/JSON/console display.
+    // No health verdict from IR alone: "compare packs of the same type".
     [[nodiscard]] OperationResult executePulseIrTest(uint32_t now_ms);
+    [[nodiscard]] PulseIrResult lastPulseIrResult() const noexcept { return last_pulse_ir_; }
 
     // Safe-wake / pre-charge: health-gated K1 wake path plus current-limited
     // trickle (<=0.73 A) before the contactor closes. Never fires while a
@@ -75,6 +93,9 @@ private:
     [[nodiscard]] SafetyGateDecision evalWakeBalance(
         const PackTelemetry& t, const AdapterDescriptor& a,
         const ProtocolCapabilities& c, uint32_t now_ms);
+    // Drop the wake outputs in the safe order (contactor first, then trickle)
+    // and record the end timestamp so the rest window can be enforced.
+    void stopWake(uint32_t now_ms) noexcept;
 
     IPowerStageHal& power_;
     ICommsBusHal& comms_;
@@ -83,14 +104,22 @@ private:
     const ProtocolRegistry& registry_;
     SafetyHealthGate safety_gate_{};
     uint32_t last_pulse_ms_{0};
-    uint32_t last_wake_ms_{0};
     uint32_t armed_at_ms_{0};
     Millivolts armed_arg_{Millivolts{0}};
     PowerOp armed_op_{PowerOp::kPulseIr};
     bool armed_{false};
     bool pulse_fired_{false};
-    bool wake_fired_{false};
+    PulseIrResult last_pulse_ir_{};
     IAdapterBridge* adapter_bridge_{nullptr};
+    // Wake path state. wake_active_ gates re-entry and the supervisor tick;
+    // wake_started_ms_/wake_ended_ms_ bound the run and the post-run rest.
+    // wake_stop_pack_mv_ is the pack voltage captured at start: the wake
+    // stops as soon as the pack reaches it (catches a pulled/charged pack).
+    bool wake_active_{false};
+    bool wake_ever_{false};
+    uint32_t wake_started_ms_{0};
+    uint32_t wake_ended_ms_{0};
+    Millivolts wake_stop_pack_mv_{Millivolts{0}};
     // Last PROVEN adapter NTC reading + pack-V sample for dV/dt. All reset to
     // unproven when the mailbox fails; cached temp only reusable <=2 s.
     int16_t last_temp_deci_c_{0};

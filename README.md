@@ -1,6 +1,6 @@
 # CellBridge Rev B — Universal 0–70 V Battery Diagnostic, Safe-Wake & BMS Service Instrument
 
-> **One compact `100 × 66 × 27 mm` Smart-Edge Base Console + keyed `STM32G031` swappable brand cartridges** for diagnosing, health-gated soft-lockout resetting, `<= 25 ms` hardware-guarded pulse-IR load testing, and brand-encapsulated cell balancing across **12 V, 18 V/20 V, 36 V/40 V, and 56 V/60 V FlexVolt (up to 70 V DC)** cordless battery ecosystems.
+> **One compact `105 × 66 × 30 mm` Smart-Edge Base Console + keyed `STM32G031` swappable brand cartridges** for diagnosing, health-gated soft-lockout resetting, `<= 25 ms` hardware-guarded load-pulse resistance check, and brand-encapsulated cell balancing across **12 V, 18 V/20 V, 36 V/40 V, and 56 V/60 V FlexVolt (up to 70 V DC)** cordless battery ecosystems.
 
 ## Quickstart (Docker-First — Zero Host Tool Dependencies)
 
@@ -44,10 +44,10 @@ python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ 
 | **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `< 1.5 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
 | **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`125 V` `15 A` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs — DeWalt 60 V FlexVolt, EGO 56 V, Makita XGT 40 V, HiKOKI 36 V) |
 | **Power & HV Boost** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) + **brand-local `42–50 V` boost inside HV cartridges** |
-| **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **`2.0 A` pulse-IR load hard-capped at `24.2 ms <= 25 ms` by `TLC555IDR` CMOS monostable** + `2N7002` `5 V` level-shifted trigger + `INA226 ALERT` hard reset |
+| **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **Load pulse of about `0.5 A` (18 V pack) to `1.7 A` (63 V), hard-capped at ~`5.2 ms` by a `TLC555IDR` monostable, with the voltage drop read by an `INA228` as approximate pack resistance (not yet calibrated on hardware)** + `2N7002` `5 V` level-shifted trigger + `INA228 ALERT` hard reset |
 | **Li-Ion Fire Protection** | Software-only or blind reset | **Non-bypassable `SafetyHealthGate`** refuses cells `< 2.50 V` (copper-dendrite fire guard), shorted groups, or out-of-window temps (`5–45 °C`) |
 | **Anti-Brick EEPROM Vault** | Direct overwrite | **Mandatory CRC-32 `SnapshotVault`** (`W25Q128JVSIQ` Basic `16 MB` NOR) + automatic rollback |
-| **Garage Console + WebUI** | Laptop + USB drivers | **Standalone `2.4"` SPI IPS LCD (`GMT024-08`) + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs + sealed buzzer + offline `ESP32-S3` Wi-Fi WebUI + IP54 workshop sealing kit** |
+| **Garage Console + WebUI** | Laptop + USB drivers | **Standalone `2.4"` SPI IPS LCD (`GMT024-08`) + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs + offline `ESP32-S3` Wi-Fi WebUI + IP54 workshop sealing kit** |
 
 ---
 
@@ -56,8 +56,8 @@ python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ 
 | Ecosystem | Voltage | Telemetry | External Balance | Soft-Lockout Reset | Honest Technical / Legal Notes |
 |---|---:|:---:|:---:|:---:|---|
 | **Makita LXT 18V** | 18 V (5S) | Full 1-Wire | Internal bleed only | **Yes** (HC908 / STM32 Star) | Full 6-pin `DC18RC` charger block; Renesas F0513 & blown pyro-fuses flagged **read-only** |
-| **Milwaukee M18** | 18 V (5S) | Full J1/J2 UART | Internal clip option | Read-only PF | Local `TJA1027T` `12 V` J2 transceiver inside cartridge (`< 480 ms` avoids dumb-charge log) |
-| **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Full Serial | No | **Yes** (Verified) | Local `XL6019` `42.5 V` `C+` wake boost inside cartridge |
+| **Milwaukee M18** | 18 V (5S) | Full J1/J2 UART | Internal clip option | Read-only PF | Local `TJA1021T` J2 transceiver inside cartridge (`< 480 ms` avoids dumb-charge log) |
+| **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Full Serial | No | **Yes** (Verified) | Local `LM51581` `42.5 V` `C+` wake boost inside cartridge |
 | **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | Brand-encapsulated `C1–C4` sensing & `<= 50 mA` bleed inside DeWalt cartridge |
 | **DeWalt 60V FlexVolt** | 60 V (15S) | Analog + Interlock | **Yes** (Interlocked) | N/A | **Mechanical slide-switch boss + `SW1`** + `50.2 V` current-limited `B+` wake boost |
 | **Bosch 18V Pro / Classic** | 18 V (5S) | Analog `C1–C4` | **Yes** (Classic) | No (ProCORE RO) | Cartridge-local 5S balance/sense |
@@ -81,7 +81,7 @@ python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ 
 │   ├── releases/evt-reva/board/         # Gerbers ZIP, JLCPCB Grouped BOM & CPL, 4-Layer X-Ray Overlay
 │   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC=0 & jlc_cpl_audit tests
 ├── mechanical/
-│   ├── cad/                             # Compact 100x66x27 mm Base, 18P Blanking Plug, 5 Bolted Adapters
+│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
 │   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
 │   └── tests/                           # Single-solid, zero-overlap, sealed-floor isInside() & cad_audit
 ├── firmware/

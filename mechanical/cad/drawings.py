@@ -218,7 +218,7 @@ def generate_stack_assembly_sheet() -> None:
     draw.text((44, 106), "A. EXPLODED STRAIGHT-DOWN (-Z) STACK (WITH SAMPLE MAKITA LXT ADAPTER)", fill=(15, 23, 42), font=_load_font(15, bold=True))
     canvas.paste(img_exp, (330, 134))
     callouts = [
-        (210, "1. Top Console Lid", "2.8\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
+        (210, "1. Top Console Lid", "2.4\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
         (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x9 Gold Dock Pins", COL_PCB_GREEN, 370),
         (465, "3. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches + USB-C", COL_TRAY, 485),
         (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Passive Notches + 2L PCB", COL_ADAPTER, 615),
@@ -338,13 +338,13 @@ def generate_enclosure_sheet() -> None:
     _draw_header(
         canvas,
         "CellBridge Base Console Enclosure — True 3D Shaded Studio Renders",
-        "2.8\" IPS LCD + 3x Hidden 0.40mm Through-Plastic LEDs + 3x C-Buttons | Underside Straight-Down (-Z) Drop-In Bay w/ Compact 2x9 Dock.",
+        "2.4\" IPS LCD + 3x Hidden 0.40mm Through-Plastic LEDs + 3x C-Buttons | Underside Straight-Down (-Z) Drop-In Bay w/ Compact 2x9 Dock.",
     )
     draw = ImageDraw.Draw(canvas)
 
     panels = [
         (
-            "1. TOP CONSOLE LID (2.8\" LCD + Hidden LEDs + C-Buttons)",
+            "1. TOP CONSOLE LID (2.4\" LCD + Hidden LEDs + C-Buttons)",
             [RenderItem(parts["cellbridge_base_lid"], COL_GRAPHITE, spec=0.28), RenderItem(lcd_scr, COL_LCD_SCREEN, spec=0.45, ambient=0.42)],
             -46.0, 38.0,
         ),

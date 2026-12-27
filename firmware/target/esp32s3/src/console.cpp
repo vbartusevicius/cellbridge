@@ -81,7 +81,7 @@ extern "C" void consoleInit() {
 #endif
     esp_console_cmd_t s{"status",   "system status",              nullptr, &cmd_status,   nullptr, nullptr, nullptr};
     esp_console_cmd_t f{"flash-adapter", "re-flash docked adapter", nullptr, &cmd_flash,   nullptr, nullptr, nullptr};
-    esp_console_cmd_t t{"selftest", "INA226/NOR/rails/dock self-test", nullptr, &cmd_selftest, nullptr, nullptr, nullptr};
+    esp_console_cmd_t t{"selftest", "INA228/NOR/rails/dock self-test", nullptr, &cmd_selftest, nullptr, nullptr, nullptr};
     esp_console_cmd_t a{"arm",      "arm power op (reset|balance|pulse|wake)", nullptr, &cmd_arm, nullptr, nullptr, nullptr};
     esp_console_cmd_t k{"confirm",  "execute the armed op (gated)", nullptr, &cmd_confirm, nullptr, nullptr, nullptr};
     esp_console_cmd_t b{"brand",    "answer blank-EEPROM brand prompt once", nullptr, &cmd_brand, nullptr, nullptr, nullptr};

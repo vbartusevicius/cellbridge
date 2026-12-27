@@ -50,10 +50,11 @@ constexpr uint32_t kI2cSilenceFailsafeMs = 500U;
 constexpr uint32_t kBleedMaxOnMs = 30000U;
 // Boost keep-alive: the base MUST refresh the boost command at <=1 s cadence
 // with a fresh base-measured VIN_BUS reading (adapter has no VBUS sense pad on
-// Rev B). XL6007E1 VIN abs-max 24 V (DS) -> hard refuse above 22 V (margin 2 V).
+// Rev B). LM51581 VIN abs-max 36 V (DS) -> hard refuse above 26.4 V (margin
+// 9.6 V; a 24 V brick must work).
 constexpr uint32_t kBoostRefreshTimeoutMs = 1000U;
-constexpr uint16_t kBoostMinInputMv = 10000U;   // > XL6007 3.6 V UVLO, dock contract
-constexpr uint16_t kBoostMaxInputMv = 22000U;   // XL6007 VIN abs-max 24 V - 2 V
+constexpr uint16_t kBoostMinInputMv = 10000U;   // > LM51581 3.6 V UVLO, dock contract
+constexpr uint16_t kBoostMaxInputMv = 26400U;   // LM51581 VIN operating 26.4 V
 
 struct BrandConfig {
     uint8_t brand_code;
