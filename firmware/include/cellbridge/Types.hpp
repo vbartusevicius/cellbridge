@@ -23,7 +23,7 @@ struct Milliamps {
 };
 
 struct DeciCelsius {
-    int16_t value{250};  // 25.0 C
+    int16_t value{0};  // no invented ambient: valid only when temp_known is set
 };
 
 struct Milliohms {
@@ -63,6 +63,13 @@ enum class SafetyDenialReason : uint8_t {
     ProtocolReadOnlyOrLegalBlock,
     SnapshotVaultWriteFailed,
     PulseCooldownActive,
+    ConfirmationRequired,
+    PackTemperatureUnknown,     // no valid adapter NTC reading (missing/stale)
+    TemperatureSensorFault,     // adapter NTC reports open or short circuit
+    PackVoltageUnknown,         // base HV-sense ADC could not measure pack V
+    CellVoltagesUnknown,        // no valid per-cell readings from the pack
+    AdapterTelemetryStale,      // mailbox data older than the freshness window
+    RateOfChangeUnknown,        // dV/dt cannot be proven (need 2 fresh samples)
 };
 
 struct ProtocolCapabilities {
@@ -92,7 +99,13 @@ struct PackTelemetry {
     uint8_t cell_count{0};
     Millivolts pack_voltage{Millivolts{0}};
     Milliohms pack_ir{Milliohms{0}};
-    DeciCelsius temp{DeciCelsius{250}};
+    DeciCelsius temp{DeciCelsius{0}};
+    // Gate inputs must be PROVEN, never invented: a field only counts when its
+    // *_known flag is set by a successful measurement. Flags default false.
+    bool pack_voltage_known{false};
+    bool cells_known{false};
+    bool temp_known{false};
+    uint8_t temp_fault{0};  // 0=none 1=open 2=short 3=absent (adapter NTC)
     uint16_t cycle_count{0};
     uint16_t fault_code{0};
     bool soft_locked{false};

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import place_cpsat  # noqa: E402
 import schematic_erc_audit as erc  # noqa: E402
 import silkscreen  # noqa: E402
+import stored_layout  # noqa: E402
 import track_joints  # noqa: E402
 
 FP_ROOT = Path("/usr/share/kicad/footprints")
@@ -28,6 +29,9 @@ NET_PATH = BUILD / "cellbridge_base.net"
 PCB_PATH = BUILD / "cellbridge_base.kicad_pcb"
 DRU_PATH = EDA_DIR / "cellbridge.kicad_dru"
 ZONES_PATH = EDA_DIR / "layout_zones.yaml"
+# Frozen committed layout (placement + copper). If present, the board is
+# reproduced 1:1 from it and the non-repeatable router is never invoked.
+LAYOUT_PATH = ROOT / "hardware" / "layout" / "base" / "cellbridge_base.kicad_pcb"
 
 POWER_NETS = {"PACK_POS_RAW", "PACK_POS", "PACK_NEG", "LOAD_SW_NODE", "WAKE_DIODE_IN", "VIN_RAW", "VIN_FUSED", "VIN_EXT", "VIN_BUS", "P5V_MAIN", "P3V3_MAIN", "ADAPT_VBUS_OUT", "ADAPT_3V3"}
 HV_NETS = {"PACK_POS_RAW", "PACK_POS", "WAKE_DIODE_IN", "LOAD_SW_NODE", "HV_DIV_TOP", "Q_HVS_G", "Q_WAKE_G"}
@@ -270,6 +274,33 @@ def build_pcb() -> int:
                 poly.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
             fp.Add(az)
         board.Add(fp)
+
+    if LAYOUT_PATH.exists():
+        # Frozen layout: placement + copper come from hardware/layout/base/.
+        # apply_stored_layout raises if the circuit's pad nets differ.
+        # The .kicad_dru must exist BEFORE the board is reloaded so the zone
+        # filler honors the HV clearance rules (matches the routed flow, where
+        # the SES-imported board is LoadBoard()'ed with the DRU alongside).
+        (BUILD / "cellbridge_base.kicad_dru").write_text(DRU_PATH.read_text())
+        board.Save(str(PCB_PATH))
+        board = pcbnew.LoadBoard(str(PCB_PATH))
+        stored_layout.apply_stored_layout(board, LAYOUT_PATH)
+        _apply_klc_silkscreen_hygiene(board, bw, bh)
+        board.Save(str(PCB_PATH))
+        n_err, n_unc, drc_data = _run_drc(PCB_PATH)
+        stats = track_joints.track_stats(board)
+        print(
+            f"FINAL PCB (frozen layout): DRC errors={n_err}, unrouted={n_unc}, "
+            f"traces={stats['traces']}, vias={stats['vias']}, len={stats['total_length_mm']} mm"
+        )
+        if n_err > 0 or n_unc > 0:
+            for v in drc_data.get("violations", [])[:15]:
+                if v.get("severity") == "error":
+                    print(f"  DRC ERR [{v.get('type')}]: {v.get('description')}")
+            for u in drc_data.get("unconnected_items", [])[:10]:
+                print(f"  UNROUTED: {u.get('description')}")
+            return 1
+        return 0
 
     # Run deterministic 2-stage Google OR-Tools CP-SAT placement
     placed = place_cpsat.place_board_cpsat(board, zones_cfg)

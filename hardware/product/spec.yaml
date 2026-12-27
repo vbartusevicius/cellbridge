@@ -65,8 +65,8 @@ safety_contracts:
   adapter_id_required_before_relay_close: true
 
 power_rails:
-  VIN_EXT: "External 12-24V 5A DC barrel jack post SP60P11P8 reverse-polarity P-MOSFET + 5.0SMDJ26CA TVS + 3A PPTC"
-  VBUS_USB: "USB-C 5V input (5.1k Rd pull-downs; no 20V PD) OR-ed cleanly via SS56 Schottky"
+  VIN_EXT: "External 12-24V 5A DC barrel jack post AO4421 reverse-polarity P-MOSFET + SMCJ26CA TVS + 3A PPTC"
+  VBUS_USB: "USB-C 5V input (5.1k Rd pull-downs; no 20V PD) OR-ed via LM74700QDBVRQ1 + AO4266E true ideal diode (<0.75us reverse blocking) + BLM31PG601SN1 bead + SMBJ5.0A TVS; SS56 stays as barrel OR fallback"
   VIN_BUS: "OR-ed DC input bus (5-24V) feeding TPS54360B + controlled <=24V safe-wake stage"
   P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, NE555 pulse guard, RGB LEDs, buzzer)"
   P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, W25Q128, INA226, 2.4in IPS LCD, switched ADAPT_3V3)"
@@ -127,14 +127,14 @@ critical_bom:
     datasheet_ref: "TI SLFS043I (CMOS rail-to-rail 4.95V gate drive; ESP32 freeze cannot hold HV pulse load ON)"
   U7:
     role: "16-Bit Precision Low-Side Current & Power Monitor (10 mOhm Kelvin Shunt on PACK_NEG -> GND; I2C0 isolated)"
-    mpn: "INA226AIDGSR"
+    mpn: "INA226AQDGSRQ1"
     manufacturer: "Texas Instruments"
-    lcsc: "C49851"
+    lcsc: "C2653835"
     jlc_class: "Extended"
-    dual_source: "TI INA226AIDGST | DigiKey 296-34848-1-ND"
+    dual_source: "TI INA226AQDGSTQ1 | DigiKey 296-INA226AQDGSRQ1CT-ND"
     package: "MSOP-10_3x3mm_P0.5mm"
     height_mm: 1.10
-    datasheet_ref: "TI SBOS547A (Low-side shunt keeps Vcm < 0.2 V even at 75 V pack voltage)"
+    datasheet_ref: "TI SBOS743 (INA226-Q1 AEC-Q100; pin/register/die-ID identical to SBOS547 INA226; low-side shunt keeps Vcm < 0.2 V even at 75 V pack)"
   ADAPTER_MCU:
     role: "Smart-Edge Brand Cartridge MCU (Flashed automatically in-dock via ST AN4221 ROM I2C Bootloader — zero ST-Link!)"
     mpn: "STM32G031F8P6"

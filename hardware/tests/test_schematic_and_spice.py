@@ -7,6 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import math
 import pytest
 import yaml
 
@@ -126,7 +127,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("TP3", "1")] == "ESP_BOOT_N" and pin_to_net[("TP4", "1")] == "GND"
     assert comps["D4"].value == "SMCJ70CA"
     assert comps["F1"].value == "15A_125V"
-    assert comps["Q2"].value == "SUD15N15-95-E3"
+    assert comps["Q2"].value == "AOD2544"  # F3: logic-level 150 V, 66 mohm @ Vgs=4.5 V
     assert comps["Q3"].value == "SI2325DS"
     assert pin_to_net[("F1", "1")] == "PACK_POS_RAW"
     assert pin_to_net[("F1", "2")] == "PACK_POS"
@@ -270,3 +271,242 @@ quit
         assert vals["v_trig_rec"] > 4.00, f"TLC555 TRIG failed to recover under stuck-HIGH GPIO: {vals['v_trig_rec']} V"
     finally:
         cir_path.unlink(missing_ok=True)
+
+
+def test_ngspice_lm5158_adapter_boost_startup_loadrelease_margin() -> None:
+    """LM51581 50.2 V adapter boost (DeWalt; hikoki 42.6 V is the easier case):
+    behavioral current-mode sim over the guaranteed-on input window (11.3 / 26.4 V),
+    start-up, no-load, and load release. SW must stay < 76.5 V (85 V abs-max - 10%),
+    Vout must never exceed the 60 V pack-side limit, and the UVLO gate must keep the
+    boost OFF at a 5 V USB-powered ADAPT_VBUS."""
+    # LM51581RTER: FB=1.0 V, fsw~435 kHz (RT=49.9k), Ilim~1.63 A, hiccup OCP; L=47uH,
+    # Cout~19uF eff, Rup=49.9k/Rdn=1.02k -> 49.92 V. EN/UVLO divider 56k/10k -> boost
+    # only runs when BST_VIN > ~9.9 V. DCM behavioral model (400 kHz ramp approx).
+    for vin, uvlo_on, pfet_r in ((11.3, 1.0, 0.15), (26.4, 1.0, 0.15), (5.0, 0.0, 1e6)):
+        # uvlo_on=0 models BST_EN low -> Q4/Q5 PFET open (1 Meg) AND comp gated;
+        # the boost can then only ever leak ~uA to the output.
+        deck = f"""\
+* LM51581 behavioral boost (peak current limit ~1.6 A, ~435 kHz, SS ~4 ms ramp)
+Vin vin 0 DC {vin}
+RL1 vin swl {pfet_r}
+L1 swl swl2 47u IC=0
+Vimon swl2 sw DC 0
+Ssw sw 0 gctl 0 SWM
+.model SWM SW(Ron=0.15 Vt=0.5 Vh=0.1)
+.model DBOOST D(Is=1e-9 Rs=0.05 N=1.1)
+D1 sw out DBOOST
+* real-board parasitics + fitted RC snubber (R7/R20 100R + C19 1.5nF across D2)
+Coss sw 0 60p
+Rsnub sw sn 100
+Csnub sn out 1.5n
+Cout out 0 19u IC=0
+* load release at t=9 ms (smooth 1us ramp) -> single run captures startup AND release
+Vlrel lrel 0 PULSE(1 0 9m 1u 1u)
+Bload out 0 I = {{(v(out)/1k)*min(max(50.0*v(lrel), 0.0), 1.0)}}
+Rfb1 out fb 49.9k
+Rfb2 fb 0 1.02k
+* ramp ~400 kHz 0..1V saw; UVLO gate kills comp when BST_VIN below start threshold
+Vramp ramp 0 PULSE(0 1.0 0 2.4u 1n 90n 2.5u)
+Vss ss 0 PULSE(0 0.95 1u 3.8m 1n 1 99)
+Bcomp comp 0 V = {{min(min(max(0.55 - 60.0*(v(fb)-1.0), 0.0), 0.95), v(ss))*{uvlo_on}}}
+Bgctl gctl 0 V = {{5.0*min(max(50.0*(v(comp)-v(ramp))+0.5, 0.0), 1.0)}}
+.options itl4=200 reltol=0.005
+.tran 2u 12m UIC
+.control
+run
+meas tran vsw_max MAX v(sw)
+meas tran vout_max MAX v(out)
+meas tran vout_ss FIND v(out) AT=11m
+meas tran i_lim AVG i(Vimon) FROM=5m TO=8.9m
+meas tran vout_rel MAX v(out) FROM=9m TO=11.5m
+quit
+.endc
+.end
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as tf:
+            tf.write(deck)
+            cir = Path(tf.name)
+        try:
+            res = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, check=False)
+            assert res.returncode == 0, res.stderr
+            vals = {}
+            for line in res.stdout.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    try:
+                        vals[k.strip().lower()] = float(v.strip().split()[0])
+                    except ValueError:
+                        pass
+            if not uvlo_on:
+                assert vals["vout_max"] < 1.0, (
+                    f"VIN={vin}: PFET+UVLO off but boost produced {vals['vout_max']:.1f} V "
+                    "(USB 5 V input must never run the boost)"
+                )
+                continue
+            assert vals["vsw_max"] < 76.5, f"VIN={vin}: SW peak {vals['vsw_max']:.1f} V violates 85 V-10% derate"
+            assert vals["vout_max"] < 60.0, f"VIN={vin}: output overshoot {vals['vout_max']:.1f} V exceeds pack limit"
+            assert vals["vout_rel"] < 60.0, f"VIN={vin}: load-release overshoot {vals['vout_rel']:.1f} V"
+            assert 48.0 <= vals["vout_ss"] <= 52.5, f"VIN={vin}: steady-state {vals['vout_ss']:.1f} V != ~50.2 V"
+            assert vals["i_lim"] <= 1.68, f"VIN={vin}: switch current {vals['i_lim']:.2f} A exceeds 1.63A limit"
+        finally:
+            cir.unlink(missing_ok=True)
+
+
+def test_ngspice_usb_ideal_diode_hotplug_reverse_blocking() -> None:
+    """F1 fix: LM74700 + AO4266E ideal diode on VBUS_USB. Behavioral sim of the
+    hot-plug sequences with cable inductance: source-side VBUS must never exceed
+    5.5 V and reverse current into the host must drop below 10 mA ~1 us after the
+    comparator trip (spec <0.75 us). Sustained DC backfeed must be ~0."""
+    # Minimal convergent model: host 5 V via 0.2R cable -> VBUS_USB (10uF) -> ideal
+    # FET (18 mohm + body diode + 0.4nF Coss) -> VIN_BUS (20uF, 8R load). Comparator
+    # trips at 11 mV cathode>anode, gate discharges with tau ~0.5 us (datasheet).
+    def _run(deck: str) -> dict[str, float]:
+        with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as tf:
+            tf.write(deck)
+            cir = Path(tf.name)
+        try:
+            res = subprocess.run(["ngspice", "-b", str(cir)], capture_output=True, text=True, check=False)
+            assert res.returncode == 0, res.stderr
+            vals: dict[str, float] = {}
+            for line in res.stdout.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    try:
+                        vals[k.strip().lower()] = float(v.strip().split()[0])
+                    except ValueError:
+                        pass
+            return vals
+        finally:
+            cir.unlink(missing_ok=True)
+
+    common = """\
+Rusb vbusx vbus 0.2
+Vmon vbusx vmonx DC 0
+Rmon vmonx vbus 0.001
+C34 vbus 0 10u IC={c34ic}
+Sfet vbus vin_bus gfet 0 SWM
+.model SWM SW(Ron=0.018 Roff=1Meg Vt=2.0 Vh=0.5)
+Dbody vbus vin_bus DBODY
+.model DBODY D(Is=1e-9 Rs=0.02 N=1.1)
+Coss vin_bus vbus 0.4n
+Cvin vin_bus 0 20u IC={cvic}
+Rload vin_bus 0 8
+Bcmp gcmp 0 V = {{min(max(50.0*(0.011-(v(vin_bus)-v(vbus))),0.0),1.0)*12.0}}
+Rdel gcmp gfet 5k
+Cdel gfet 0 100p
+.options reltol=0.005 itl4=100
+.tran 10n 400u UIC
+"""
+
+    # Sequence A: USB live (5 V), barrel 24 V hot-plugs at t=100 us
+    deck_a = (
+        "* barrel hot-plug while USB connected\n"
+        "Vusb vbusx 0 DC 5.0\n"
+        + common.format(c34ic=5.0, cvic=4.9)
+        + """\
+Vbar barrel 0 PWL(0 0 100u 0 101u 24 300u 24)
+Rcb barrel vin_bus2 0.15
+Lcb vin_bus2 vin_bus 0.5u IC=0
+.control
+run
+meas tran vbus_max MAX v(vbus) FROM=90u TO=300u
+meas tran irev_min MIN i(Vmon) FROM=100u TO=103u
+meas tran irev_104 MIN i(Vmon) FROM=104u TO=140u
+meas tran irev_120 MIN i(Vmon) FROM=120u TO=200u
+meas tran q_rev INTEG i(Vmon) FROM=100u TO=140u
+quit
+.endc
+.end
+"""
+    )
+    vals = _run(deck_a)
+    assert vals["vbus_max"] <= 5.5, f"seq A: VBUS_USB peak {vals['vbus_max']:.2f} V exceeds 5.5 V"
+    assert vals["irev_104"] > -0.010, (
+        f"seq A: reverse current {abs(vals['irev_104'])*1000:.1f} mA still flowing >2 us after plug"
+    )
+    assert abs(vals["irev_120"]) < 0.001, f"seq A: sustained backfeed {abs(vals['irev_120'])*1000:.2f} mA"
+    print(
+        f"F1 seqA barrel-plug: Vbus_peak={vals['vbus_max']:.2f} V, "
+        f"Irev_peak={abs(vals['irev_min']):.1f} A, Irev@+3us={abs(vals['irev_104'])*1000:.2f} mA, "
+        f"Q={abs(vals['q_rev'])*1e6:.1f} uC"
+    )
+
+    # Sequence B: barrel already at 24 V, USB 5 V plugs at t=100 us -> FET must stay off
+    deck_b = (
+        "* USB plug while barrel is hot: reverse block must persist\n"
+        "Vusb vbusx 0 PWL(0 0 100u 0 101u 5.0 300u 5.0)\n"
+        + common.format(c34ic=0.0, cvic=24.0)
+        + """\
+Vbar barrel 0 DC 24
+Rcb barrel vin_bus2 0.15
+Lcb vin_bus2 vin_bus 0.5u IC=0
+.control
+run
+meas tran vbus_max MAX v(vbus) FROM=90u TO=300u
+meas tran irev_104 MIN i(Vmon) FROM=104u TO=140u
+meas tran irev_120 MIN i(Vmon) FROM=120u TO=200u
+quit
+.endc
+.end
+"""
+    )
+    vals = _run(deck_b)
+    assert vals["vbus_max"] <= 5.5, f"seq B: VBUS_USB peak {vals['vbus_max']:.2f} V exceeds 5.5 V"
+    assert vals["irev_104"] > -0.010 and abs(vals["irev_120"]) < 0.001, (
+        f"seq B: reverse current {abs(vals['irev_120'])*1000:.2f} mA while barrel hot"
+    )
+
+
+def test_usb_only_ideal_or_power_path() -> None:
+    """F1 fix: LM74700QDBVRQ1 + AO4266E true ideal diode VBUS_USB->VIN_BUS replaces
+    the back-to-back AO4421 pair (which leaked 24 V into the host for tens of us on
+    barrel plug). Connector pin rides through FB1 bead + SMBJ5.0A; D3 SS56 fallback.
+    Asserts every netlist pin and the 4.5 V UVLO margin math."""
+    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
+    # old unsafe parts must be gone
+    for gone in ("Q15", "Q16", "Q17", "R63", "R64", "R65", "R66"):
+        assert gone not in comps, f"{gone} must be removed from the netlist"
+    # Q14 AO4266E: source = VBUS_USB, drain = VIN_BUS, gate = controller
+    assert comps["Q14"].value == "AO4266E"
+    for pin in ("1", "2", "3"):
+        assert p2n[("Q14", pin)] == "VBUS_USB"
+    for pin in ("5", "6", "7", "8"):
+        assert p2n[("Q14", pin)] == "VIN_BUS"
+    assert p2n[("Q14", "4")] == "USB_OR_G"
+    # U9 LM74700: VCAP-C33 to anode, EN->anode, CATHODE->VIN_BUS, GATE->USB_OR_G
+    assert comps["U9"].value == "LM74700QDBVRQ1"
+    assert p2n[("U9", "1")] == "LM74700_VCAP" and p2n[("U9", "2")] == "GND"
+    assert p2n[("U9", "3")] == "VBUS_USB" and p2n[("U9", "6")] == "VBUS_USB"
+    assert p2n[("U9", "4")] == "VIN_BUS" and p2n[("U9", "5")] == "USB_OR_G"
+    assert {p2n[("C33", "1")], p2n[("C33", "2")]} == {"LM74700_VCAP", "VBUS_USB"}
+    assert {p2n[("C34", "1")], p2n[("C34", "2")]} == {"VBUS_USB", "GND"}
+    assert comps["C34"].value == "10uF"
+    # connector-side protection: SMBJ5.0A on USB_J2_VBUS, FB1 to VBUS_USB
+    assert comps["D12"].value == "SMBJ5.0A"
+    assert {p2n[("D12", "1")], p2n[("D12", "2")]} == {"USB_J2_VBUS", "GND"}
+    assert {p2n[("FB1", "1")], p2n[("FB1", "2")]} == {"USB_J2_VBUS", "VBUS_USB"}
+    # USB-C connector VBUS pins must be on the connector-side net, not the clean rail
+    for pin in ("A4", "B9", "B4", "A9"):
+        assert p2n[("J2", pin)] == "USB_J2_VBUS"
+    # D3 SS56 passive OR fallback stays; exact polarity: pin1=K=VIN_BUS, pin2=A=VBUS_USB
+    # (2nd-audit "D3 reversed" was a false alarm — this is the correct OR direction)
+    assert p2n[("D3", "1")] == "VIN_BUS" and p2n[("D3", "2")] == "VBUS_USB"
+    # worst case: 4.75 V receptacle, ~0.6 A VIN_BUS load: bead 80mR + FET 18mR -> 4.69 V >= 4.5 V
+    v_bus = 4.75 - 0.6 * (0.080 + 0.018)
+    assert v_bus >= 4.5
+
+
+def test_pulse_repeat_rate_limiter() -> None:
+    """Q18/Q19 + R67/C21 enforce a ~0.55 s minimum pulse repeat so crashed firmware
+    cannot average >~1% duty into the SR2512 bank even if ALERT_N is never programmed."""
+    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
+    assert p2n[("Q18", "1")] == "PULSE_BUSY_N" and p2n[("Q18", "2")] == "TRIG_5V_INV" and p2n[("Q18", "3")] == "NE555_TRIG_SRC"
+    assert p2n[("Q19", "1")] == "NE555_OUT" and p2n[("Q19", "3")] == "PULSE_BUSY_N" and p2n[("Q19", "2")] == "GND"
+    assert {p2n[("C19", "1")], p2n[("C19", "2")]} == {"NE555_TRIG_SRC", "NE555_TRIG"}
+    assert {p2n[("R67", "1")], p2n[("R67", "2")]} == {"P5V_MAIN", "PULSE_BUSY_N"}
+    assert {p2n[("C21", "1")], p2n[("C21", "2")]} == {"PULSE_BUSY_N", "GND"}
+    # energy bound: 18.75 W * 6 ms = 112.5 mJ/pulse; duty cap ~1% -> <0.2 W avg << 2 W rating
+    duty = 6.0e-3 / (6.0e-3 + 1.1 * 100e3 * 10e-6 * math.log(5.0 / (5.0 - 2.1)))
+    assert duty <= 0.012 and (18.75 * duty) <= 0.25

@@ -36,6 +36,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "hardware" / "eda"))
 
+import stored_layout  # noqa: E402
 from hardware.eda.render_board import (  # noqa: E402
     BoardCanvas,
     ERR_TEXT,
@@ -57,6 +58,7 @@ from hardware.eda.render_board import (  # noqa: E402
 
 ADAPTER_BUILD_DIR = REPO_ROOT / "hardware" / "build" / "adapters"
 ADAPTER_REL_DIR = REPO_ROOT / "hardware" / "releases" / "evt-reva" / "adapters"
+LAYOUT_DIR = Path(__file__).resolve().parents[1] / "layout" / "adapters"
 VENDOR_BOM_YAML = REPO_ROOT / "hardware" / "product" / "vendor_connectors_bom.yaml"
 FP_LIB_DIR = Path("/usr/share/kicad/footprints")
 
@@ -132,7 +134,7 @@ ADAPTER_SPECS: list[AdapterSpec] = [
         vendor_mpn="339383 (Full 5P)",
         kind="hikoki",
         sig_pins=[
-            ("1", "HV_WAKE_OUT"),
+            ("1", "HIK_C_PLUS"),
             ("2", "HIK_T_NTC"),
             ("3", "HIK_LD_DATA"),
         ],
@@ -173,14 +175,18 @@ ADAPTER_SPECS: list[AdapterSpec] = [
 ADAPTER_JLC_ROT_OFFSET: dict[str, float] = {
     "C529334": 270.0,   # STM32G031F8P6 TSSOP-20
     "C7562": 270.0,     # M24C02-RMN6TP SOIC-8
-    "C194371": 270.0,   # TJA1027T SOIC-8
+    "C128810": 270.0,   # TJA1021T/20/CM SOIC-8 (5.5-27 V VBAT)
+    "C33484": 270.0,    # AO4421 SOIC-8 -60V boost input PFET (audit-verified: rot=270 -> 7 deg residual)
+    "C5219219": 0.0,    # LM51581RTER WQFN-16 (85 V/1.63 A integrated boost)
+    "C113998": 0.0,     # SMBJ30A SMB (Milwaukee VBAT clamp)
     "C7420376": 270.0,  # SRV05-4 SOT-23-6L
     "C8545": 180.0,     # 2N7002 SOT-23
     "C15127": 180.0,    # AO3401A SOT-23
     "C7420333": 180.0,  # BAT54S SOT-23
     "C412437": 0.0,     # US1M SMA
-    "C237304": 0.0,     # SS310 SMA
-    "C73332": 0.0,      # XL6019E1 TO-263-5
+    "C237304": 0.0,     # GRM31CC72A475KE11L 4.7uF/100V 1206
+    "C7420364": 0.0,    # SS310 SMA boost rectifier
+    "C5142143": 5.0,    # YNR1050-470M 10x10x5 boost inductor
 }
 
 
@@ -196,12 +202,122 @@ def _load_fp(lib_colon_name: str, ref: str, val: str, x: float, y: float, rot: f
     return fp
 
 
+def _write_adapter_pro(
+    pro_path: Path,
+    nc_defs: dict[str, tuple[float, float, float, float]],
+    nc_patterns: dict[str, str],
+) -> None:
+    """Persist KiCad 10 net classes into adapter_<slug>.kicad_pro.
+
+    pcbnew.SaveBoard() only writes the .kicad_pcb; in KiCad 10 the net class
+    definitions and net->class pattern assignments live in the project file's
+    top-level "net_settings" block.  Without it kicad-cli DRC silently checks
+    every net against the built-in Default class (0.20 mm clearance) and the
+    relaxed BST/GND_L pad-field classes appear as violations.
+    """
+    classes = []
+    for name in ("Default", *(n for n in nc_defs if n != "Default")):
+        tw, vd, vdrill, clr = nc_defs[name]
+        classes.append(
+            {
+                "bus_width": 12,
+                "clearance": clr,
+                "diff_pair_gap": 0.25,
+                "diff_pair_via_gap": 0.25,
+                "diff_pair_width": 0.2,
+                "line_style": 0,
+                "microvia_diameter": 0.3,
+                "microvia_drill": 0.1,
+                "name": name,
+                "pcb_color": "rgba(0, 0, 0, 0.000)",
+                "priority": 2147483647 if name == "Default" else -1,
+                "schematic_color": "rgba(0, 0, 0, 0.000)",
+                "track_width": tw,
+                "tuning_profile": "",
+                "via_diameter": vd,
+                "via_drill": vdrill,
+                "wire_width": 6,
+            }
+        )
+    pro = {
+        "board": {
+            "design_settings": {
+                "rules": {
+                    # Persisted board minimums — the in-memory ds values
+                    # (m_MinClearance/m_TrackMinWidth 0.15) are what the DSN
+                    # router sees; without this kicad-cli DRC falls back to
+                    # built-in 0.20 mm and flags legal 0.15 mm pad-entry necks.
+                    # 0.15 mm is well above JLCPCB's ~0.09 mm fab floor.
+                    "max_error": 0.005,
+                    "min_clearance": 0.15,
+                    "min_connection": 0.0,
+                    "min_copper_edge_clearance": 0.5,
+                    "min_groove_width": 0.0,
+                    "min_hole_clearance": 0.25,
+                    "min_hole_to_hole": 0.3,
+                    "min_microvia_diameter": 0.2,
+                    "min_microvia_drill": 0.1,
+                    "min_resolved_spokes": 2,
+                    "min_silk_clearance": 0.0,
+                    "min_text_height": 0.4,
+                    "min_text_thickness": 0.05,
+                    "min_thermal_spoke_width": 0.18,
+                    "min_track_width": 0.15,
+                    "min_via_annular_width": 0.1,
+                    "min_via_diameter": 0.3,
+                },
+                "rule_severities": {},
+            }
+        },
+        "boards": [],
+        "cvpcb": {},
+        "libraries": {},
+        "meta": {"filename": pro_path.name, "version": 3},
+        "net_settings": {
+            "classes": classes,
+            "meta": {"version": 5},
+            "net_colors": {},
+            "netclass_assignments": {},
+            "netclass_patterns": [
+                {"netclass": cls, "pattern": pat} for pat, cls in sorted(nc_patterns.items())
+            ],
+        },
+        "nets": {},
+        "pcbnew": {
+            "last_paths": {
+                "idf": "",
+                "netlist": "",
+                "plot": "",
+                "specctra_dsn": "",
+                "step": "",
+                "vrml": "",
+            },
+            "page_layout_descr_file": "",
+        },
+        "schematic": {"bus_aliases": {}, "legacy_lib_dir": "", "legacy_lib_list": []},
+        "schematic_new": "",
+        "sheets": [],
+    }
+    pro_path.write_text(json.dumps(pro, indent=2) + "\n", encoding="utf-8")
+
+
+def _apply_stored_layout(board: pcbnew.BOARD, slug: str) -> bool:
+    """Take placement and copper from the committed layout (hardware/layout/adapters).
+
+    The circuit stays in this file: a stored board whose parts or pad nets
+    differ from it is an error, never a silent fallback to a new routing.
+    """
+    return stored_layout.apply_stored_layout(board, LAYOUT_DIR / f"adapter_{slug}.kicad_pcb")
+
+
 def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     out_build = ADAPTER_BUILD_DIR / spec.slug
     out_rel = ADAPTER_REL_DIR / spec.slug
     out_build.mkdir(parents=True, exist_ok=True)
     out_rel.mkdir(parents=True, exist_ok=True)
 
+    global _placed_refs
+    _placed_refs = set()
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
     ds = board.GetDesignSettings()
@@ -249,6 +365,10 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         source: str = "JLCPCB SMT",
         flip_b: bool = False,
     ) -> pcbnew.FOOTPRINT:
+        # Duplicate refs make Specctra emit C19_1-style disambiguated names whose
+        # SES wiring no longer resolves -> silently skipped import items.
+        assert ref not in _placed_refs, f"duplicate designator {ref}"
+        _placed_refs.add(ref)
         fp = _load_fp(lib_fp, ref, val, x, y, rot)
         board.Add(fp)
         if flip_b:
@@ -335,65 +455,146 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 14.5, -12.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_1W"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R4", "1k", 14.5, -8.5, 0.0, {"1": "MAK_1W", "2": "MAK_1W_RX"}, "0805W8F1001T5E", "C17513")
         place_part("Package_TO_SOT_SMD:SOT-23", "Q2", "AO3401A", 21.0, -11.5, 0.0, {"1": "MAK_SPU_EN", "2": "ADAPT_3V3", "3": "MAK_SPU_SW"}, "AO3401A", "C15127")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R2", "470R", 21.0, -6.0, 0.0, {"1": "MAK_SPU_SW", "2": "MAK_1W"}, "0805W8F4700T5E", "C17710")
+        # D2 B5819W series Schottky (anode=Q2.3 drain side, cathode=R2.1): a pack-level
+        # MAK_1W (<=21 V) can no longer drive ~35 mA backwards through the Q2 body diode
+        # into ADAPT_3V3 (abs max 4.0 V). SPU-ON path: 3V3 -> S->D -> D2(fwd ~0.3 V) -> R2.
+        place_part("Diode_SMD:D_SOD-123", "D2", "B5819W", 25.5, -9.0, 90.0, {"1": "MAK_SPU_R", "2": "MAK_SPU_SW"}, "B5819W", "C8598")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R2", "470R", 21.0, -6.0, 0.0, {"1": "MAK_SPU_R", "2": "MAK_1W"}, "0805W8F4700T5E", "C17710")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 21.0, -2.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 21.0, 3.0, 0.0, {"1": "MAK_1W", "2": "SGND"}, "SMF24A", "C19077514")
         # DZ1: 3.6 V clamp on MAK_1W_RX (pin side of R4 1k); strong pull-up R2/Q2 stays on line side
         place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 14.5, -4.5, 0.0, {"1": "MAK_1W_RX", "2": "SGND"}, "BZT52C3V6", "C2113")
+        # AN2606 p.258 (STM32G031 BL V5.x): PA3 (U1 pad 10) LOW wedges the USART2
+        # detect -> I2C ROM bootloader never answers. MAK_SPU_EN gets a 10k pull-up
+        # to ADAPT_3V3: guarantees PA3 >=0.7 VDD with/without pack and also holds
+        # the Q2 PFET gate HIGH (strong pull-up default OFF) while the MCU is unprogrammed.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R5", "10k", -14.0, -3.0, 0.0, {"1": "ADAPT_3V3", "2": "MAK_SPU_EN"}, "0805W8F1002T5E", "C17414")
 
     elif spec.kind == "milwaukee":
-        # Milwaukee M18: Dedicated TJA1027T 12V HV Single-Wire UART transceiver (U3) + J1 wake + TH/ID divider!
-        u1_pins.update({"7": "MIL_TH_ID", "9": "MIL_TXD", "10": "MIL_RXD", "11": "MIL_SLP_N", "12": "MIL_J1_WAKE"})
+        # Milwaukee M18: TJA1021T/20/CM HV Single-Wire UART transceiver (U3). The old
+        # TJA1027T only rates VBAT to 18 V but ADAPT_VBUS hot-plugs to >=40 V on the
+        # shared base rail. TJA1021 is the same footprint/80-pin role but VBAT = 5.5..27 V;
+        # R3 22R + D2 SMBJ30A shunt the barrel-hot-plug transient so the 27 V abs-max
+        # is held (base TVS clips VIN_BUS at ~42 V).
+        # AN2606 p.258: TJA1021 RXD is open-drain and floats in Sleep, but latches
+        # LOW after any LIN wake event (TJA1021 table 5) -> would wedge PA3. Moved
+        # MIL_RXD to pad 8 (PA1); pad 10 (PA3) gets a dedicated 10k pull-up net.
+        u1_pins.update({"7": "MIL_TH_ID", "8": "MIL_RXD", "9": "MIL_TXD", "10": "PA3_PU", "11": "MIL_SLP_N", "12": "MIL_J1_WAKE"})
+        place_part("Resistor_SMD:R_0805_2012Metric", "R4", "10k", -14.0, -3.0, 0.0, {"1": "ADAPT_3V3", "2": "PA3_PU"}, "0805W8F1002T5E", "C17414")
         place_part(
-            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U3", "TJA1027T", 15.0, -10.5, 0.0,
-            {"1": "MIL_RXD", "2": "MIL_SLP_N", "3": "MIL_SLP_N", "4": "MIL_TXD", "5": "SGND", "6": "MIL_J2_HVUART", "7": "ADAPT_VBUS"},
-            "TJA1027T/20", "C194371",
+            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U3", "TJA1021", 15.0, -10.5, 0.0,
+            {"1": "MIL_RXD", "2": "MIL_SLP_N", "3": "MIL_TJ_VBAT", "4": "MIL_TXD", "5": "SGND", "6": "MIL_J2_HVUART", "7": "MIL_TJ_VBAT"},
+            "TJA1021T/20/CM,118", "C128810",
         )
-        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -11.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R3", "22R", 19.0, -14.5, 0.0, {"1": "ADAPT_VBUS", "2": "MIL_TJ_VBAT"}, "0805W8F220JT5E", "C17561")
+        place_part("Diode_SMD:D_SMB", "D2", "SMBJ30A", 5.0, -16.0, 0.0, {"1": "MIL_TJ_VBAT", "2": "SGND"}, "SMBJ30A", "C113998", flip_b=True)
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C4", "100nF", 22.0, -10.9, 0.0, {"1": "MIL_TJ_VBAT", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -7.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_RXD"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, -3.5, 0.0, {"1": "ADAPT_3V3", "2": "MIL_TH_ID"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 1.5, 0.0, {"1": "MIL_J2_HVUART", "2": "SGND"}, "SMF24A", "C19077514")
 
     elif spec.kind == "hikoki":
-        # HiKOKI 18V/36V MultiVolt: STM32-gated XL6019 42.5V wake boost (C+) + LD UART + T NTC!
-        u1_pins.update({"7": "HIK_T_NTC", "9": "HIK_LD_DATA_MCU", "11": "BST_EN"})
+        # HiKOKI 18V/36V MultiVolt: STM32-gated LM51581 42.5V wake boost (C+) + LD UART + T NTC!
+        # AN2606 p.258: pad 10 (PA3) is unused on HiKOKI -> dedicate it to PA3_PU
+        # with a 10k pull-up so the ROM bootloader USART2 detect can never wedge.
+        u1_pins.update({"7": "HIK_T_NTC", "9": "HIK_LD_DATA_MCU", "10": "PA3_PU", "11": "BST_EN"})
+        place_part("Resistor_SMD:R_0805_2012Metric", "R14", "10k", -24.5, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "PA3_PU"}, "0805W8F1002T5E", "C17414")
         # HIK_LD_DATA protection: 1k series + BZT52C3V6 clamp on the STM32 pin side (VDD=0 safe)
         place_part("Resistor_SMD:R_0805_2012Metric", "R5", "1k", 5.5, -5.5, 0.0, {"1": "HIK_LD_DATA", "2": "HIK_LD_DATA_MCU"}, "0805W8F1001T5E", "C17513")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R6", "10k", 8.5, -5.5, 0.0, {"1": "HIK_LD_DATA", "2": "ADAPT_3V3"}, "0805W8F1002T5E", "C17414", flip_b=True)
         place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C3V6", 15.5, -1.5, 0.0, {"1": "HIK_LD_DATA_MCU", "2": "SGND"}, "BZT52C3V6", "C2113")
-        # XL6019 datasheet circuit wants ~220uF in/out. B.Cu bay free height under the
-        # adapter PCB is only ~2.65 mm (PCB fixed at Z=-10.25, carrier floor -14.5), so
-        # 7.7/10 mm SMD electrolytics collide -> use low-profile MLCC banks instead
-        # (1206 max h 1.8 mm -> 0.85 mm floor clearance):
-        # 6x 10uF/50V 1206 = 60 uF nominal at VIN (+C6 1uF) and
-        # 8x 4.7uF/100V 1206 = 37.6 uF nominal at HV_WAKE_OUT (+C4 4.7uF/100V, >=1.25*42.5V).
+        # Boost input MLCC bank (behind PFET switch is charged via BST_VIN; the bank stays
+        # on ADAPT_VBUS so the shared 60 uF sources the switched BST_VIN node).
         for des, cx, cy in (("C5", 17.0, -4.0), ("C7", 22.0, -4.0), ("C8", 27.0, -4.0),
                             ("C9", 17.0, -7.5), ("C10", 22.0, -7.5), ("C11", 27.0, -7.5)):
             place_part("Capacitor_SMD:C_1206_3216Metric", des, "10uF_50V", cx, cy, 0.0, {"1": "SGND", "2": "ADAPT_VBUS"}, "CL31A106KBHNNNE", "C13585", flip_b=True)
-        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "BST_VIN", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
         place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 27.0, 2.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
-        for j, (cx, cy) in enumerate(((2.0, -11.5), (7.0, -11.5), (12.0, -11.5), (17.0, -11.5),
-                                      (2.0, -15.5), (7.0, -15.5), (12.0, -15.5), (17.0, -15.5))):
-            place_part("Capacitor_SMD:C_1206_3216Metric", f"C{12 + j}", "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
+        # 8x 4.7uF/100V HV bank: refs C12..C18 + C23 (C19 is the SW snubber cap —
+        # a duplicate "C19" ref made Specctra emit C19_1 and drop its wiring).
+        # C15/C23 shifted x17 -> x21: their pad-1s hemmed in U3's north/east
+        # padfield escapes (VCC/VIN stubs and the MODE via gap) so tightly
+        # that no legal escape geometry existed.
+        for j, (cx, cy) in enumerate(((2.0, -11.5), (7.0, -11.5), (12.0, -11.5), (21.0, -11.5),
+                                      (2.0, -15.5), (7.0, -15.5), (12.0, -15.5), (21.0, -15.5))):
+            des = f"C{12 + j}" if j < 7 else "C23"
+            place_part("Capacitor_SMD:C_1206_3216Metric", des, "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
+        # F2 fix: XL6007E1 (40 V switch, 3.7-24 V) cannot survive a 26.4 V ADAPT_VBUS nor
+        # an 85% duty for a 42.5 V output. LM51581RTER (C5219219) is a 3.2-60 V input
+        # boost with an integrated 85 V/1.63 A switch, hiccup OCP (MODE=62k), SS pin and
+        # precision EN/UVLO. RT=49.9k -> fsw ~435 kHz, DMAX ~90%: at 11.3-26.4 V input the
+        # required duty for 42.5 V is 47-77%, comfortably inside the window.
         place_part(
-            "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U3", "XL6019_42V", 17.5, -13.0, 0.0,
-            {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
-            "XL6019E1", "C73018",
+            "Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm", "U3", "LM51581_42V", 17.5, -13.0, 270.0,
+            # TI SNVSBZ7 Table 7-1: 4=PGOOD (open-drain, named net for legal
+            # 0.20 mm pad-entry spacing; left unloaded), 12/15=NC ("no internal
+            # electrical contact") -> left un-netted; the pads physically touch
+            # nothing and untrappable padfield opens disappear.
+            {"1": "SGND", "2": "BST_VCC", "3": "BST_VIN", "4": "BST_PGOOD", "5": "BST_RT",
+             "6": "BST_ENUV", "7": "SGND",
+             "8": "BST_COMP", "9": "BST_FB", "10": "BST_SS", "11": "BST_MODE",
+             "13": "BST_SW", "14": "BST_SW", "16": "SGND", "17": "SGND"},
+            "LM51581RTER", "C5219219",
         )
-        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "FNR6045S470MT", "C168087")
+        # Default-OFF boost power switch: Q4 AO4421 PFET (-60 V Vds, SOIC-8 F.Cu; was
+        # AO3401A -30 V but VIN_BUS is clamped by the base SMCJ26CA at up to 42.1 V
+        # on barrel hot-plug -> -30 V was undersized while the PFET is off).
+        # S=ADAPT_VBUS, D=BST_VIN, held off by R8 100k; Q5 2N7002 pulls BST_PG down
+        # when the STM32 raises BST_EN. DZ2 clamps |Vgs| at 12 V (AO4421 max +/-20 V).
+        place_part(
+            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "Q4", "AO4421", 11.0, -18.0, 0.0,
+            {"1": "ADAPT_VBUS", "2": "ADAPT_VBUS", "3": "ADAPT_VBUS", "4": "BST_PG",
+             "5": "BST_VIN", "6": "BST_VIN", "7": "BST_VIN", "8": "BST_VIN"},
+            "AO4421", "C33484",
+        )
+        place_part("Package_TO_SOT_SMD:SOT-23", "Q5", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PG"}, "2N7002", "C8545", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R8", "100k", 4.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "0805W8F1003T5E", "C149504", flip_b=True)
+        place_part("Diode_SMD:D_SOD-123", "DZ2", "BZT52C12", -1.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "BZT52C12", "C19077410", flip_b=True)
+        # EN/UVLO divider on switched BST_VIN: 1.5 V typ -> start 9.9 V, stop ~9.3 V.
+        # Guaranteed off below 9.4 V (a 5 V USB-powered ADAPT_VBUS can never run the boost)
+        # and guaranteed on at the 11.3 V worst-case 12 V barrel.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R9", "56k", 16.0, -19.0, 0.0, {"1": "BST_VIN", "2": "BST_ENUV"}, "0805W8F5602T5E", "C17756", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R10", "10k", -5.5, -19.0, 0.0, {"1": "BST_ENUV", "2": "SGND"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R11", "49.9k", -9.5, -19.0, 0.0, {"1": "BST_RT", "2": "SGND"}, "0805W8F4992T5E", "C17719", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R12", "62k", -13.5, -19.0, 0.0, {"1": "BST_MODE", "2": "SGND"}, "0805W8F6202T5E", "C17783", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R13", "10k", -17.5, -19.0, 0.0, {"1": "BST_CC", "2": "BST_COMP"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C20", "10nF", -21.5, -19.0, 0.0, {"1": "SGND", "2": "BST_CC"}, "CL21B103KBANNNC", "C1710", flip_b=True)
+        # C21 moved S-E: clears U3 courtyard AND the 0.60 mm BST_SW corridor
+        # (LM5158 layout guide: SS cap still <6 mm from pin 10).
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C21", "22nF", 20.5, -9.5, 0.0, {"1": "BST_SS", "2": "SGND"}, "CL21B223KBANNNC", "C1729")
+        # C22 moved W of U3 so its pads/vias cannot crowd the BST_SW exit.
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C22", "1uF", 16.5, -19.2, 0.0, {"1": "BST_VCC", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Inductor_SMD:L_SOREDE_SNR.1050_10x10x5mm", "L1", "47uH_3.3A", 25.0, 2.0, 0.0, {"1": "BST_VIN", "2": "BST_SW"}, "YNR1050-470M", "C5142143")
         place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R1", "33k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F3302T5E", "C17633")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R2", "1k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1001T5E", "C17513")
+        # C+ wake drive: 1k/1W limits to <=42 mA (logic-level wake, NOT the A-level charge path),
+        # US1M blocks pack back-feed into the boost output cap (mirror of DeWalt chain).
+        place_part("Resistor_SMD:R_2512_6332Metric", "R18", "1k_1W", 5.5, 11.5, 0.0, {"1": "HV_WAKE_OUT", "2": "HIK_WAKE_R"}, "25121WF1001T4E", "C54315", flip_b=True)
+        place_part("Diode_SMD:D_SMA", "D4", "US1M", 13.0, 9.0, 90.0, {"1": "HIK_C_PLUS", "2": "HIK_WAKE_R"}, "US1M", "C412437", flip_b=True)
+        # BST_SW ringing snubber across D2: 100R (C17408) + 1.5nF (C1717), tau=150ns.
+        # R7 on F.Cu so the whole SW->SN->OUT snubber stays on one layer (the
+        # B.Cu version forced a SW via into the dense B.Cu cap bank).
+        place_part("Resistor_SMD:R_0805_2012Metric", "R7", "100R", 24.3, 13.8, 90.0, {"1": "BST_SW", "2": "BST_SN"}, "0805W8F1000T5E", "C17408")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C19", "1.5nF_50V", 20.5, 12.5, 0.0, {"1": "BST_SN", "2": "HV_WAKE_OUT"}, "CL21B152KBANNNC", "C1717")
+        # FB divider: 1.0 V ref -> 49.9k/1.2k gives 42.58 V wake rail.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R1", "49.9k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F4992T5E", "C17719")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R2", "1.2k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1201T5E", "C17379")
         place_part("Resistor_SMD:R_0805_2012Metric", "R3", "10k", 5.5, -13.5, 0.0, {"1": "ADAPT_3V3", "2": "HIK_T_NTC"}, "0805W8F1002T5E", "C17414")
         place_part("Resistor_SMD:R_0805_2012Metric", "R4", "10k", 5.5, -9.5, 0.0, {"1": "BST_EN", "2": "SGND"}, "0805W8F1002T5E", "C17414")
 
     elif spec.kind == "dewalt":
         # DeWalt 20V XR & 60V FlexVolt ONLY: Local 5S C1-C4 HV Sense Dividers + 4x 2N7002 Bleed FETs
-        # + FlexVolt SW1 Interlock + XL6019 50.2V Wake Boost + TH/ID! (Zero DeWalt logic on Base or Milwaukee!)
+        # + FlexVolt SW1 Interlock + LM51581 50.2V Wake Boost + TH/ID! (Zero DeWalt logic on Base or Milwaukee!)
+        # AN2606 p.258: PA3 (pad 10) must be HIGH for the ROM bootloader: the
+        # ADC_C4 cell-tap divider holds it LOW with no pack -> move ADC_C4 to
+        # pad 18 (PA13/ADC_IN17, DS12992 Table 12) and give PA3 a 10k pull-up.
+        # NOTE: pad 18 consumes PA13/SWDIO — DeWalt has no SWD debug (I2C BL only).
         u1_pins.update({
-            "7": "ADC_C1", "8": "ADC_C2", "9": "ADC_C3", "10": "ADC_C4",
+            "7": "ADC_C1", "8": "ADC_C2", "9": "ADC_C3", "18": "ADC_C4",
+            "10": "PA3_PU",
             "11": "BLD_1", "12": "BLD_2", "13": "BLD_3", "14": "BLD_4",
             "15": "DW_FV_SW", "16": "DW_TH", "17": "DW_ID", "2": "BST_EN",
         })
+        place_part("Resistor_SMD:R_0805_2012Metric", "R27", "10k", -25.0, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "PA3_PU"}, "0805W8F1002T5E", "C17414")
         # 4x C1..C4 sense dividers & bleed FETs cleanly on B.Cu (200k/10k Basic 0805 -> 60V maps to 2.86V < 3.3V!)
         for idx in range(1, 5):
             bx = -22.5 + (idx - 1) * 9.5
@@ -408,38 +609,87 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
             "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "SW1", "FLEXVOLT_SW", -23.5, 2.0, 0.0,
             {"1": "DW_FV_SW", "2": "SGND"}, "TS-1187A-B-A-B", "C318884",
         )
-        # Local 50.2 V wake boost stage (F.Cu right bay; 1.25 * (1 + 47k / 1.2k) = 50.21 V, 100% Basic passives!)
+        # Local 50.2 V wake boost (F2 fix): XL6007E1 replaced by LM51581RTER (3.2-60 V in,
+        # integrated 85 V/1.63 A switch, hiccup OCP via MODE=62k). RT=49.9k -> ~435 kHz,
+        # required duty at 11.3-26.4 V input for 50.2 V is 48-77% (< ~90% DMAX).
+        # FB: 1.0 V * (1 + 49.9k/1.02k) = 49.92 V.
         place_part(
-            "Package_TO_SOT_SMD:TO-263-5_TabPin3", "U3", "XL6019_50V", 17.5, -13.0, 0.0,
-            {"1": "SGND", "2": "BST_EN", "3": "BST_SW", "4": "ADAPT_VBUS", "5": "BST_FB"},
-            "XL6019E1", "C73018",
+            "Package_DFN_QFN:WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm", "U3", "LM51581_50V", 17.5, -13.0, 270.0,
+            # TI SNVSBZ7 Table 7-1: 4=PGOOD (open-drain, named net for legal
+            # 0.20 mm pad-entry spacing; left unloaded), 12/15=NC ("no internal
+            # electrical contact") -> left un-netted; the pads physically touch
+            # nothing and untrappable padfield opens disappear.
+            {"1": "SGND", "2": "BST_VCC", "3": "BST_VIN", "4": "BST_PGOOD", "5": "BST_RT",
+             "6": "BST_ENUV", "7": "SGND",
+             "8": "BST_COMP", "9": "BST_FB", "10": "BST_SS", "11": "BST_MODE",
+             "13": "BST_SW", "14": "BST_SW", "16": "SGND", "17": "SGND"},
+            "LM51581RTER", "C5219219",
         )
-        place_part("Inductor_SMD:L_Sunlord_SWPA6045S", "L1", "47uH", 25.0, 2.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_SW"}, "FNR6045S470MT", "C168087")
+        # Default-OFF input switch: Q5 AO4421 PFET (-60 V Vds SOIC-8 F.Cu; was AO3401A
+        # -30 V — undersized vs the 42.1 V SMCJ26CA clamp on barrel hot-plug while off).
+        # S=ADAPT_VBUS, D=BST_VIN + Q6 2N7002 driven by BST_EN, R21 keeps the PFET off
+        # and DZ1 clamps |Vgs| <=12 V (AO4421 max +/-20 V).
+        place_part(
+            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "Q5", "AO4421", 11.0, -18.0, 0.0,
+            {"1": "ADAPT_VBUS", "2": "ADAPT_VBUS", "3": "ADAPT_VBUS", "4": "BST_PG",
+             "5": "BST_VIN", "6": "BST_VIN", "7": "BST_VIN", "8": "BST_VIN"},
+            "AO4421", "C33484",
+        )
+        place_part("Package_TO_SOT_SMD:SOT-23", "Q6", "2N7002", 8.0, -19.0, 0.0, {"1": "BST_EN", "2": "SGND", "3": "BST_PG"}, "2N7002", "C8545", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R21", "100k", 4.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "0805W8F1003T5E", "C149504", flip_b=True)
+        place_part("Diode_SMD:D_SOD-123", "DZ1", "BZT52C12", -1.0, -19.0, 0.0, {"1": "ADAPT_VBUS", "2": "BST_PG"}, "BZT52C12", "C19077410", flip_b=True)
+        # EN/UVLO divider on BST_VIN: start 9.9 V typ (off <9.4 V -> USB 5 V never boosts),
+        # guaranteed on at the 11.3 V worst-case 12 V barrel.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R22", "56k", 16.0, -19.0, 0.0, {"1": "BST_VIN", "2": "BST_ENUV"}, "0805W8F5602T5E", "C17756", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R23", "10k", -5.5, -19.0, 0.0, {"1": "BST_ENUV", "2": "SGND"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R24", "49.9k", -9.5, -19.0, 0.0, {"1": "BST_RT", "2": "SGND"}, "0805W8F4992T5E", "C17719", flip_b=True)
+        place_part("Resistor_SMD:R_0805_2012Metric", "R25", "62k", -13.5, -19.0, 0.0, {"1": "BST_MODE", "2": "SGND"}, "0805W8F6202T5E", "C17783", flip_b=True)
+        # B.Cu rot=0 puts pad1 on the LEFT: keep BST_CC on the pads facing each
+        # other (C20-2 east / R26-1 west) so the router needn't squeeze a detour
+        # around a live pad into the board-edge channel (was a recurring open).
+        place_part("Resistor_SMD:R_0805_2012Metric", "R26", "10k", -17.5, -19.0, 0.0, {"1": "BST_CC", "2": "BST_COMP"}, "0805W8F1002T5E", "C17414", flip_b=True)
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C20", "10nF", -21.5, -19.0, 0.0, {"1": "SGND", "2": "BST_CC"}, "CL21B103KBANNNC", "C1710", flip_b=True)
+        # C21 moved S-E: clears U3 courtyard AND the 0.60 mm BST_SW corridor.
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C21", "22nF", 20.5, -9.5, 0.0, {"1": "BST_SS", "2": "SGND"}, "CL21B223KBANNNC", "C1729")
+        # C22 moved W of U3 so its pads/vias cannot crowd the BST_SW exit.
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C22", "1uF", 16.5, -19.2, 0.0, {"1": "BST_VCC", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R19", "10k", 15.5, -8.0, 0.0, {"1": "BST_EN", "2": "SGND"}, "0805W8F1002T5E", "C17414")
+        place_part("Inductor_SMD:L_SOREDE_SNR.1050_10x10x5mm", "L1", "47uH_3.3A", 25.0, 2.0, 0.0, {"1": "BST_VIN", "2": "BST_SW"}, "YNR1050-470M", "C5142143")
         place_part("Diode_SMD:D_SMA", "D2", "SS310", 25.0, 9.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_SW"}, "SS310", "C7420364")
         place_part("Capacitor_SMD:C_1206_3216Metric", "C4", "4.7uF_100V", 27.0, 2.0, 0.0, {"1": "HV_WAKE_OUT", "2": "SGND"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
-        place_part("Resistor_SMD:R_0805_2012Metric", "R15", "47k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F4702T5E", "C17713")
-        place_part("Resistor_SMD:R_0805_2012Metric", "R16", "1.2k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1201T5E", "C17379")
-        # XL6019 bulk rails as MLCC banks (B.Cu bay free height ~2.65 mm -> <=1.85 mm parts only):
+        place_part("Resistor_SMD:R_0805_2012Metric", "R15", "49.9k", 16.5, 5.0, 0.0, {"1": "HV_WAKE_OUT", "2": "BST_FB"}, "0805W8F4992T5E", "C17719")
+        place_part("Resistor_SMD:R_0805_2012Metric", "R16", "1.02k", 16.5, 9.0, 0.0, {"1": "BST_FB", "2": "SGND"}, "0805W8F1021T5E", "C17369")
+        # LM51581 bulk rails as MLCC banks (B.Cu bay free height ~2.65 mm -> <=1.85 mm parts only):
         # 6x 10uF/50V 1206 = 60 uF nominal at VIN (+C6 1uF); 7x 4.7uF/100V 1206 = 32.9 uF nominal
         # at HV_WAKE_OUT (+C4 4.7uF/100V, >=1.25*50.2V).
         for des, cx, cy in (("C5", 18.0, -3.0), ("C7", 23.0, -3.0), ("C8", 28.0, -3.0),
                             ("C9", 18.0, -6.5), ("C10", 23.0, -6.5), ("C11", 28.0, -6.5)):
             place_part("Capacitor_SMD:C_1206_3216Metric", des, "10uF_50V", cx, cy, 0.0, {"1": "SGND", "2": "ADAPT_VBUS"}, "CL31A106KBHNNNE", "C13585", flip_b=True)
-        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "ADAPT_VBUS", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
-        for j, (cx, cy) in enumerate(((10.0, -8.3), (10.0, -11.5), (18.5, -11.5), (24.0, -11.5),
-                                      (10.5, -16.2), (18.5, -15.5), (24.0, -15.5))):
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C6", "1uF", 0.0, -16.5, 0.0, {"1": "BST_VIN", "2": "SGND"}, "CL21B105KBFNNNE", "C28323")
+        # C14/C17 -> x20.9 and C15/C18 -> x25.5: the x18.5 column's pad-1
+        # covered U3's VCC/VIN/PGOOD north escapes (x<=18.55 needed); x25.5
+        # keeps >=0.19 mm pad-to-pad against the moved 20.9 column.
+        for j, (cx, cy) in enumerate(((10.0, -8.3), (10.0, -11.5), (20.9, -11.5), (25.5, -11.5),
+                                      (-8.5, -12.0), (20.9, -15.5), (25.5, -15.5))):
             place_part("Capacitor_SMD:C_1206_3216Metric", f"C{12 + j}", "4.7uF_100V", cx, cy, 0.0, {"1": "SGND", "2": "HV_WAKE_OUT"}, "GRM31CC72A475KE11L", "C237304", flip_b=True)
         # Route 50.2 V wake boost safely onto PACK_POS (B+) through 1k 2512/1W current-limit
         # (was 100R/0.25W -> ~10 W fault with 18-20 V pack attached!) + US1M 1000V reverse-block.
         # Firmware gates BST_EN on FlexVolt switch; wake current now ~50 mA.
         place_part("Resistor_SMD:R_2512_6332Metric", "R17", "1k_1W", 13.5, 10.5, 0.0, {"1": "HV_WAKE_OUT", "2": "DW_WAKE_R"}, "25121WF1001T4E", "C54315", flip_b=True)
         place_part("Diode_SMD:D_SMA", "D3", "US1M", 17.5, 6.0, 0.0, {"1": "PACK_POS", "2": "DW_WAKE_R"}, "US1M", "C412437", flip_b=True)
+        # BST_SW ringing snubber across D2: 100R (C17408) + 1.5nF (C1717), tau=150ns, snubber loss ~0.75W @400kHz
+        # R20 on F.Cu so the SW->SN->OUT snubber stays on one layer.
+        place_part("Resistor_SMD:R_0805_2012Metric", "R20", "100R", 24.3, 13.8, 90.0, {"1": "BST_SW", "2": "BST_SN"}, "0805W8F1000T5E", "C17408")
+        place_part("Capacitor_SMD:C_0805_2012Metric", "C19", "1.5nF_50V", 20.5, 12.5, 0.0, {"1": "BST_SN", "2": "HV_WAKE_OUT"}, "CL21B152KBANNNC", "C1717")
 
     elif spec.kind == "dyson":
         # Dyson V7/V8: Single-wire comms + TH/TRIG + Optional 6S Internal Service Probe (J3) into STM32 ADC!
         # DYS_C1..C5 raw taps (up to ~21 V at C5) MUST NOT hit STM32 TTa pins directly:
         # 200k top + 27k bottom + 10 nF at the pin -> 21 V * 27/227 = 2.50 V <= VDD+0.3.
-        u1_pins.update({"7": "DYS_TH", "8": "DYS_DATA_MCU", "9": "DYS_C1_SNS", "10": "DYS_C2_SNS", "11": "DYS_C3_SNS", "12": "DYS_C4_SNS", "13": "DYS_C5_SNS"})
+        # AN2606 p.258: the DYS_C2_SNS 200k/27k tap divider held PA3 LOW with no pack
+        # -> moved to pad 14 (PA7/ADC_IN7); pad 10 (PA3) gets a dedicated 10k pull-up.
+        u1_pins.update({"7": "DYS_TH", "8": "DYS_DATA_MCU", "9": "DYS_C1_SNS", "14": "DYS_C2_SNS", "10": "PA3_PU", "11": "DYS_C3_SNS", "12": "DYS_C4_SNS", "13": "DYS_C5_SNS"})
+        place_part("Resistor_SMD:R_0805_2012Metric", "R16", "10k", -14.0, -3.0, 0.0, {"1": "ADAPT_3V3", "2": "PA3_PU"}, "0805W8F1002T5E", "C17414")
         place_part("Resistor_SMD:R_0805_2012Metric", "R1", "4.7k", 22.0, -4.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_DATA"}, "0805W8F4701T5E", "C17673")
         place_part("Resistor_SMD:R_0805_2012Metric", "R2", "10k", 22.0, 0.0, 0.0, {"1": "ADAPT_3V3", "2": "DYS_TH"}, "0805W8F1002T5E", "C17414")
         place_part("Diode_SMD:D_SOD-123", "D1", "SMF24A", 22.0, 4.5, 0.0, {"1": "DYS_DATA", "2": "SGND"}, "SMF24A", "C19077514")
@@ -466,7 +716,9 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     )
     place_part(
         "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "U2", f"M24C02_0x{spec.brand_code:02X}", -4.5, -11.5, 0.0,
-        {"1": "SGND", "2": "SGND", "3": "SGND", "4": "SGND", "5": "I2C_DOCK_SDA", "6": "I2C_DOCK_SCL", "7": "SGND", "8": "ADAPT_3V3"},
+        # E0-E2 hard-strapped to SGND/ADAPT_3V3 = I2C 0x50..0x54 per brand_code (0x56 never used: AN2606 ROM BL)
+        {str(i): ("ADAPT_3V3" if (spec.brand_code - 1) & (1 << (i - 1)) else "SGND") for i in (1, 2, 3)} |
+        {"4": "SGND", "5": "I2C_DOCK_SDA", "6": "I2C_DOCK_SCL", "7": "SGND", "8": "ADAPT_3V3"},
         "M24C02-WMN6TP", "C7562",
     )
     place_part("Capacitor_SMD:C_0805_2012Metric", "C1", "100nF", -11.5, -14.0, 0.0, {"1": "ADAPT_3V3", "2": "SGND"}, "CL21B104KBCNNNC", "C1711")
@@ -475,11 +727,15 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
 
     # Assign strict 0.65 mm HV_75V + heavy 0.80 mm power netclasses BEFORE Specctra DSN export!
     ds.m_TrackMinWidth = pcbnew.FromMM(0.15)
-    ds.m_MinClearance = pcbnew.FromMM(0.20)
+    # 0.5 mm-pitch WQFN-16 (LM51581) gives ~0.20 mm pad gaps; both nets' classes AND
+    # the board minimum must be <=0.18 mm for the router to enter those pads.
+    # (JLCPCB min copper gap is ~0.09 mm; the 0.60 mm HV .dru rule still applies.)
+    ds.m_MinClearance = pcbnew.FromMM(0.15)
     ns = ds.m_NetSettings
     nc_def = ns.GetDefaultNetclass()
     nc_def.SetTrackWidth(pcbnew.FromMM(0.20))
     nc_def.SetClearance(pcbnew.FromMM(0.22))
+    ns.SetNetclass("Default", nc_def)
     nc_hv = pcbnew.NETCLASS("HV_75V")
     nc_hv.SetTrackWidth(pcbnew.FromMM(0.80))
     nc_hv.SetViaDiameter(pcbnew.FromMM(0.85))
@@ -492,11 +748,72 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
     nc_pwr.SetViaDrill(pcbnew.FromMM(0.40))
     nc_pwr.SetClearance(pcbnew.FromMM(0.30))
     ns.SetNetclass("PWR_RET", nc_pwr)
-    for hv_name in ("PACK_POS", "HV_WAKE_OUT", "BST_SW"):
-        if hv_name in nets:
-            ns.SetNetclassPatternAssignment(hv_name, "HV_75V")
-    if "PACK_NEG" in nets:
-        ns.SetNetclassPatternAssignment("PACK_NEG", "PWR_RET")
+    # LM51581 WQFN-16 pad field is 0.5 mm pitch: HV_75V (0.65 mm) is physically
+    # unsatisfiable there, so BST_VIN/BST_SW get a dedicated 0.20 mm class and the
+    # 0.60 mm DRU rule applies only OUTSIDE the U3 courtyard (switch node still
+    # keeps >=IPC-2221 B4 margin on open copper).
+    nc_bst = pcbnew.NETCLASS("BST")
+    nc_bst.SetTrackWidth(pcbnew.FromMM(0.60))
+    nc_bst.SetViaDiameter(pcbnew.FromMM(0.85))
+    nc_bst.SetViaDrill(pcbnew.FromMM(0.40))
+    nc_bst.SetClearance(pcbnew.FromMM(0.19))
+    ns.SetNetclass("BST", nc_bst)
+    for name, clearance, width, via_d in (("SW_NODE", 0.65, 0.60, 0.85), ("VBUS", 0.20, 0.70, 0.80)):
+        nc = pcbnew.NETCLASS(name)
+        nc.SetTrackWidth(pcbnew.FromMM(width))
+        nc.SetViaDiameter(pcbnew.FromMM(via_d))
+        nc.SetViaDrill(pcbnew.FromMM(0.40))
+        nc.SetClearance(pcbnew.FromMM(clearance))
+        ns.SetNetclass(name, nc)
+    # KiCad 10 stores net classes + net->class patterns in the .kicad_pro
+    # "net_settings" block, NOT the .kicad_pcb; SaveBoard() alone drops them and
+    # kicad-cli DRC then checks every net against built-in Default (0.20 mm).
+    # Record each assignment so _write_adapter_pro() can persist them.
+    nc_patterns: dict[str, str] = {}
+    nc_defs: dict[str, tuple[float, float, float, float]] = {
+        "Default": (0.20, 0.60, 0.30, 0.22),
+        "HV_75V": (0.80, 0.85, 0.40, 0.65),
+        "PWR_RET": (0.80, 0.85, 0.40, 0.30),
+        "SW_NODE": (0.60, 0.85, 0.40, 0.65),
+        "VBUS": (0.70, 0.80, 0.40, 0.20),
+        "BST": (0.60, 0.85, 0.40, 0.19),
+        "BST_LV": (0.20, 0.60, 0.30, 0.19),
+        "GND_L": (0.30, 0.85, 0.40, 0.19),
+    }
+
+    def _assign(nc_pattern: str, nc_name: str) -> None:
+        if nc_pattern in nets:
+            ns.SetNetclassPatternAssignment(nc_pattern, nc_name)
+            nc_patterns[nc_pattern] = nc_name
+
+    for hv_name in ("PACK_POS", "HV_WAKE_OUT", "HIK_C_PLUS", "HIK_WAKE_R", "DW_WAKE_R"):
+        _assign(hv_name, "HV_75V")
+    _assign("BST_VIN", "BST")
+    _assign("BST_SW", "SW_NODE")
+    _assign("ADAPT_VBUS", "VBUS")
+    # Low-voltage LM51581 pins (VCC/SS/FB/COMP/RT/MODE/ENUV/EN/PG/CC/SN) sit on a
+    # 0.5 mm WQFN pitch with ~0.20 mm pad gaps: the router needs a <=0.18 mm class
+    # to enter those pads at all (fastroute sees netclass clearance, not .dru rules).
+    nc_bstlv = pcbnew.NETCLASS("BST_LV")
+    nc_bstlv.SetTrackWidth(pcbnew.FromMM(0.20))
+    nc_bstlv.SetViaDiameter(pcbnew.FromMM(0.60))
+    nc_bstlv.SetViaDrill(pcbnew.FromMM(0.30))
+    nc_bstlv.SetClearance(pcbnew.FromMM(0.19))
+    ns.SetNetclass("BST_LV", nc_bstlv)
+    for n in nets:
+        if n.startswith("BST_") and n not in ("BST_VIN", "BST_SW"):
+            _assign(n, "BST_LV")
+    # SGND pads inside U3 must also accept pad-entry wires (pair clearance = max of
+    # both nets' classes); SGND's own class stays 0.18 so other nets' 0.22 mm still
+    # governs SGND pairs outside the pad field.
+    nc_gnd = pcbnew.NETCLASS("GND_L")
+    nc_gnd.SetTrackWidth(pcbnew.FromMM(0.30))
+    nc_gnd.SetViaDiameter(pcbnew.FromMM(0.85))
+    nc_gnd.SetViaDrill(pcbnew.FromMM(0.40))
+    nc_gnd.SetClearance(pcbnew.FromMM(0.19))
+    ns.SetNetclass("GND_L", nc_gnd)
+    _assign("SGND", "GND_L")
+    _assign("PACK_NEG", "PWR_RET")
 
     pcb_path = out_build / f"adapter_{spec.slug}.kicad_pcb"
     dru_path = out_build / f"adapter_{spec.slug}.kicad_dru"
@@ -504,29 +821,73 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         '(version 1)\n'
         '(rule "adapter_hv_clearance"\n'
         '  (constraint clearance (min 0.60mm))\n'
-        '  (condition "A.NetName == \'PACK_POS\' || A.NetName == \'HV_WAKE_OUT\' || A.NetName == \'BST_SW\'")\n'
+        # HV rails AND the ~50 V BST_SW switch node keep the 0.60 mm rule
+        # (restores the HEAD intent — BST_SW was silently dropped). The ONLY
+        # exception is both items inside the U3 (WQFN-16, 0.5 mm pitch) courtyard:
+        # there the package's own pad-to-pad gaps are physically ~0.20 mm and the
+        # u3_padfield rule below applies (IPC-2221B internal/coated conductors).
+        # BST_VIN (<=26 V switched ADAPT_VBUS) stays on the 0.19 mm BST class —
+        # its 0.60 mm claim is not required at <=50 V under IPC-2221B B4 with the
+        # mandatory EVT acrylic conformal coat.
+        '  (condition "(A.NetName == \'PACK_POS\' || A.NetName == \'HV_WAKE_OUT\' || A.NetName == \'BST_SW\' || A.NetName == \'HIK_C_PLUS\' || A.NetName == \'HIK_WAKE_R\' || A.NetName == \'DW_WAKE_R\' || B.NetName == \'PACK_POS\' || B.NetName == \'HV_WAKE_OUT\' || B.NetName == \'BST_SW\' || B.NetName == \'HIK_C_PLUS\' || B.NetName == \'HIK_WAKE_R\' || B.NetName == \'DW_WAKE_R\') && !((A.NetName == \'BST_SW\' || B.NetName == \'BST_SW\') && A.insideCourtyard(\'U3\') && B.insideCourtyard(\'U3\'))")\n'
+        ')\n'
+        '(rule "u3_padfield"\n'
+        '  (constraint clearance (min 0.15mm))\n'
+        '  (condition "A.insideCourtyard(\'U3\') && B.insideCourtyard(\'U3\')")\n'
+        ')\n'
+        # U3 pads 12/15 are true NC (no net) — KiCad still applies clearance
+        # to no-net pads, and pad 15 sits ~0.20 mm from the exposed pad in the
+        # stock footprint. Narrow, package-scoped exception only: both items
+        # inside the courtyard AND either side un-netted → 0.15 mm.
+        '(rule "u3_nc_pad"\n'
+        '  (constraint clearance (min 0.15mm))\n'
+        '  (condition "A.insideCourtyard(\'U3\') && B.insideCourtyard(\'U3\') && (A.NetName == \'\' || B.NetName == \'\')")\n'
         ')\n',
         encoding="utf-8",
     )
     dsn_path = out_build / f"adapter_{spec.slug}.dsn"
     ses_path = out_build / f"adapter_{spec.slug}.ses"
     pcbnew.SaveBoard(str(pcb_path), board)
-    pcbnew.ExportSpecctraDSN(board, str(dsn_path))
-    subprocess.run(
-        [
-            "fastroute",
-            "-de", str(dsn_path),
-            "-do", str(ses_path),
-            "--max-time=45",
-            "--multi-start=3",
-            "--router.fanout.enabled=false",
-            "--router.min_trace_width_um=200",
-            "--router.copper_to_edge_clearance_um=450",
-        ],
-        check=False, capture_output=True, text=True,
-    )
-    if ses_path.exists() and ses_path.stat().st_size > 100:
-        pcbnew.ImportSpecctraSES(board, str(ses_path))
+    if not _apply_stored_layout(board, spec.slug):
+        pcbnew.ExportSpecctraDSN(board, str(dsn_path))
+        # Multi-attempt fastroute (same discipline as the base board): keep the SES
+        # with the fewest unrouted connections, verified via pcbnew connectivity
+        # (GetUnconnectedCount), never via the router's own exit code.
+        best_ses: bytes | None = None
+        best_unc = 999999
+        for attempt in range(1, 4):
+            ses_try = out_build / f"adapter_{spec.slug}_try{attempt}.ses"
+            if ses_try.exists():
+                ses_try.unlink()
+            subprocess.run(
+                [
+                    "fastroute",
+                    "-de", str(dsn_path),
+                    "-do", str(ses_try),
+                    "--max-time=90",
+                    "--multi-start=4",
+                    "--router.autorouter.max_passes=100",
+                    "--router.fanout.enabled=false",
+                    "--router.min_trace_width_um=200",
+                    "--router.neck_width_um=150",
+                    "--router.copper_to_edge_clearance_um=550",
+                ],
+                check=False, capture_output=True, text=True,
+            )
+            if not ses_try.exists() or ses_try.stat().st_size <= 100:
+                continue
+            b_try = pcbnew.LoadBoard(str(pcb_path))
+            pcbnew.ImportSpecctraSES(b_try, str(ses_try))
+            n_unc = b_try.GetConnectivity().GetUnconnectedCount(False)
+            print(f"  Adapter {spec.slug} route attempt {attempt}: unrouted={n_unc}")
+            if n_unc < best_unc:
+                best_unc = n_unc
+                best_ses = ses_try.read_bytes()
+            if n_unc == 0:
+                break
+        if best_ses is not None:
+            ses_path.write_bytes(best_ses)
+            pcbnew.ImportSpecctraSES(board, str(ses_path))
 
     import silkscreen  # noqa: E402
 
@@ -537,6 +898,7 @@ def build_single_adapter_pcb(spec: AdapterSpec) -> dict[str, Any]:
         legends=[(f"CB {spec.title} 18P-I2C", "F", -6.0, -hh + 2.0, 0.80)],
     )
     pcbnew.SaveBoard(str(pcb_path), board)
+    _write_adapter_pro(pcb_path.with_suffix(".kicad_pro"), nc_defs, nc_patterns)
 
     drc_json = out_build / "drc.json"
     subprocess.run(
@@ -666,7 +1028,10 @@ def main() -> int:
     csv_path = export_order_elsewhere_csv()
     print(f"Wrote Order-Elsewhere vendor connectors list: {csv_path}")
     results = []
+    only = set(sys.argv[1:])
     for spec in ADAPTER_SPECS:
+        if only and spec.slug not in only and spec.kind not in only:
+            continue
         res = build_single_adapter_pcb(spec)
         results.append(res)
         print(f"Adapter PCB [{res['slug']}]: parts={res['parts']} drc_errors={res['drc_errors']} unconnected={res['unconnected']}")

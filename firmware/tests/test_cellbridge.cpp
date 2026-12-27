@@ -17,23 +17,30 @@ class FakePowerHal final : public IPowerStageHal {
 public:
     Millivolts pack_v{19500};
     Milliamps pack_i{0};
-    DeciCelsius temp{245};
     bool ext_24v{true};
     bool hw_fault{false};
     bool flexvolt_closed{false};
     uint8_t last_balance_mask{0};
     bool hv_contactor{false};
+    bool trickle{false};
+    int hv_contactor_calls{0};
+    int trickle_calls{0};
+    int pulse_calls{0};
+    int balance_calls{0};
+
+    int powerOutputCalls() const {
+        return hv_contactor_calls + trickle_calls + pulse_calls + balance_calls;
+    }
 
     Millivolts readPackVoltage() override { return pack_v; }
     Milliamps readPackCurrent() override { return pack_i; }
-    DeciCelsius readPackTemperature() override { return temp; }
     bool isExternal24VPresent() const override { return ext_24v; }
     bool isHardwareFaultLatched() const override { return hw_fault; }
     bool isFlexVoltInterlockClosed() const override { return flexvolt_closed; }
-    void setHvContactor(bool enable) override { hv_contactor = enable; }
-    void setWakeTrickleCurrent(bool) override {}
-    void runLoadPulse(Milliamps, uint16_t) override {}
-    void setBalanceBleedMask(uint8_t cell_mask) override { last_balance_mask = cell_mask; }
+    void setHvContactor(bool enable) override { hv_contactor = enable; ++hv_contactor_calls; }
+    void setWakeTrickleCurrent(bool en) override { trickle = en; ++trickle_calls; }
+    void runLoadPulse(Milliamps, uint16_t) override { ++pulse_calls; }
+    void setBalanceBleedMask(uint8_t cell_mask) override { last_balance_mask = cell_mask; ++balance_calls; }
 };
 
 class FakeCommsHal final : public ICommsBusHal {
@@ -134,6 +141,34 @@ public:
     void beep(uint16_t, uint16_t) override { ++beep_count; }
 };
 
+// Adapter-mailbox double: serves the pack NTC reading the base cannot
+// measure itself. temp_state: 0 absent, 1 ok, 2 open, 3 short.
+class FakeAdapterBridge final : public IAdapterBridge {
+public:
+    bool fail_read{false};
+    uint8_t temp_state{1};
+    int16_t temp_deci_c{210};   // 21.0 C
+
+    bool discoverAndSync(SmartAdapterIdentity&) override { return true; }
+    bool readTelemetry(NormalizedAdapterTelemetry& out) override {
+        if (fail_read) { return false; }
+        out.temp_state = temp_state;
+        out.temp_deci_c = temp_deci_c;
+        out.interlock_closed = true;
+        return true;
+    }
+    bool commandLocalHvBoost(bool, uint16_t, uint16_t) override { return true; }
+    bool commandBalanceMask(uint8_t) override { return true; }
+    bool commandVendorServiceOp(uint8_t, uint8_t) override { return true; }
+};
+
+// One plain status inspection so a later power op has a proven dV/dt pair.
+void primePackSample(CellBridgeService& svc, uint32_t now_ms) {
+    PackTelemetry t{};
+    AdapterDescriptor a{};
+    (void)svc.inspectPack(t, a, now_ms);
+}
+
 std::vector<uint8_t> makeFrame(const std::vector<uint16_t>& cells, uint16_t cycles, uint8_t flags) {
     std::vector<uint8_t> f;
     f.push_back(static_cast<uint8_t>(cells.size()));
@@ -174,13 +209,15 @@ void testMakitaHealthyResetAndRollback() {
     comms.telemetry_frame = makeFrame({3850, 3860, 3855, 3845, 3850}, 112, 0x01);  // healthy soft-locked pack
 
     CellBridgeService svc(pwr, comms, storage, ui, reg);
-    const OperationResult ok = svc.executeHealthGatedReset(0);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    const OperationResult ok = svc.executeHealthGatedReset(0, 1000U);
     assert(ok.ok);
     assert(ok.snapshot_crc32 != 0U);
 
     // Now test anti-brick automatic rollback when EEPROM write fails!
     comms.allow_reset_ack = false;
-    const OperationResult rolled = svc.executeHealthGatedReset(1);
+    const OperationResult rolled = svc.executeHealthGatedReset(1, 2000U);
     assert(!rolled.ok);
     assert(comms.restored_called);
 }
@@ -197,20 +234,22 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     // 1. Cell 3 at 1.9V -> MUST hard-deny (copper dendrite fire risk) + sound 4kHz alarm!
     comms.telemetry_frame = makeFrame({3800, 3800, 1900, 3800, 3800}, 90, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
-    const OperationResult dendrite = svc.executeHealthGatedReset(0);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    const OperationResult dendrite = svc.executeHealthGatedReset(0, 1000U);
     assert(!dendrite.ok);
     assert(dendrite.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
     assert(ui.beep_count >= 1);
 
     // 2. Blown physical fuse -> hard-deny!
     comms.telemetry_frame = makeFrame({3900, 3900, 3900, 3900, 3900}, 90, 0x03);
-    const OperationResult fuse = svc.executeHealthGatedReset(0);
+    const OperationResult fuse = svc.executeHealthGatedReset(0, 2000U);
     assert(!fuse.ok);
     assert(fuse.reason == SafetyDenialReason::BlownPhysicalFuse);
 
     // 3. Renesas F0513 read-only MCU -> honest read-only refusal!
     comms.telemetry_frame = makeFrame({3900, 3900, 3900, 3900, 3900}, 90, 0x05);
-    const OperationResult f0513 = svc.executeHealthGatedReset(0);
+    const OperationResult f0513 = svc.executeHealthGatedReset(0, 3000U);
     assert(!f0513.ok);
     assert(f0513.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
 }
@@ -229,16 +268,20 @@ void testDewalt60vFlexVoltInterlockAndBalance() {
     FakeUiHal ui{};
 
     CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
     // Open FlexVolt interlock -> RED HAZARD block!
-    assert(svc.executeExternalBalanceStep(Millivolts{30}).reason == SafetyDenialReason::FlexVoltInterlockNotEngaged);
+    assert(svc.executeExternalBalanceStep(Millivolts{30}, 1000U).reason
+           == SafetyDenialReason::FlexVoltInterlockNotEngaged);
 
     // Close interlock, still USB-only (no external 24V) -> MUST block HV backfeed!
     pwr.flexvolt_closed = true;
-    assert(svc.executeExternalBalanceStep(Millivolts{30}).reason == SafetyDenialReason::ExternalPowerRequiredForHv);
+    assert(svc.executeExternalBalanceStep(Millivolts{30}, 2000U).reason
+           == SafetyDenialReason::ExternalPowerRequiredForHv);
 
     // Supply external 24V + interlock closed -> balances high cells (bits 0, 2, 4 = 0b10101 = 0x15)!
     pwr.ext_24v = true;
-    const OperationResult bal = svc.executeExternalBalanceStep(Millivolts{30});
+    const OperationResult bal = svc.executeExternalBalanceStep(Millivolts{30}, 3000U);
     assert(bal.ok);
     assert(pwr.last_balance_mask == 0x15U);
 }
@@ -256,16 +299,19 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
-    assert(svc.executeExternalBalanceStep(Millivolts{50}).ok);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    primePackSample(svc, 1000U);
+    assert(svc.executeExternalBalanceStep(Millivolts{50}, 2000U).ok);
     assert(pwr.last_balance_mask == 0x3EU);  // cells 1..5 bleed down toward cell 0
 
     // Hilti Nuron B22 -> passive CAN-FD read-only telemetry works, unlock ALWAYS legally blocked!
     comms.adapter = {VendorId::HiltiNuronReadOnly, 1, Millivolts{30000}, false, false, false, 0x41171000ULL};
     PackTelemetry nuron_t{};
     AdapterDescriptor nuron_a{};
-    assert(svc.inspectPack(nuron_t, nuron_a).ok);
+    assert(svc.inspectPack(nuron_t, nuron_a, 3000U).ok);
     assert(nuron_t.soft_locked);
-    const OperationResult unlock_attempt = svc.executeHealthGatedReset(0);
+    const OperationResult unlock_attempt = svc.executeHealthGatedReset(0, 3000U);
     assert(!unlock_attempt.ok);
     assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
     // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (27 GPIOs!)
@@ -287,9 +333,13 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     for (uint8_t i = 0; i < 5; ++i) {
         t.cell_mv[i] = Millivolts{3900};
     }
+    t.pack_voltage_known = true;
+    t.cells_known = true;
+    t.temp_known = true;
+    t.temp = DeciCelsius{220};
     AdapterDescriptor a{VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, true, true, 0xAAAAULL};
     ProtocolCapabilities c{false, true, false, false, true, false};
-    assert(!gate.evaluateWakeOrBalance(t, a, c, true, false, 400).allowed);  // 400 mV/s > 250 mV/s -> BLOCKED!
+    assert(!gate.evaluateWakeOrBalance(t, a, c, true, false, 400, true).allowed);  // 400 mV/s > 250 mV/s -> BLOCKED!
 
     SnapshotVault vault(storage);
     uint32_t crc = 0;
@@ -332,32 +382,70 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
     uint32_t rom_addr{0U};
     uint8_t rom_read_len{0U};
     std::array<uint8_t, 512> flash_mem{};
+    uint32_t optr{Stm32An4221Flasher::kOptrFactory};
+    bool pa3_low{false};  // AN2606 p.258: PA3 low wedges BL in USART2 detect
     uint16_t live_fw_ver{0x0102U};
     uint32_t live_caps{adapter_cap::kExternalCellTap | adapter_cap::kFlexVoltSwitch | adapter_cap::kLocalHvBoost};
     bool last_boost_en{false};
     uint16_t last_boost_mv{0U};
     uint8_t last_bal_mask{0U};
 
+    uint8_t memRead(uint32_t a) const {
+        if (a >= 0x08000000U && a - 0x08000000U < flash_mem.size()) {
+            return flash_mem[a - 0x08000000U];
+        }
+        if (a >= Stm32An4221Flasher::kOptrAddr && a < Stm32An4221Flasher::kOptrAddr + 4U) {
+            return static_cast<uint8_t>((optr >> ((a - Stm32An4221Flasher::kOptrAddr) * 8U)) & 0xFFU);
+        }
+        return 0xFFU;
+    }
+    void memWrite(uint32_t a, uint8_t v) {
+        if (a >= 0x08000000U && a - 0x08000000U < flash_mem.size()) {
+            flash_mem[a - 0x08000000U] = v;
+            mcu_blank = false;
+            return;
+        }
+        if (a >= Stm32An4221Flasher::kOptrAddr && a < Stm32An4221Flasher::kOptrAddr + 4U) {
+            const uint32_t mask = 0xFFUL << ((a - Stm32An4221Flasher::kOptrAddr) * 8U);
+            optr = (optr & ~mask) | (static_cast<uint32_t>(v) << ((a - Stm32An4221Flasher::kOptrAddr) * 8U));
+        }
+    }
+
     void setAdapterReset(bool assert_low) override {
         const bool rising = reset_low && !assert_low;
         reset_low = assert_low;
         if (rising) {
-            in_rom_boot = boot0_high;
+            // nBOOT_SEL=1 (factory): BOOT0 pin ignored, empty check only.
+            // nBOOT_SEL=0: BOOT0 pin selects system memory.
+            const bool sel = (optr & (1U << 24U)) != 0U;
+            in_rom_boot = sel ? mcu_blank : boot0_high;
             rom_state = 0U;
         }
     }
     void setAdapterBoot0(bool assert_high) override { boot0_high = assert_high; }
-    void setAdapter3v3(bool enable) override { pwr_3v3 = enable; }
+    void setAdapter3v3(bool enable) override {
+        const bool was = pwr_3v3;
+        pwr_3v3 = enable;
+        if (pwr_3v3 && !was) {  // real power-on: empty check / BOOT0 select
+            const bool sel = (optr & (1U << 24U)) != 0U;
+            in_rom_boot = sel ? (mcu_blank || !((optr >> 27U) & 1U)) : boot0_high;
+            rom_state = 0U;
+        }
+        if (!pwr_3v3) { in_rom_boot = false; rom_state = 0U; }
+    }
     void delayMs(uint32_t) override {}
 
     bool write(uint8_t addr7, const uint8_t* data, std::size_t len) override {
         if (!pwr_3v3) return false;
         if (addr7 == Stm32An4221Flasher::kRomBootloaderAddr && in_rom_boot) {
+            // PA3 (TSSOP20 p10) held LOW during BOOT0: V5.2 ROM stuck in
+            // USART2 detection, I2C 0x56 stays silent — nothing ACKs.
+            if (pa3_low) { rom_state = 0U; return false; }
             if (rom_state == 0U && len == 2U && (data[0] ^ data[1]) == 0xFFU) {
                 if (data[0] == 0x01U) rom_state = 1U;       // GetVersion
-                else if (data[0] == 0x44U) rom_state = 2U;  // ExtErase
-                else if (data[0] == 0x31U) rom_state = 3U;  // WriteMem addr
-                else if (data[0] == 0x11U) rom_state = 5U;  // ReadMem addr
+                else if (data[0] == 0x44U || data[0] == 0x45U) rom_state = 2U;  // ExtErase(+NoStretch)
+                else if (data[0] == 0x31U || data[0] == 0x32U) rom_state = 3U;  // WriteMem(+NoStretch)
+                else if (data[0] == 0x11U) rom_state = 5U;  // ReadMem (no no-stretch variant exists)
                 return true;
             }
             if (rom_state == 2U && len == 3U && data[0] == 0xFFU && data[1] == 0xFFU) {
@@ -375,10 +463,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
             if (rom_state == 4U && len >= 3U &&
                 Stm32An4221Flasher::xorChecksum(data, len - 1U) == data[len - 1U]) {
                 const std::size_t n = static_cast<std::size_t>(data[0]) + 1U;
-                const std::size_t off = rom_addr - 0x08000000U;
-                if (off + n > flash_mem.size()) return false;
-                for (std::size_t i = 0; i < n; ++i) flash_mem[off + i] = data[1U + i];
-                mcu_blank = false;
+                for (std::size_t i = 0; i < n; ++i) memWrite(rom_addr + i, data[1U + i]);
                 rom_state = 0U;
                 return true;
             }
@@ -391,7 +476,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
         }
         if (addr7 == SmartAdapterProxy::kAdapterMcuAddr && !in_rom_boot && !mcu_blank) {
             if (len < 2U || SmartAdapterProxy::crc8(data, len - 1U) != data[len - 1U]) return false;
-            if (data[0] == SmartAdapterProxy::kRegHvBoost && len == 5U) {
+            if (data[0] == SmartAdapterProxy::kRegHvBoost && len == 7U) {
                 last_boost_en = (data[1] != 0U);
                 last_boost_mv = static_cast<uint16_t>(data[2]) | static_cast<uint16_t>(data[3] << 8U);
                 return true;
@@ -406,7 +491,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
     }
 
     bool read(uint8_t addr7, uint8_t* out, std::size_t len) override {
-        if (!pwr_3v3 || addr7 != Stm32An4221Flasher::kRomBootloaderAddr || !in_rom_boot) return false;
+        if (!pwr_3v3 || addr7 != Stm32An4221Flasher::kRomBootloaderAddr || !in_rom_boot || pa3_low) return false;
         if (rom_state == 1U && len == 1U) {
             out[0] = Stm32An4221Flasher::kAck;
             rom_state = 11U;
@@ -428,9 +513,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
             return true;
         }
         if (rom_state == 8U) {
-            const std::size_t off = rom_addr - 0x08000000U;
-            if (off + len > flash_mem.size()) return false;
-            for (std::size_t i = 0; i < len; ++i) out[i] = flash_mem[off + i];
+            for (std::size_t i = 0; i < len; ++i) out[i] = memRead(rom_addr + i);
             rom_state = 0U;
             return true;
         }
@@ -527,7 +610,7 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
     NormalizedAdapterTelemetry tel{};
     assert(proxy.readTelemetry(tel));
     assert(tel.cell_count == 5U && tel.cell_mv[0] == 3910U && tel.interlock_closed && !tel.adapter_fault);
-    assert(proxy.commandLocalHvBoost(true, 50000U));
+    assert(proxy.commandLocalHvBoost(true, 50000U, 18000U));
     assert(bus.last_boost_en && bus.last_boost_mv == 50000U);
     assert(proxy.commandBalanceMask(0x15U));
     assert(bus.last_bal_mask == 0x15U);
@@ -554,6 +637,9 @@ void testPulseIrHealthGateAndCooldown() {
     FakeStorageHal storage{};
     FakeUiHal ui{};
     CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    primePackSample(svc, 500U);
 
     // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse
     assert(svc.executePulseIrTest(1000U).ok);
@@ -569,6 +655,169 @@ void testPulseIrHealthGateAndCooldown() {
     assert(!blocked.ok && blocked.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
 }
 
+void testConfirmedPowerOpsAndNoGateBypass() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    pwr.pack_v = Millivolts{22200};
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    primePackSample(svc, 500U);
+
+    // 1. Confirm with nothing armed -> refused, zero power outputs touched.
+    assert(svc.confirmPowerOp(1000).reason == SafetyDenialReason::ConfirmationRequired);
+    assert(pwr.pulse_calls == 0 && !pwr.hv_contactor && !pwr.trickle && pwr.last_balance_mask == 0);
+
+    // 2. Wake/pre-charge via the armed+confirmed path.
+    assert(svc.requestPowerOp(PowerOp::kWakePrecharge, 2000));
+    const OperationResult wake = svc.confirmPowerOp(2500);
+    assert(wake.ok && pwr.hv_contactor && pwr.trickle);
+    // immediate re-wake refused by cooldown
+    assert(svc.requestPowerOp(PowerOp::kWakePrecharge, 2600));
+    assert(svc.confirmPowerOp(2700).reason == SafetyDenialReason::PulseCooldownActive);
+
+    // 3. Pulse via armed+confirmed path.
+    assert(svc.requestPowerOp(PowerOp::kPulseIr, 5000));
+    assert(svc.confirmPowerOp(5100).ok);
+    assert(pwr.pulse_calls == 1);
+
+    // 4. Expired arm -> refused.
+    assert(svc.requestPowerOp(PowerOp::kPulseIr, 100000));
+    assert(svc.confirmPowerOp(100000 + CellBridgeService::kConfirmWindowMs + 1).reason
+           == SafetyDenialReason::ConfirmationRequired);
+
+    // 5. PROOF: every public power op with a hazardous pack touches NO
+    //    power output — the gate is the single choke point.
+    comms.telemetry_frame = makeFrame({3650, 3960, 1200, 3955, 3945, 3950}, 210, 0x01); // cell<2.5V
+    const int calls_before = pwr.pulse_calls;
+    pwr.hv_contactor = false; pwr.trickle = false; pwr.last_balance_mask = 0;
+    for (PowerOp op : {PowerOp::kSoftLockoutReset, PowerOp::kExternalBalance,
+                       PowerOp::kPulseIr, PowerOp::kWakePrecharge}) {
+        assert(svc.requestPowerOp(op, 200000));
+        const OperationResult r = svc.confirmPowerOp(200100);
+        assert(!r.ok);  // gate denial — reason varies per op, outputs stay off
+    }
+    // nothing armed remains; a stray confirm is also refused
+    assert(!svc.hasArmedOp());
+    assert(svc.confirmPowerOp(200200).reason == SafetyDenialReason::ConfirmationRequired);
+    // and no output ever got enabled: pulse count unchanged, contactor/trickle
+    // off, balance mask 0 (gate-ordered off-writes only).
+    assert(pwr.pulse_calls == calls_before);
+    assert(!pwr.hv_contactor && !pwr.trickle && pwr.last_balance_mask == 0);
+}
+
+void testMissingTelemetryInputsDenied() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    FakeAdapterBridge bridge{};
+
+    // 1. NO adapter bridge -> temperature unprovable -> every op refused.
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        primePackSample(svc, 500U);
+        primePackSample(svc, 900U);
+        const OperationResult r = svc.confirmPowerOp(1000) ; (void)r;
+        assert(svc.requestPowerOp(PowerOp::kPulseIr, 1000U));
+        assert(svc.confirmPowerOp(1100U).reason == SafetyDenialReason::PackTemperatureUnknown);
+        assert(pwr.pulse_calls == 0);
+    }
+
+    // 2. Healthy bridge -> op executes after proven pair; then bridge read
+    //    fails and cache ages out (>2 s) -> stale refusal + outputs dropped.
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        svc.setAdapterBridge(&bridge);
+        primePackSample(svc, 500U);
+        assert(svc.executeWakePrecharge(1500U).ok);
+        assert(pwr.hv_contactor && pwr.trickle);
+        bridge.fail_read = true;            // mailbox dies mid-operation
+        const OperationResult stale = svc.executeWakePrecharge(4000U);  // >2 s stale
+        assert(!stale.ok && stale.reason == SafetyDenialReason::AdapterTelemetryStale);
+        assert(!pwr.hv_contactor && !pwr.trickle);   // running op stopped
+        bridge.fail_read = false;
+    }
+
+    // 3. NTC open / short / absent -> dedicated denials.
+    for (uint8_t st : {2U, 3U}) {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        bridge.temp_state = st;
+        svc.setAdapterBridge(&bridge);
+        primePackSample(svc, 500U);
+        assert(svc.requestPowerOp(PowerOp::kPulseIr, 1000U));
+        assert(svc.confirmPowerOp(1100U).reason == SafetyDenialReason::TemperatureSensorFault);
+    }
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        bridge.temp_state = 0U;             // brand physically has no NTC
+        svc.setAdapterBridge(&bridge);
+        primePackSample(svc, 500U);
+        assert(svc.requestPowerOp(PowerOp::kPulseIr, 1000U));
+        const OperationResult r = svc.confirmPowerOp(1100U);
+        assert(r.reason == SafetyDenialReason::PackTemperatureUnknown ||
+               r.reason == SafetyDenialReason::TemperatureSensorFault);
+        bridge.temp_state = 1U;
+    }
+
+    // 4. Pack voltage unmeasured (ADC fault -> negative) -> refused.
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        svc.setAdapterBridge(&bridge);
+        pwr.pack_v = Millivolts{-1};
+        primePackSample(svc, 500U);
+        assert(svc.requestPowerOp(PowerOp::kPulseIr, 1000U));
+        assert(svc.confirmPowerOp(1100U).reason == SafetyDenialReason::PackVoltageUnknown);
+        pwr.pack_v = Millivolts{22200};
+    }
+
+    // 5. Cell voltages absent from the pack frame -> refused.
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        svc.setAdapterBridge(&bridge);
+        comms.telemetry_frame.assign(14U, 0U);   // parses, but zero cells
+        comms.telemetry_frame[0] = 0U;
+        primePackSample(svc, 500U);
+        assert(svc.requestPowerOp(PowerOp::kPulseIr, 1000U));
+        assert(svc.confirmPowerOp(1100U).reason == SafetyDenialReason::CellVoltagesUnknown);
+        comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
+    }
+
+    // 6. dV/dt unproven (no prior sample) -> refused once, allowed on 2nd.
+    {
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        svc.setAdapterBridge(&bridge);
+        const OperationResult first = svc.executeWakePrecharge(1000U);
+        assert(!first.ok && first.reason == SafetyDenialReason::RateOfChangeUnknown);
+        assert(svc.executeWakePrecharge(3000U).ok);  // second op: real dV/dt
+    }
+}
+
+void testPa3BootloaderWedge() {
+    // AN2606 p.258 (BL V5.2): PA3 LOW at BOOT0 entry wedges the ROM in
+    // USART2 detection — I2C 0x56 never ACKs even after full POR retries.
+    FakeSmartAdapterI2cBus bus{};
+    FakeFwStore store{};
+    FirmwareImageView img{};
+    assert(store.findImage(0x04U, img));
+    Stm32An4221Flasher flasher(bus);
+    bus.pa3_low = true;
+    const FlashStatus wedged = flasher.flashAndVerify(img.bytes, img.size);
+    assert(wedged == FlashStatus::kNoBootloaderAck);
+    bus.pa3_low = false;   // hardware fixed / pull-up fitted -> recovers
+    assert(flasher.flashAndVerify(img.bytes, img.size) == FlashStatus::kOk);
+}
+
 }  // namespace
 
 int main() {
@@ -580,6 +829,9 @@ int main() {
     testOnePinAdcButtonLadderAndDebounce();
     testSmartAdapterAutoFlashAn4221AndBrandIsolation();
     testPulseIrHealthGateAndCooldown();
+    testConfirmedPowerOpsAndNoGateBypass();
+    testMissingTelemetryInputsDenied();
+    testPa3BootloaderWedge();
     std::cout << "ALL 8 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder verified)\n";
     return 0;
 }

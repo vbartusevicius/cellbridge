@@ -36,7 +36,8 @@ public:
         const ProtocolCapabilities& caps,
         bool external_24v_present,
         bool ina226_alert_latched,
-        int32_t dv_dt_mv_per_sec = 0) const noexcept;
+        int32_t dv_dt_mv_per_sec,
+        bool dv_dt_known) const noexcept;
 };
 
 }  // namespace cellbridge

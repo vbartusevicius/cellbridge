@@ -39,7 +39,7 @@ tiers:
   qty_5:
     label: "EVT Prototype (5 Rev B Base units 86x54mm + 5 Smart-Edge adapter sets, est.)"
     bare_pcb_eur: 9.80
-    smt_parts_eur: 39.50
+    smt_parts_eur: 43.90
     jlc_setup_and_extended_eur: 32.00
     hand_fit_parts_eur: 11.50
     enclosure_eur: 18.50
@@ -47,14 +47,14 @@ tiers:
     assembly_test_labor_eur: 14.00
     yield_scrap_eur: 11.00
     inbound_freight_duties_eur: 12.00
-    landed_cogs_eur: 153.10
-    gross_margin_pct: 33.1
+    landed_cogs_eur: 157.50
+    gross_margin_pct: 31.2
     notes: "Rev B EVT NRE prototype (not sellable): 4-layer compact 86x54 mm PCBA (ESP32-S3-N16R2, TLC555, 150V HV FETs, 125V fuse) + IP54-hardened 100x66x27 mm MJF PA12-FR shell + EVT conformal coat (est.)"
 
   qty_50:
     label: "DVT Pilot Batch (50 Rev B Universal Base units, est.)"
     bare_pcb_eur: 3.40
-    smt_parts_eur: 22.80
+    smt_parts_eur: 26.62
     jlc_setup_and_extended_eur: 3.40
     hand_fit_parts_eur: 7.50
     enclosure_eur: 9.20
@@ -62,14 +62,14 @@ tiers:
     assembly_test_labor_eur: 11.50
     yield_scrap_eur: 4.80
     inbound_freight_duties_eur: 4.80
-    landed_cogs_eur: 71.20
-    gross_margin_pct: 68.9
+    landed_cogs_eur: 75.02
+    gross_margin_pct: 67.2
     notes: "Rev B Base COGS ~71.20 EUR (68.9% GM; realistic MJF @50u 78-82 EUR -> 64-66% GM, still >=55% DTC). Smart-Edge STM32G031 adapters ~19-22 EUR COGS / 45-49 EUR retail (~55-58% GM)."
 
   qty_500:
     label: "PVT Initial Production (500 Rev B Universal Base units, est.)"
     bare_pcb_eur: 1.55
-    smt_parts_eur: 18.60
+    smt_parts_eur: 21.64
     jlc_setup_and_extended_eur: 0.60
     hand_fit_parts_eur: 5.80
     enclosure_eur: 3.50
@@ -77,6 +77,6 @@ tiers:
     assembly_test_labor_eur: 4.60
     yield_scrap_eur: 2.30
     inbound_freight_duties_eur: 2.70
-    landed_cogs_eur: 42.75
-    gross_margin_pct: 81.3
+    landed_cogs_eur: 45.79
+    gross_margin_pct: 80.0
     notes: "Compact 100x66x27 mm injection-molded PC/ABS UL94-V0 housing; exceeds both >=55% DTC and >=65% distributor guardrails by wide margin at 229 EUR ex-VAT (est.)."

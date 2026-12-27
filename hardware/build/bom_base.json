@@ -127,10 +127,10 @@
   },
   {
     "ref": "C21",
-    "value": "100nF",
+    "value": "10uF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
-    "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C1711",
+    "mpn": "CL21A106KAYNNNE",
+    "lcsc": "C15850",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -144,29 +144,56 @@
     "manufacturer": "Samsung Electro-Mechanics"
   },
   {
-    "ref": "C23",
-    "value": "100nF",
-    "footprint": "Capacitor_SMD:C_0805_2012Metric",
-    "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C1711",
-    "jlc_class": "Basic",
-    "manufacturer": "Samsung Electro-Mechanics"
-  },
-  {
-    "ref": "C24",
-    "value": "100nF",
-    "footprint": "Capacitor_SMD:C_0805_2012Metric",
-    "mpn": "CL21B104KBCNNNC",
-    "lcsc": "C1711",
-    "jlc_class": "Basic",
-    "manufacturer": "Samsung Electro-Mechanics"
-  },
-  {
     "ref": "C3",
     "value": "1uF",
     "footprint": "Capacitor_SMD:C_0805_2012Metric",
     "mpn": "CL21B105KBFNNNE",
     "lcsc": "C28323",
+    "jlc_class": "Basic",
+    "manufacturer": "Samsung Electro-Mechanics"
+  },
+  {
+    "ref": "C30",
+    "value": "100nF",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "mpn": "CL21B104KBCNNNC",
+    "lcsc": "C1711",
+    "jlc_class": "Basic",
+    "manufacturer": "Samsung Electro-Mechanics"
+  },
+  {
+    "ref": "C31",
+    "value": "100nF",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "mpn": "CL21B104KBCNNNC",
+    "lcsc": "C1711",
+    "jlc_class": "Basic",
+    "manufacturer": "Samsung Electro-Mechanics"
+  },
+  {
+    "ref": "C32",
+    "value": "100nF",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "mpn": "CL21B104KBCNNNC",
+    "lcsc": "C1711",
+    "jlc_class": "Basic",
+    "manufacturer": "Samsung Electro-Mechanics"
+  },
+  {
+    "ref": "C33",
+    "value": "100nF",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "mpn": "CL21B104KBCNNNC",
+    "lcsc": "C1711",
+    "jlc_class": "Basic",
+    "manufacturer": "Samsung Electro-Mechanics"
+  },
+  {
+    "ref": "C34",
+    "value": "10uF",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "mpn": "CL21A106KAYNNNE",
+    "lcsc": "C15850",
     "jlc_class": "Basic",
     "manufacturer": "Samsung Electro-Mechanics"
   },
@@ -250,6 +277,15 @@
     "lcsc": "C412437",
     "jlc_class": "Basic",
     "manufacturer": "CJ"
+  },
+  {
+    "ref": "D12",
+    "value": "SMBJ5.0A",
+    "footprint": "Diode_SMD:D_SMB",
+    "mpn": "SMBJ5.0A",
+    "lcsc": "C113974",
+    "jlc_class": "Preferred",
+    "manufacturer": "MDD"
   },
   {
     "ref": "D2",
@@ -394,6 +430,15 @@
     "lcsc": "C52748007",
     "jlc_class": "Extended",
     "manufacturer": "Littelfuse"
+  },
+  {
+    "ref": "FB1",
+    "value": "BLM31PG601SN1L",
+    "footprint": "Inductor_SMD:L_1206_3216Metric",
+    "mpn": "BLM31PG601SN1L",
+    "lcsc": "C16902",
+    "jlc_class": "Basic",
+    "manufacturer": "muRata"
   },
   {
     "ref": "J1",
@@ -567,13 +612,40 @@
     "manufacturer": "CJ"
   },
   {
-    "ref": "Q2",
-    "value": "SUD15N15-95-E3",
-    "footprint": "Package_TO_SOT_SMD:TO-252-2",
-    "mpn": "SUD15N15-95-E3",
-    "lcsc": "C143041",
+    "ref": "Q14",
+    "value": "AO4266E",
+    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "mpn": "AO4266E",
+    "lcsc": "C358681",
     "jlc_class": "Extended",
-    "manufacturer": "Vishay"
+    "manufacturer": "Alpha & Omega"
+  },
+  {
+    "ref": "Q18",
+    "value": "2N7002",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "mpn": "2N7002",
+    "lcsc": "C8545",
+    "jlc_class": "Basic",
+    "manufacturer": "CJ"
+  },
+  {
+    "ref": "Q19",
+    "value": "2N7002",
+    "footprint": "Package_TO_SOT_SMD:SOT-23",
+    "mpn": "2N7002",
+    "lcsc": "C8545",
+    "jlc_class": "Basic",
+    "manufacturer": "CJ"
+  },
+  {
+    "ref": "Q2",
+    "value": "AOD2544",
+    "footprint": "Package_TO_SOT_SMD:TO-252-2",
+    "mpn": "AOD2544",
+    "lcsc": "C485688",
+    "jlc_class": "Extended",
+    "manufacturer": "Alpha & Omega"
   },
   {
     "ref": "Q3",
@@ -1161,7 +1233,16 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
-    "ref": "R63",
+    "ref": "R67",
+    "value": "100k",
+    "footprint": "Resistor_SMD:R_0805_2012Metric",
+    "mpn": "0805W8F1003T5E",
+    "lcsc": "C149504",
+    "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R68",
     "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
     "mpn": "SR2512JK-7W300RL",
@@ -1170,25 +1251,7 @@
     "manufacturer": "UNI-ROYAL"
   },
   {
-    "ref": "R64",
-    "value": "300R_2W_SR",
-    "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "SR2512JK-7W300RL",
-    "lcsc": "C20167104",
-    "jlc_class": "Extended",
-    "manufacturer": "UNI-ROYAL"
-  },
-  {
-    "ref": "R65",
-    "value": "300R_2W_SR",
-    "footprint": "Resistor_SMD:R_2512_6332Metric",
-    "mpn": "SR2512JK-7W300RL",
-    "lcsc": "C20167104",
-    "jlc_class": "Extended",
-    "manufacturer": "UNI-ROYAL"
-  },
-  {
-    "ref": "R66",
+    "ref": "R69",
     "value": "300R_2W_SR",
     "footprint": "Resistor_SMD:R_2512_6332Metric",
     "mpn": "SR2512JK-7W300RL",
@@ -1203,6 +1266,24 @@
     "mpn": "0805W8F1503T5E",
     "lcsc": "C17470",
     "jlc_class": "Basic",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R70",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
+    "manufacturer": "UNI-ROYAL"
+  },
+  {
+    "ref": "R71",
+    "value": "300R_2W_SR",
+    "footprint": "Resistor_SMD:R_2512_6332Metric",
+    "mpn": "SR2512JK-7W300RL",
+    "lcsc": "C20167104",
+    "jlc_class": "Extended",
     "manufacturer": "UNI-ROYAL"
   },
   {
@@ -1342,10 +1423,10 @@
   },
   {
     "ref": "U7",
-    "value": "INA226AIDGSR",
+    "value": "INA226AQDGSRQ1",
     "footprint": "Package_SO:MSOP-10_3x3mm_P0.5mm",
-    "mpn": "INA226AIDGSR",
-    "lcsc": "C49851",
+    "mpn": "INA226AQDGSRQ1",
+    "lcsc": "C2653835",
     "jlc_class": "Extended",
     "manufacturer": "Texas Instruments"
   },
@@ -1357,5 +1438,14 @@
     "lcsc": "C7420376",
     "jlc_class": "Preferred",
     "manufacturer": "TECH PUBLIC"
+  },
+  {
+    "ref": "U9",
+    "value": "LM74700QDBVRQ1",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "mpn": "LM74700QDBVRQ1",
+    "lcsc": "C2941042",
+    "jlc_class": "Extended",
+    "manufacturer": "Texas Instruments"
   }
 ]

@@ -65,6 +65,7 @@
       (place R15 21500 17500 front 0 (PN 1k))
       (place R2 22000 0 front 0 (PN 10k))
       (place R1 22000 4000 front 0 (PN 4.7k))
+      (place R16 -14000 3000 front 0 (PN 10k))
     )
     (component "D_SOD-123"
       (place DZ1 26500 11000 front 0 (PN BZT52C3V6))
@@ -538,14 +539,14 @@
       (pins J3-1 P2-1 J1-6 J1-7 J1-8)
     )
     (net SGND
-      (pins C3-2 C2-2 C1-2 U2-1 U2-2 U2-3 U2-4 U2-7 U1-5 C9-2 R14-2 C8-2 R13-2 C7-2
-        R12-2 C6-2 R11-2 C5-2 R10-2 DZ1-2 D1-2 J1-11)
+      (pins C3-2 C2-2 C1-2 U2-1 U2-2 U2-4 U2-7 U1-5 C9-2 R14-2 C8-2 R13-2 C7-2 R12-2
+        C6-2 R11-2 C5-2 R10-2 DZ1-2 D1-2 J1-11)
     )
     (net ADAPT_VBUS
       (pins J1-12)
     )
     (net ADAPT_3V3
-      (pins C2-1 C1-1 U2-8 U1-4 R2-1 R1-1 J1-13)
+      (pins C2-1 C1-1 U2-3 U2-8 U1-4 R2-1 R1-1 R16-1 J1-13)
     )
     (net I2C_DOCK_SDA
       (pins U2-5 U1-1 J1-14)
@@ -568,6 +569,9 @@
     (net DYS_TH
       (pins U1-7 R2-2 J2-2)
     )
+    (net PA3_PU
+      (pins U1-10 R16-2)
+    )
     (net DYS_DATA_MCU
       (pins U1-8 DZ1-1 R15-2)
     )
@@ -581,7 +585,7 @@
       (pins J3-3 R6-1)
     )
     (net DYS_C2_SNS
-      (pins U1-10 C6-1 R11-1 R6-2)
+      (pins U1-14 C6-1 R11-1 R6-2)
     )
     (net DYS_C3
       (pins J3-4 R7-1)
@@ -604,13 +608,22 @@
     (class kicad_default ADAPT_3V3 ADAPT_BOOT0 ADAPT_INT_N ADAPT_NRST ADAPT_VBUS
       DYS_C1 DYS_C1_SNS DYS_C2 DYS_C2_SNS DYS_C3 DYS_C3_SNS DYS_C4 DYS_C4_SNS
       DYS_C5 DYS_C5_SNS DYS_DATA DYS_DATA_MCU DYS_TH I2C_DOCK_SCL I2C_DOCK_SDA
-      SGND
+      PA3_PU
       (circuit
         (use_via "Via[0-1]_600:300_um")
       )
       (rule
         (width 200)
         (clearance 220)
+      )
+    )
+    (class GND_L SGND
+      (circuit
+        (use_via "Via[0-1]_850:400_um")
+      )
+      (rule
+        (width 300)
+        (clearance 190)
       )
     )
     (class HV_75V PACK_POS

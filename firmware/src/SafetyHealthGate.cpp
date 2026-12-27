@@ -24,11 +24,28 @@ SafetyGateDecision checkCommonElectricalBounds(const PackTelemetry& telemetry,
     if (caps.requires_flexvolt_interlock && !adapter.flexvolt_interlock_engaged) {
         return {false, SafetyDenialReason::FlexVoltInterlockNotEngaged, "FlexVolt slide-switch interlock open"};
     }
-    if (telemetry.cell_count == 0 || telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage) {
+    // Proven-input rule: a gate input that was never MEASURED must refuse,
+    // never pass on a default/sentinel value.
+    if (!telemetry.pack_voltage_known) {
+        return {false, SafetyDenialReason::PackVoltageUnknown, "Pack voltage not measured (HV-sense ADC fail)"};
+    }
+    if (!telemetry.cells_known || telemetry.cell_count == 0) {
+        return {false, SafetyDenialReason::CellVoltagesUnknown, "No valid per-cell voltages from pack/adapter"};
+    }
+    if (telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage) {
         return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Cell <2.5V: copper-dendrite fire block"};
     }
     if (telemetry.maxCell() > SafetyHealthGate::kMaxSafeCellVoltage) {
         return {false, SafetyDenialReason::CellOvervoltageHazard, "Cell >4.25V overvoltage block"};
+    }
+    if (telemetry.temp_fault == 3U) {
+        return {false, SafetyDenialReason::AdapterTelemetryStale, "Adapter NTC mailbox stale (>2 s): cannot prove temp"};
+    }
+    if (telemetry.temp_fault != 0U) {
+        return {false, SafetyDenialReason::TemperatureSensorFault, "Adapter NTC open/short/absent: cannot prove temp"};
+    }
+    if (!telemetry.temp_known) {
+        return {false, SafetyDenialReason::PackTemperatureUnknown, "No valid pack temperature (adapter NTC missing/stale)"};
     }
     if (telemetry.temp.value < SafetyHealthGate::kMinSafeTemp.value ||
         telemetry.temp.value > SafetyHealthGate::kMaxSafeTemp.value) {
@@ -61,10 +78,14 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
                                                            const ProtocolCapabilities& caps,
                                                            bool external_24v_present,
                                                            bool ina226_alert_latched,
-                                                           int32_t dv_dt_mv_per_sec) const noexcept {
+                                                           int32_t dv_dt_mv_per_sec,
+                                                           bool dv_dt_known) const noexcept {
     const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, ina226_alert_latched);
     if (!base.allowed) {
         return base;
+    }
+    if (!dv_dt_known) {
+        return {false, SafetyDenialReason::RateOfChangeUnknown, "dV/dt unproven: need two fresh voltage samples"};
     }
     if (dv_dt_mv_per_sec > kMaxSafeDvDtMvPerSec || dv_dt_mv_per_sec < -kMaxSafeDvDtMvPerSec) {
         return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Abnormal dV/dt: shorted cell abort"};

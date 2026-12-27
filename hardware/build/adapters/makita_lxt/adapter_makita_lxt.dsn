@@ -43,15 +43,16 @@
     (component "TSSOP-20_4.4x6.5mm_P0.65mm"
       (place U1 -18500 10500 front 90 (PN STM32G031F8P6))
     )
-    (component "D_SOD-123"
-      (place DZ1 14500 4500 front 0 (PN BZT52C3V6))
-      (place D1 21000 -3000 front 0 (PN SMF24A))
-    )
     (component R_0805_2012Metric
+      (place R5 -14000 3000 front 0 (PN 10k))
       (place R3 21000 2000 front 0 (PN 10k))
       (place R2 21000 6000 front 0 (PN 470R))
       (place R4 14500 8500 front 0 (PN 1k))
       (place R1 14500 12000 front 0 (PN 4.7k))
+    )
+    (component "D_SOD-123"
+      (place DZ1 14500 4500 front 0 (PN BZT52C3V6))
+      (place D1 21000 -3000 front 0 (PN SMF24A))
     )
     (component "SOT-23"
       (place Q2 21000 11500 front 0 (PN AO3401A))
@@ -135,6 +136,14 @@
       (pin RoundRect[T]Pad_1475.000000x400.000000_100.000000_um_0.000000_0 19 2862.5 2275)
       (pin RoundRect[T]Pad_1475.000000x400.000000_100.000000_um_0.000000_0 20 2862.5 2925)
     )
+    (image R_0805_2012Metric
+      (outline (polygon signal 0  1675 -945  -1675 -945  -1675 945  1675 945))
+      (outline (path signal 120  -227.064 735  227.064 735))
+      (outline (path signal 120  -227.064 -735  227.064 -735))
+      (outline (path signal 100  -1000 625  1000 625  1000 -625  -1000 -625  -1000 625))
+      (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 1 -912.5 0)
+      (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 2 912.5 0)
+    )
     (image "D_SOD-123"
       (outline (polygon signal 0  2345 -1145  -2345 -1145  -2345 1145  2345 1145))
       (outline (path signal 120  -2360 1000  -2360 -1000))
@@ -153,14 +162,6 @@
       (outline (path signal 100  1400 -900  -1400 -900))
       (pin RoundRect[T]Pad_900.000000x1200.000000_225.000000_um_0.000000_0 1 -1650 0)
       (pin RoundRect[T]Pad_900.000000x1200.000000_225.000000_um_0.000000_0 2 1650 0)
-    )
-    (image R_0805_2012Metric
-      (outline (polygon signal 0  1675 -945  -1675 -945  -1675 945  1675 945))
-      (outline (path signal 120  -227.064 735  227.064 735))
-      (outline (path signal 120  -227.064 -735  227.064 -735))
-      (outline (path signal 100  -1000 625  1000 625  1000 -625  -1000 -625  -1000 625))
-      (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 1 -912.5 0)
-      (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 2 912.5 0)
     )
     (image "SOT-23"
       (outline (polygon signal 0  895 545  1925 545  1925 -545  895 -545  895 -1695  -895 -1695
@@ -512,7 +513,7 @@
       (pins J1-12)
     )
     (net ADAPT_3V3
-      (pins C2-1 C1-1 U2-8 U1-4 R3-1 Q2-2 R1-1 J1-13)
+      (pins C2-1 C1-1 U2-8 U1-4 R5-1 R3-1 Q2-2 R1-1 J1-13)
     )
     (net I2C_DOCK_SDA
       (pins U2-5 U1-1 J1-14)
@@ -548,20 +549,29 @@
       (pins U1-8 DZ1-1 R4-2)
     )
     (net MAK_SPU_EN
-      (pins U1-10 Q2-1)
+      (pins U1-10 R5-2 Q2-1)
     )
     (net MAK_SPU_SW
       (pins R2-1 Q2-3)
     )
     (class kicad_default ADAPT_3V3 ADAPT_BOOT0 ADAPT_INT_N ADAPT_NRST ADAPT_VBUS
       I2C_DOCK_SCL I2C_DOCK_SDA MAK_1W MAK_1W_RX MAK_1W_TX MAK_CHG_EN MAK_SPU_EN
-      MAK_SPU_SW MAK_STAR MAK_TH SGND
+      MAK_SPU_SW MAK_STAR MAK_TH
       (circuit
         (use_via "Via[0-1]_600:300_um")
       )
       (rule
         (width 200)
         (clearance 220)
+      )
+    )
+    (class GND_L SGND
+      (circuit
+        (use_via "Via[0-1]_850:400_um")
+      )
+      (rule
+        (width 300)
+        (clearance 190)
       )
     )
     (class HV_75V PACK_POS

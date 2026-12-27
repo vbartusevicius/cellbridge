@@ -208,7 +208,7 @@ def place_board_cpsat(board: pcbnew.BOARD, zones_cfg: dict[str, Any]) -> dict[st
         m1.Minimize(sum(obj_terms) + sum(zone_terms))
 
     solver1 = cp_model.CpSolver()
-    solver1.parameters.max_time_in_seconds = 20.0
+    solver1.parameters.max_time_in_seconds = 60.0
     solver1.parameters.num_search_workers = 8
     solver1.parameters.random_seed = 42
     st1 = solver1.Solve(m1)

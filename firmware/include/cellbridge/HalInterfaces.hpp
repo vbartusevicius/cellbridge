@@ -14,7 +14,8 @@ public:
     virtual ~IPowerStageHal() = default;
     [[nodiscard]] virtual Millivolts readPackVoltage() = 0;
     [[nodiscard]] virtual Milliamps readPackCurrent() = 0;
-    [[nodiscard]] virtual DeciCelsius readPackTemperature() = 0;
+    // readPackVoltage must return a NEGATIVE Millivolts value when the
+    // HV-sense ADC cannot measure (channel fault) — never a fake 0/25 V.
     [[nodiscard]] virtual bool isExternal24VPresent() const = 0;
     [[nodiscard]] virtual bool isHardwareFaultLatched() const = 0;
     [[nodiscard]] virtual bool isFlexVoltInterlockClosed() const = 0;

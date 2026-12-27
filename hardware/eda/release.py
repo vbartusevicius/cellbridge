@@ -44,8 +44,12 @@ JLC_ROT_OFFSET: dict[str, float] = {
     "C7420376": 270.0,   # SRV05-4 SOT-23-6L (Preferred $0)
     "C524806": 270.0,    # TPS54360B HSOIC-8
     "C78988": 270.0,     # SY8089AAAC SOT-23-5
-    "C49851": 270.0,     # INA226AIDGSR VSSOP-10
-    "C143041": 0.0,      # SUD15N15-95-E3 TO-252 (150V Logic-Level N-FET)
+    "C2653835": 270.0,   # INA226AQDGSRQ1 VSSOP-10 DGS (EasyEDA pin-1 top-left, same as MSOP-10)
+    "C485688": 0.0,      # AOD2544 TO-252 (150V logic-level N-FET, 66 mohm @4.5V)
+    "C358681": 270.0,    # AO4266E SOIC-8 (60V N-FET, LM74700 switch)
+    "C2941042": 270.0,   # LM74700QDBVRQ1 SOT-23-6 (ideal-diode controller)
+    "C113974": 0.0,      # SMBJ5.0A SMB (USB VBUS TVS)
+    "C16902": 0.0,       # BLM31PG601SN1L 1206 ferrite (VBUS edge filter)
 }
 
 

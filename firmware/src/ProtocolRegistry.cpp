@@ -16,14 +16,22 @@ void populateStandardTelemetry(const uint8_t* rx, std::size_t n, VendorId vendor
     out = PackTelemetry{};
     out.vendor = vendor;
     out.model_hint = hint;
-    out.pack_voltage = pwr.readPackVoltage();
-    out.temp = pwr.readPackTemperature();
+    // Pack V is a REAL base measurement: IPowerStageHal returns <0 on ADC
+    // failure — only a successful read marks pack_voltage_known.
+    const Millivolts pv = pwr.readPackVoltage();
+    out.pack_voltage = pv;
+    out.pack_voltage_known = (pv.value >= 0);
+    // Pack temperature is adapter-side (NTC mailbox); the base CANNOT read it
+    // — temp_known is merged later by CellBridgeService, never invented here.
     if (n >= 14) {
         const uint8_t cells = rx[0] <= PackTelemetry::kMaxCells ? rx[0] : static_cast<uint8_t>(5);
         out.cell_count = cells;
+        bool parsed_all = (cells > 0U);
         for (uint8_t i = 0; i < cells && (1U + 2U * i + 1U) < n; ++i) {
             out.cell_mv[i] = Millivolts{static_cast<int32_t>(readBe16(rx, 1U + 2U * i))};
         }
+        if (cells > 0U && (1U + 2U * cells) > n) { parsed_all = false; }
+        out.cells_known = parsed_all;
         const std::size_t flag_idx = 1U + 2U * cells;
         if (flag_idx + 2U < n) {
             out.cycle_count = readBe16(rx, flag_idx);
@@ -264,13 +272,12 @@ public:
         out = PackTelemetry{};
         out.vendor = vendorId();
         out.model_hint = "B22-Nuron-RO";
-        out.pack_voltage = pwr.readPackVoltage();
-        out.temp = pwr.readPackTemperature();
+        const Millivolts pv = pwr.readPackVoltage();
+        out.pack_voltage = pv;
+        out.pack_voltage_known = (pv.value >= 0);
+        // CAN-FD carries pack-level voltage only: per-cell values are NOT
+        // derivable — cells_known stays false and the gate refuses.
         out.cell_count = 6;
-        const int32_t avg_mv = out.pack_voltage.value / 6;
-        for (uint8_t i = 0; i < 6; ++i) {
-            out.cell_mv[i] = Millivolts{avg_mv};
-        }
         out.read_only_mcu_revision = true;
         out.soft_locked = (frame[0] & 0x01U) != 0U;
         return true;

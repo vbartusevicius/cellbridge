@@ -16,3 +16,8 @@ hardware/build/**/drc_pytest.json
 *.kicad_pcb-bak
 *.lck
 build/logs
+# firmware build outputs (bins/manifests — regenerated, never committed)
+build/
+firmware/target/*/.pio
+firmware/target/*/$*firmware/target/esp32s3/.pio/
+firmware/target/esp32s3/sdkconfig.*

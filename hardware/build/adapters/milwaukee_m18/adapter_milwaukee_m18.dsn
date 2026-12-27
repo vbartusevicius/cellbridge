@@ -36,11 +36,11 @@
       (place C3 -11500 7000 front 0 (PN 100nF))
       (place C2 -11500 10500 front 0 (PN 1uF))
       (place C1 -11500 14000 front 0 (PN 100nF))
-      (place C4 22000 11500 front 0 (PN 100nF))
+      (place C4 22000 10900 front 0 (PN 100nF))
     )
     (component "SOIC-8_3.9x4.9mm_P1.27mm"
       (place U2 -4500 11500 front 0 (PN M24C02_0x02))
-      (place U3 15000 10500 front 0 (PN TJA1027T))
+      (place U3 15000 10500 front 0 (PN TJA1021))
     )
     (component "TSSOP-20_4.4x6.5mm_P0.65mm"
       (place U1 -18500 10500 front 90 (PN STM32G031F8P6))
@@ -51,6 +51,11 @@
     (component R_0805_2012Metric
       (place R2 22000 3500 front 0 (PN 10k))
       (place R1 22000 7500 front 0 (PN 4.7k))
+      (place R3 19000 14500 front 0 (PN 22R))
+      (place R4 -14000 3000 front 0 (PN 10k))
+    )
+    (component D_SMB
+      (place D2 5000 16000 back 180 (PN SMBJ30A))
     )
     (component "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
       (place J2 -4500 -13500 front 0 (PN "B3B-XH-A"))
@@ -156,6 +161,24 @@
       (outline (path signal 100  -1000 625  1000 625  1000 -625  -1000 -625  -1000 625))
       (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 1 -912.5 0)
       (pin RoundRect[T]Pad_1025.000000x1400.000000_250.000000_um_0.000000_0 2 912.5 0)
+    )
+    (image D_SMB
+      (outline (polygon signal 0  3645 -2245  -3645 -2245  -3645 2245  3645 2245))
+      (outline (path signal 120  -3660 2150  -3660 -2150))
+      (outline (path signal 120  -3660 2150  2150 2150))
+      (outline (path signal 120  -3660 -2150  2150 -2150))
+      (outline (path signal 100  -2300 -2000  -2300 2000))
+      (outline (path signal 100  -649.44 799.08  -649.44 -801.12))
+      (outline (path signal 100  -649.44 -1.02  -1551.14 -1.02))
+      (outline (path signal 100  -649.44 -1.02  501.18 799.08))
+      (outline (path signal 100  -649.44 -1.02  501.18 -750.32))
+      (outline (path signal 100  501.18 -1.02  1499.4 -1.02))
+      (outline (path signal 100  501.18 -750.32  501.18 799.08))
+      (outline (path signal 100  2300 2000  -2300 2000))
+      (outline (path signal 100  2300 2000  2300 -2000))
+      (outline (path signal 100  2300 -2000  -2300 -2000))
+      (pin RoundRect[T]Pad_2500.000000x2300.000000_250.000000_um_0.000000_0 1 -2150 0)
+      (pin RoundRect[T]Pad_2500.000000x2300.000000_250.000000_um_0.000000_0 2 2150 0)
     )
     (image "JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical"
       (outline (polygon signal 0  7945 -3895  -2945 -3895  -2945 2845  7945 2845))
@@ -382,6 +405,15 @@
       (shape (path B.Cu 1700  0 -125  0 125))
       (attach off)
     )
+    (padstack RoundRect[T]Pad_2500.000000x2300.000000_250.000000_um_0.000000_0
+      (shape (polygon F.Cu 0  -1250 924.624  -1235.49 997.545  -1180.24 1080.24  -1097.55 1135.49
+            -1024.62 1150  1024.62 1150  1097.55 1135.49  1180.24 1080.24
+            1235.49 997.545  1250 924.624  1250 -924.624  1235.49 -997.545
+            1180.24 -1080.24  1097.55 -1135.49  1024.62 -1150  -1024.62 -1150
+            -1097.55 -1135.49  -1180.24 -1080.24  -1235.49 -997.545  -1250 -924.624
+            -1250 924.624))
+      (attach off)
+    )
     (padstack RoundRect[A]Pad_4000.000000x4000.000000_250.000000_um_0.000000_0
       (shape (polygon F.Cu 0  -2000 1774.62  -1985.49 1847.55  -1930.24 1930.24  -1847.55 1985.49
             -1774.62 2000  1774.62 2000  1847.55 1985.49  1930.24 1930.24
@@ -476,13 +508,13 @@
       (pins P2-1 J1-6 J1-7 J1-8)
     )
     (net SGND
-      (pins C3-2 C2-2 C1-2 U2-1 U2-2 U2-3 U2-4 U2-7 U1-5 D1-2 C4-2 U3-5 J1-11)
+      (pins C3-2 C2-2 C1-2 U2-2 U2-3 U2-4 U2-7 U1-5 D1-2 C4-2 D2-2 U3-5 J1-11)
     )
     (net ADAPT_VBUS
-      (pins C4-1 U3-7 J1-12)
+      (pins R3-1 J1-12)
     )
     (net ADAPT_3V3
-      (pins C2-1 C1-1 U2-8 U1-4 R2-1 R1-1 J1-13)
+      (pins C2-1 C1-1 U2-1 U2-8 U1-4 R2-1 R1-1 R4-1 J1-13)
     )
     (net I2C_DOCK_SDA
       (pins U2-5 U1-1 J1-14)
@@ -508,24 +540,39 @@
     (net MIL_TH_ID
       (pins U1-7 R2-2 J2-3)
     )
+    (net PA3_PU
+      (pins U1-10 R4-2)
+    )
     (net MIL_RXD
-      (pins U1-10 R1-2 U3-1)
+      (pins U1-8 R1-2 U3-1)
     )
     (net MIL_SLP_N
-      (pins U1-11 U3-2 U3-3)
+      (pins U1-11 U3-2)
+    )
+    (net MIL_TJ_VBAT
+      (pins C4-1 D2-1 R3-2 U3-3 U3-7)
     )
     (net MIL_TXD
       (pins U1-9 U3-4)
     )
     (class kicad_default ADAPT_3V3 ADAPT_BOOT0 ADAPT_INT_N ADAPT_NRST ADAPT_VBUS
       I2C_DOCK_SCL I2C_DOCK_SDA MIL_J1_WAKE MIL_J2_HVUART MIL_RXD MIL_SLP_N
-      MIL_TH_ID MIL_TXD SGND
+      MIL_TH_ID MIL_TJ_VBAT MIL_TXD PA3_PU
       (circuit
         (use_via "Via[0-1]_600:300_um")
       )
       (rule
         (width 200)
         (clearance 220)
+      )
+    )
+    (class GND_L SGND
+      (circuit
+        (use_via "Via[0-1]_850:400_um")
+      )
+      (rule
+        (width 300)
+        (clearance 190)
       )
     )
     (class HV_75V PACK_POS

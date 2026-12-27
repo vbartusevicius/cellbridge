@@ -1,4 +1,5 @@
-FROM ubuntu:24.04
+# ECR mirror: Docker Hub pulls are blocked in this lab (401). Same ubuntu:24.04.
+FROM public.ecr.aws/docker/library/ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_BREAK_SYSTEM_PACKAGES=1 \

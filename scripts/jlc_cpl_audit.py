@@ -232,7 +232,7 @@ JLC_NATIVE_PIN1_BY_LCSC: dict[str, tuple[tuple[str, ...], float, float, str]] = 
     "C33484":   (("1",), -0.707, +0.707, "AO4421 -60V 6.2A P-FET SOIC-8"),
     "C7593":    (("1",), -0.707, +0.707, "NE555DR Preferred SOIC-8"),
     "C6987":    (("1",), -0.707, +0.707, "TLC555IDR CMOS SOIC-8"),
-    "C49851":   (("1",), -0.707, +0.707, "INA226AIDGSR VSSOP-10"),
+    "C2653835": (("1",), -0.707, +0.707, "INA226AQDGSRQ1 VSSOP-10 DGS"),
     # SOT-23 (JLC 0 deg: 2 pins right, 1 pin left, Pin 1 = bottom-right)
     "C78284":   (("1",), +0.707, +0.707, "BSS138 SOT-23"),
     "C8545":    (("1",), +0.707, +0.707, "2N7002 Basic SOT-23"),

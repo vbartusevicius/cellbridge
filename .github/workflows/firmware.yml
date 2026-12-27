@@ -1,0 +1,69 @@
+name: firmware
+
+on:
+  push:
+    paths:
+      - 'firmware/**'
+      - 'docker/fw*/**'
+      - 'scripts/**'
+      - '.github/workflows/firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/**'
+      - 'docker/fw*/**'
+      - 'scripts/**'
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build fw image
+        run: docker build -t cellbridge/fw:ci docker/fw
+      - name: Host tests (ASan/UBSan)
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work cellbridge/fw:ci sh -c '
+            cmake -S firmware -B /tmp/b -G Ninja -DCMAKE_BUILD_TYPE=Debug &&
+            cmake --build /tmp/b &&
+            /tmp/b/cellbridge_tests &&
+            /tmp/b/test_adapter_core &&
+            /tmp/b/test_manifest &&
+            /tmp/b/test_bootloader_sim'
+      - name: STM32 adapter images (5 brands)
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work/firmware/target/stm32g031 \
+            cellbridge/fw:ci make all
+          ls -l build/firmware/adapters/*.bin
+      - name: Manifest
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work cellbridge/fw:ci \
+            python3 scripts/gen_adapter_manifest.py \
+              --adapters-dir build/firmware/adapters \
+              --out-json build/firmware/manifest.json \
+              --out-cpp build/firmware/generated/adapter_images.cpp
+      - name: Pin contract check
+        run: python3 scripts/pinmap_check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adapter-images
+          path: |
+            build/firmware/adapters/*.bin
+            build/firmware/manifest.json
+          retention-days: 30
+
+  esp32-base:
+    runs-on: ubuntu-24.04
+    needs: host-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build fw-esp image
+        run: docker build -t cellbridge/fw-esp:ci docker/fw-esp
+      - name: ESP32-S3 firmware (PlatformIO/ESP-IDF)
+        run: |
+          docker run --rm -v "$PWD:/work" -v pio-core:/opt/platformio \
+            -w /work/firmware/target/esp32s3 cellbridge/fw-esp:ci pio run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base-firmware
+          path: firmware/target/esp32s3/.pio/build/cellbridge-base/firmware.bin
+          retention-days: 30

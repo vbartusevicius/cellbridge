@@ -162,7 +162,9 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
     board = pcbnew.LoadBoard(str(PCB_PATH))
     p2n = _pad_nets(board)
     fps = _fp_map(board)
-    # Q2 (SUD15N15): pin 3 = Source -> GND so load current traverses R39 (PACK_NEG->GND)
+    # Q2 (F3 fix: AOD2544 logic-level 150 V, 66 mohm @ Vgs=4.5 V — the old SUD15N15-95
+    # only characterised RDS(on) at 6 V with Vth up to 4 V, unproven at the 5 V 555 drive)
+    assert fps["Q2"].GetValue() == "AOD2544", f"Q2 must be logic-level AOD2544, got {fps['Q2'].GetValue()}"
     assert p2n[("Q2", "3")] == "GND", f"Q2 source must be on GND, got {p2n[('Q2', '3')]}"
     assert p2n[("Q2", "2")] == "LOAD_SW_NODE"
     # INA226 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
@@ -202,7 +204,7 @@ def test_fix3_dyson_cell_tap_dividers() -> None:
     """Each Dyson C1..C5 tap (up to ~21 V) needs 200k/27k divider + 10 nF at the STM32 pin."""
     board = _adapter_board("dyson_v6_v15")
     p2n, fps = _pad_nets(board), _fp_map(board)
-    for i, u1_pin in zip(range(1, 6), ("9", "10", "11", "12", "13")):
+    for i, u1_pin in zip(range(1, 6), ("9", "14", "11", "12", "13")):
         sns = p2n[("U1", u1_pin)]
         assert sns == f"DYS_C{i}_SNS", f"U1 pin {u1_pin} must be on divider node, got {sns}"
         # 200k top between raw tap and sense node
@@ -222,6 +224,79 @@ def test_fix3_dyson_cell_tap_dividers() -> None:
     # J3 raw taps stay on DYS_C1..C5
     for pin, tap in zip(("2", "3", "4", "5", "6"), range(1, 6)):
         assert p2n[("J3", pin)] == f"DYS_C{tap}"
+
+
+def test_makita_spu_series_schottky_blocks_pack_to_3v3() -> None:
+    """Board-killer fix: a pack-level MAK_1W (<=21 V) must have NO diode/body-diode
+    path into ADAPT_3V3. 2nd audit found MAK_1W -> R2 -> MAK_SPU_SW -> Q2 body diode
+    (D->S) -> ADAPT_3V3 pushing ~35 mA into the 3.3 V rail (abs max 4.0 V).
+    D2 B5819W (anode at Q2.3, cathode at R2.1) now blocks it; the only remaining
+    resistive path is R1 4.7k (~3.8 mA at 21 V — harmless)."""
+    board = _adapter_board("makita_lxt")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    assert "D2" in fps and fps["D2"].GetValue() == "B5819W"
+    # net split: Q2 drain side vs resistor side
+    assert p2n[("Q2", "3")] == "MAK_SPU_SW" and p2n[("D2", "2")] == "MAK_SPU_SW"
+    assert p2n[("D2", "1")] == "MAK_SPU_R" and p2n[("R2", "1")] == "MAK_SPU_R"
+    # graph proof: diodes conduct anode(pin2)->cathode(pin1) only; FETs conduct via
+    # body diode drain(pin3)->source(pin2) when off. No directed path MAK_1W->ADAPT_3V3.
+    diodes = {r for r, fp in fps.items() if fp.GetFPIDAsString().count("SOD-123")
+              or fp.GetFPIDAsString().count("SC-70") or fp.GetValue().startswith(("B5", "1N", "BZT", "SMF"))}
+    fets = {r for r, fp in fps.items() if fp.GetFPIDAsString().count("SOT-23") and r.startswith("Q")}
+    edges: dict[str, set[str]] = {}
+    def link(a: str, b: str) -> None:
+        edges.setdefault(a, set()).add(b)
+    for (ref, pin), net in p2n.items():
+        if ref in diodes and pin == "2":
+            link(net, p2n[(ref, "1")])          # diode: anode -> cathode
+        elif ref in fets and pin == "3":
+            link(net, p2n[(ref, "2")])          # off-FET body diode: D -> S
+        elif ref.startswith("R") or ref.startswith("J") or ref.startswith("U"):
+            link(net, net)                    # resistors/IC pins: neutral nodes
+    # plain wires join every pad sharing a net
+    seen, stack = {"MAK_1W"}, ["MAK_1W"]
+    while stack:
+        n = stack.pop()
+        for m in edges.get(n, ()):
+            if m not in seen:
+                seen.add(m)
+                stack.append(m)
+    assert "ADAPT_3V3" not in seen, f"diode path MAK_1W->ADAPT_3V3 still open: {seen}"
+
+
+def test_pa3_boot0_rom_bootloader_high_all_adapters() -> None:
+    """AN2606 p.258 (STM32G031 BL): PA3 LOW wedges USART2 detect -> I2C flash dead.
+
+    U1 pad 10 (PA3) on EVERY adapter must sit on a net pulled HIGH to ADAPT_3V3
+    by a <=10k resistor, and must never land on a divider/transceiver net that can
+    hold it LOW with no pack attached.
+    """
+    expected = {
+        "makita_lxt": "MAK_SPU_EN",      # PFET gate: pull-up doubles as default-OFF
+        "milwaukee_m18": "PA3_PU",       # MIL_RXD moved to pad 8 (PA1)
+        "hikoki_multivolt": "PA3_PU",
+        "dewalt_20v_60v": "PA3_PU",      # ADC_C4 moved to pad 18 (PA13/ADC_IN17)
+        "dyson_v6_v15": "PA3_PU",        # DYS_C2_SNS moved to pad 14 (PA7/ADC_IN7)
+    }
+    for slug, net10 in expected.items():
+        board = _adapter_board(slug)
+        p2n, fps = _pad_nets(board), _fp_map(board)
+        assert p2n.get(("U1", "10")) == net10, f"{slug}: U1.10={p2n.get(('U1', '10'))}, expected {net10}"
+        pullups = [
+            r for r in fps
+            if r.startswith("R") and fps[r].GetValue() in ("4.7k", "10k")
+            and {p2n[(r, "1")], p2n[(r, "2")]} == {net10, "ADAPT_3V3"}
+        ]
+        assert pullups, f"{slug}: no 4k7/10k pull-up from {net10} to ADAPT_3V3 (PA3 can float/LOW)"
+        # PA3 must not be reachable to SGND through any low-impedance path
+        assert p2n[("U1", "10")] not in ("SGND", "PACK_NEG"), f"{slug}: PA3 tied low"
+    # Moved-function checks
+    board = _adapter_board("dewalt_20v_60v")
+    assert _pad_nets(board)[("U1", "18")] == "ADC_C4", "dewalt: ADC_C4 must be on pad 18 (PA13/ADC_IN17)"
+    board = _adapter_board("dyson_v6_v15")
+    assert _pad_nets(board)[("U1", "14")] == "DYS_C2_SNS", "dyson: DYS_C2_SNS must be on pad 14 (PA7/ADC_IN7)"
+    board = _adapter_board("milwaukee_m18")
+    assert _pad_nets(board)[("U1", "8")] == "MIL_RXD", "milwaukee: MIL_RXD must be on pad 8 (PA1)"
 
 
 def test_fix4_data_line_series_r_and_zener() -> None:
@@ -254,7 +329,7 @@ def test_fix4_data_line_series_r_and_zener() -> None:
 
 
 def test_fix5_xl6019_boost_input_output_caps() -> None:
-    """HiKOKI & DeWalt XL6019 bulk rails as low-profile MLCC banks (B.Cu bay ~2.65 mm
+    """HiKOKI & DeWalt LM51581 bulk rails as low-profile MLCC banks (B.Cu bay ~2.65 mm
     free -> no SMD electrolytics, 1206 max h 1.8 mm): >=6x 10uF/50V at VIN (+1uF), >=8x 4.7uF/100V at output."""
     for slug in ("hikoki_multivolt", "dewalt_20v_60v"):
         board = _adapter_board(slug)
@@ -265,7 +340,12 @@ def test_fix5_xl6019_boost_input_output_caps() -> None:
             if c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"ADAPT_VBUS", "SGND"}
         ]
         assert vin_caps.count("10uF_50V") >= 6, f"{slug}: input MLCC bank < 6x10uF/50V ({sorted(set(vin_caps))})"
-        assert "1uF" in vin_caps, f"{slug}: missing 1uF/50V input ceramic"
+        # C6 1uF moved to the switched BST_VIN node (LM51581 BIAS local decoupling)
+        assert any(
+            c.startswith("C") and fps[c].GetValue() == "1uF"
+            and {p2n[(c, "1")], p2n[(c, "2")]} == {"BST_VIN", "SGND"}
+            for c in fps
+        ), f"{slug}: missing 1uF/50V BST_VIN ceramic"
         assert not any("ELEC" in v for v in vin_caps), f"{slug}: electrolytic on B.Cu bay (height > 2.65 mm)"
         out_caps = [
             fps[c].GetValue()
@@ -386,3 +466,135 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
         ):
             two_pin_joined += 1
     assert two_pin_joined == two_pin_total, f"Only {two_pin_joined}/{two_pin_total} 2-pin passives have pad-joining silk lines!"
+
+
+def test_fix7_lm5158_boost_safety_topology() -> None:
+    """F2 fix: LM51581RTER (3.2-60 V in, integrated 85 V/1.63 A switch, hiccup OCP)
+    replaces XL6007E1. Boost input is switched by a zener-clamped AO4421 PFET gated
+    by BST_EN (unprogrammed MCU -> PFET OFF AND UVLO dead -> doubly default-off).
+    EN/UVLO divider starts at ~9.9 V so a 5 V USB-powered ADAPT_VBUS can never run
+    the boost. 47uH/3.3A inductor Isat >= 1.63 A switch limit; SS310 rectifier."""
+    for slug in ("hikoki_multivolt", "dewalt_20v_60v"):
+        board = _adapter_board(slug)
+        p2n, fps = _pad_nets(board), _fp_map(board)
+        assert "LM51581" in fps["U3"].GetValue(), f"{slug}: U3 must be LM51581RTER, got {fps['U3'].GetValue()}"
+        assert "XL6007" not in fps["U3"].GetValue() and "XL6019" not in fps["U3"].GetValue()
+        # WQFN-16 RTE pin map: BIAS(3) on switched rail, SW(13/14), FB(9), EN/UVLO(6),
+        # RT(5), SS(10), MODE(11), COMP(8), VCC(2), PGND/AGND/EP (1/7/16/17)
+        assert p2n[("U3", "3")] == "BST_VIN", f"{slug}: U3.3 BIAS must be on switched BST_VIN"
+        assert {p2n[("U3", "13")], p2n[("U3", "14")]} == {"BST_SW"}
+        assert p2n[("U3", "9")] == "BST_FB" and p2n[("U3", "6")] == "BST_ENUV"
+        assert p2n[("U3", "5")] == "BST_RT" and p2n[("U3", "10")] == "BST_SS"
+        assert p2n[("U3", "11")] == "BST_MODE" and p2n[("U3", "8")] == "BST_COMP"
+        for p in ("1", "7", "16", "17"):
+            assert p2n[("U3", p)] == "SGND", f"{slug}: U3.{p} must be SGND"
+        # PFET input switch: AO4421 (-60 V Vds — AO3401A -30 V was undersized vs the
+        # 42.1 V SMCJ26CA clamp on barrel hot-plug), 100k pull-up, BST_EN N-FET,
+        # BZT52C12 |Vgs| clamp (cathode to source rail)
+        pfets = [q for q in fps if fps[q].GetValue() == "AO4421"]
+        assert len(pfets) == 1, f"{slug}: expected exactly one AO4421 boost switch, got {pfets}"
+        q = pfets[0]
+        assert p2n[(q, "1")] == "ADAPT_VBUS" and p2n[(q, "4")] == "BST_PG" and p2n[(q, "5")] == "BST_VIN"
+        assert any(
+            fps[r].GetValue() == "100k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"ADAPT_VBUS", "BST_PG"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 100k PFET gate pull-up"
+        assert any(
+            fps[z].GetValue() == "BZT52C12" and {p2n[(z, "1")], p2n[(z, "2")]} == {"ADAPT_VBUS", "BST_PG"}
+            for z in fps if z.startswith(("DZ", "D"))
+        ), f"{slug}: missing BZT52C12 PFET Vgs clamp"
+        nfets = [q for q in fps if fps[q].GetValue() == "2N7002" and p2n.get((q, "3")) == "BST_PG"]
+        assert len(nfets) == 1 and p2n[(nfets[0], "1")] == "BST_EN" and p2n[(nfets[0], "2")] == "SGND"
+        # BST_EN pull-down present (unprogrammed MCU -> boost OFF)
+        assert any(
+            fps[r].GetValue() == "10k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_EN", "SGND"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 10k BST_EN pull-down (boost must default OFF)"
+        # UVLO divider 56k/10k on BST_VIN -> 9.9 V start; RT 49.9k; MODE 62k (hiccup)
+        assert any(
+            fps[r].GetValue() == "56k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_VIN", "BST_ENUV"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 56k UVLO top"
+        assert any(
+            fps[r].GetValue() == "10k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_ENUV", "SGND"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 10k UVLO bottom"
+        assert any(
+            fps[r].GetValue() == "49.9k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_RT", "SGND"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 49.9k RT"
+        assert any(
+            fps[r].GetValue() == "62k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_MODE", "SGND"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 62k MODE (hiccup OCP enable)"
+        # Inductor: 47uH Isat 3.3A >= 1.63A switch limit, on switched rail
+        assert fps["L1"].GetValue() == "47uH_3.3A" and "1050" in fps["L1"].GetFPIDAsString()
+        assert {p2n[("L1", "1")], p2n[("L1", "2")]} == {"BST_VIN", "BST_SW"}
+        # SS310 boost rectifier SW -> OUT
+        assert {p2n[("D2", "1")], p2n[("D2", "2")]} == {"HV_WAKE_OUT", "BST_SW"}
+        # FB divider yields the brand wake voltage: hikoki 42.58V (49.9k/1.2k), dewalt 49.92V (49.9k/1.02k)
+        want_bot = "1.2k" if slug == "hikoki_multivolt" else "1.02k"
+        assert any(
+            fps[r].GetValue() == "49.9k" and {p2n[(r, "1")], p2n[(r, "2")]} == {"HV_WAKE_OUT", "BST_FB"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing 49.9k FB top"
+        assert any(
+            fps[r].GetValue() == want_bot and {p2n[(r, "1")], p2n[(r, "2")]} == {"BST_FB", "SGND"}
+            for r in fps if r.startswith("R")
+        ), f"{slug}: missing {want_bot} FB bottom"
+
+
+def test_f2_milwaukee_transceiver_vbat_27v() -> None:
+    """F2 fix: TJA1027T (VBAT 5-18 V) cannot survive ADAPT_VBUS hot-plug. TJA1021T/20/CM
+    (5.5-27 V) behind 22R + SMBJ30A keeps the shared rail's ~42 V transient clamped."""
+    board = _adapter_board("milwaukee_m18")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    assert fps["U3"].GetValue() == "TJA1021", f"milwaukee: U3 must be TJA1021, got {fps['U3'].GetValue()}"
+    assert p2n[("U3", "7")] == "MIL_TJ_VBAT" and p2n[("U3", "3")] == "MIL_TJ_VBAT"
+    assert p2n[("U3", "1")] == "MIL_RXD" and p2n[("U3", "4")] == "MIL_TXD" and p2n[("U3", "6")] == "MIL_J2_HVUART"
+    assert any(
+        fps[r].GetValue() == "22R" and {p2n[(r, "1")], p2n[(r, "2")]} == {"ADAPT_VBUS", "MIL_TJ_VBAT"}
+        for r in fps if r.startswith("R")
+    ), "milwaukee: missing 22R series to TJA1021 VBAT"
+    assert any(
+        fps[d].GetValue() == "SMBJ30A" and {p2n[(d, "1")], p2n[(d, "2")]} == {"MIL_TJ_VBAT", "SGND"}
+        for d in fps if d.startswith("D")
+    ), "milwaukee: missing SMBJ30A clamp on MIL_TJ_VBAT"
+    assert any(
+        c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"MIL_TJ_VBAT", "SGND"}
+        for c in fps
+    ), "milwaukee: missing 100nF decoupling on MIL_TJ_VBAT"
+
+
+def test_fix8_adapter_eeprom_brand_straps() -> None:
+    """M24C02 E0-E2 hard-strapped = brand ID on I2C 0x50..0x54 (0x56 = AN2606 ROM BL, never strapped)."""
+    expect = {  # brand -> (E0,E1,E2) straps; 1 = ADAPT_3V3
+        "makita_lxt": (0, 0, 0),        # 0x50
+        "milwaukee_m18": (1, 0, 0),     # 0x51
+        "hikoki_multivolt": (0, 1, 0),  # 0x52
+        "dewalt_20v_60v": (1, 1, 0),    # 0x53
+        "dyson_v6_v15": (0, 0, 1),      # 0x54
+    }
+    for slug, straps in expect.items():
+        board = _adapter_board(slug)
+        p2n = _pad_nets(board)
+        for pin, strap in zip(("1", "2", "3"), straps):
+            want = "ADAPT_3V3" if strap else "SGND"
+            assert p2n[("U2", pin)] == want, f"{slug}: U2 pin {pin} must be {want}, got {p2n[('U2', pin)]}"
+        assert p2n[("U2", "5")] == "I2C_DOCK_SDA" and p2n[("U2", "6")] == "I2C_DOCK_SCL"
+
+
+def test_fix9_hikoki_cplus_current_limit() -> None:
+    board = _adapter_board("hikoki_multivolt")
+    p2n, fps = _pad_nets(board), _fp_map(board)
+    assert fps["R18"].GetValue() == "1k_1W" and "R_2512" in fps["R18"].GetFPIDAsString()
+    assert {p2n[("R18", "1")], p2n[("R18", "2")]} == {"HV_WAKE_OUT", "HIK_WAKE_R"}
+    assert {p2n[("D4", "1")], p2n[("D4", "2")]} == {"HIK_C_PLUS", "HIK_WAKE_R"}
+    # J2 pin1 must reach HIK_C_PLUS (not raw HV_WAKE_OUT)
+    assert p2n.get(("J2", "1")) == "HIK_C_PLUS", f"hikoki J2.1 = {p2n.get(('J2', '1'))}, expected HIK_C_PLUS"
+    # HIK_LD_DATA pull-up: LD is a bidirectional open-drain-ish comm pin; with no
+    # proven charger-side driver, fit the 10k to ADAPT_3V3 so an undriven line
+    # reads a clean idle-high (replaces previous DNP).
+    assert fps["R6"].GetValue() == "10k"
+    assert fps["R6"].GetValue() != "10k_DNP"
+    assert {p2n[("R6", "1")], p2n[("R6", "2")]} == {"HIK_LD_DATA", "ADAPT_3V3"}

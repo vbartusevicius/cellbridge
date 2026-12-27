@@ -21,7 +21,7 @@ uint32_t readLe32(const uint8_t* p) noexcept {
 }  // namespace
 
 // ============================================================================
-// Stm32An4221Flasher
+// Stm32An4221Flasher — ST ROM I2C bootloader (AN2606 V5.x / AN4221)
 // ============================================================================
 uint8_t Stm32An4221Flasher::xorChecksum(const uint8_t* data, std::size_t len) noexcept {
     uint8_t x = 0U;
@@ -31,12 +31,34 @@ uint8_t Stm32An4221Flasher::xorChecksum(const uint8_t* data, std::size_t len) no
     return x;
 }
 
-bool Stm32An4221Flasher::waitAck() {
-    uint8_t resp = 0U;
-    if (!bus_.read(kRomBootloaderAddr, &resp, 1U)) {
-        return false;
+uint8_t Stm32An4221Flasher::mapCmd(uint8_t cmd) const noexcept {
+    if (!use_no_stretch_) {
+        return cmd;
     }
-    return resp == kAck;
+    switch (cmd) {
+        case kCmdWriteMem:  return kCmdWriteMemNoStretch;
+        case kCmdExtErase:  return kCmdExtEraseNoStretch;
+        default:            return cmd;   // no No-Stretch Read Memory exists
+    }
+}
+
+bool Stm32An4221Flasher::waitAck(uint32_t timeout_ms) {
+    // AN4221 Rev16 p7: the status byte is tri-state — ACK 0x79 / NACK 0x1F /
+    // BUSY 0x76 (no-stretch commands while an operation runs; also plain
+    // NACK or no answer). Poll until ACK; NACK is a real refusal.
+    for (uint32_t waited = 0U; waited < timeout_ms; waited += 2U) {
+        uint8_t resp = 0U;
+        if (!bus_.read(kRomBootloaderAddr, &resp, 1U)) {
+            bus_.delayMs(2U);
+            continue;                       // bus busy / wedged: keep polling
+        }
+        if (resp == kAck) { return true; }
+        // BUSY (0x76), NACK (0x1F while busy on regular commands) or garbage:
+        // all mean "not done yet" — keep polling until the timeout. A command
+        // that is truly refused surfaces as a failed verify/write later.
+        bus_.delayMs(2U);
+    }
+    return false;
 }
 
 bool Stm32An4221Flasher::sendCmd(uint8_t cmd) {
@@ -45,26 +67,42 @@ bool Stm32An4221Flasher::sendCmd(uint8_t cmd) {
 }
 
 bool Stm32An4221Flasher::sendAddr(uint32_t addr) {
-    const uint8_t frame[5] = {
+    uint8_t out[5] = {
         static_cast<uint8_t>((addr >> 24U) & 0xFFU),
         static_cast<uint8_t>((addr >> 16U) & 0xFFU),
         static_cast<uint8_t>((addr >> 8U) & 0xFFU),
         static_cast<uint8_t>(addr & 0xFFU),
         0U,
     };
-    uint8_t out[5];
-    std::memcpy(out, frame, 4U);
     out[4] = xorChecksum(out, 4U);
     return bus_.write(kRomBootloaderAddr, out, sizeof(out)) && waitAck();
 }
 
-void Stm32An4221Flasher::enterBootloader() {
+void Stm32An4221Flasher::powerCycleAdapter() {
+    // Full power cycle: a wedged ROM loader or half-applied option bytes can
+    // only be re-entered through a real power-on (AN2606 §4.1: the empty
+    // check runs "only after a real power-on").
+    bus_.setAdapter3v3(false);
+    bus_.setAdapterBoot0(false);
+    bus_.setAdapterReset(false);
+    bus_.delayMs(20U);
     bus_.setAdapter3v3(true);
+    bus_.delayMs(15U);
+}
+
+bool Stm32An4221Flasher::enterBootloader() {
+    // Assert BOOT0 + hold NRST across power-up: covers BOTH cases —
+    //   virgin chip (nBOOT_SEL=1): empty check enters loader on power-on,
+    //   programmed chip (nBOOT_SEL=0): BOOT0 pin selects system memory.
     bus_.setAdapterBoot0(true);
     bus_.setAdapterReset(true);
-    bus_.delayMs(5U);
+    bus_.setAdapter3v3(false);
+    bus_.delayMs(20U);
+    bus_.setAdapter3v3(true);
+    bus_.delayMs(10U);
     bus_.setAdapterReset(false);
     bus_.delayMs(15U);
+    return true;
 }
 
 void Stm32An4221Flasher::exitBootloader() {
@@ -75,79 +113,161 @@ void Stm32An4221Flasher::exitBootloader() {
     bus_.delayMs(20U);
 }
 
+bool Stm32An4221Flasher::probeBootloader() {
+    if (!sendCmd(kCmdGetVersion)) {
+        return false;
+    }
+    uint8_t ver_byte = 0U;
+    return bus_.read(kRomBootloaderAddr, &ver_byte, 1U) && waitAck();
+}
+
+bool Stm32An4221Flasher::readMemory(uint32_t addr, uint8_t* out, std::size_t len) {
+    while (len > 0U) {
+        const std::size_t chunk = std::min(kChunkBytes, len);
+        if (!sendCmd(mapCmd(kCmdReadMem)) || !sendAddr(addr)) {
+            return false;
+        }
+        const uint8_t n_minus_1 = static_cast<uint8_t>(chunk - 1U);
+        const uint8_t len_frame[2] = {n_minus_1, static_cast<uint8_t>(n_minus_1 ^ 0xFFU)};
+        if (!bus_.write(kRomBootloaderAddr, len_frame, sizeof(len_frame)) || !waitAck()) {
+            return false;
+        }
+        if (!bus_.read(kRomBootloaderAddr, out, chunk)) {
+            return false;
+        }
+        addr += static_cast<uint32_t>(chunk);
+        out += chunk;
+        len -= chunk;
+    }
+    return true;
+}
+
+bool Stm32An4221Flasher::writeMemory(uint32_t addr, const uint8_t* data, std::size_t len) {
+    std::array<uint8_t, kChunkBytes + 2U> pkt{};
+    while (len > 0U) {
+        const std::size_t chunk = std::min(kChunkBytes, len);
+        if (!sendCmd(mapCmd(kCmdWriteMem)) || !sendAddr(addr)) {
+            return false;
+        }
+        pkt[0] = static_cast<uint8_t>(chunk - 1U);
+        std::memcpy(&pkt[1], data, chunk);
+        pkt[1U + chunk] = xorChecksum(pkt.data(), 1U + chunk);
+        if (!bus_.write(kRomBootloaderAddr, pkt.data(), chunk + 2U) || !waitAck()) {
+            return false;
+        }
+        addr += static_cast<uint32_t>(chunk);
+        data += chunk;
+        len -= chunk;
+    }
+    return true;
+}
+
+bool Stm32An4221Flasher::ensureBoot0PinSelectable() {
+    // Read FLASH_OPTR. If nBOOT_SEL already 0 nothing to do (idempotent —
+    // safe to call on every flash attempt).
+    uint8_t optr[4]{};
+    if (!readMemory(kOptrAddr, optr, sizeof(optr))) {
+        return false;
+    }
+    const uint32_t cur = readLe32(optr);
+    if ((cur & (1U << 24U)) == 0U) {
+        return true;  // nBOOT_SEL already 0
+    }
+    const uint32_t next = kOptrBoot0Pin;
+    uint8_t bytes[4]{};
+    bytes[0] = static_cast<uint8_t>(next & 0xFFU);
+    bytes[1] = static_cast<uint8_t>((next >> 8U) & 0xFFU);
+    bytes[2] = static_cast<uint8_t>((next >> 16U) & 0xFFU);
+    bytes[3] = static_cast<uint8_t>((next >> 24U) & 0xFFU);
+    if (!writeMemory(kOptrAddr, bytes, sizeof(bytes))) {
+        return false;
+    }
+    // Option bytes apply only after OBL_LAUNCH/reset; verify the programmed
+    // word reads back, then power-cycle so the new OBs are latched before
+    // ANY application bytes exist (empty check -> BOOT0 pin now honored).
+    uint8_t verify[4]{};
+    bus_.setAdapterReset(true);
+    bus_.delayMs(5U);
+    bus_.setAdapterReset(false);
+    bus_.delayMs(15U);
+    if (!probeBootloader()) {
+        return false;
+    }
+    if (!readMemory(kOptrAddr, verify, sizeof(verify))) {
+        return false;
+    }
+    return readLe32(verify) == next;
+}
+
+FlashStatus Stm32An4221Flasher::eraseWriteVerifyOnce(
+    const uint8_t* image, std::size_t size, uint32_t base_addr) {
+    // Global Mass Erase via Extended Erase (special code 0xFFFF + checksum
+    // 0x00). G031: 64 KB = 32 x 2 KB pages; mass erase can take >1 s, so the
+    // ACK wait uses a generous timeout (loader NACKs while busy).
+    report(FlashStage::kErase, 30U);
+    if (!sendCmd(mapCmd(kCmdExtErase))) {
+        return FlashStatus::kEraseFailed;
+    }
+    const uint8_t mass_erase[3] = {0xFFU, 0xFFU, 0x00U};
+    if (!bus_.write(kRomBootloaderAddr, mass_erase, sizeof(mass_erase)) || !waitAck(2000U)) {
+        return FlashStatus::kEraseFailed;
+    }
+
+    report(FlashStage::kWrite, 45U);
+    if (!writeMemory(base_addr, image, size)) {
+        return FlashStatus::kWriteFailed;
+    }
+
+    report(FlashStage::kVerify, 80U);
+    std::array<uint8_t, kChunkBytes> rx{};
+    for (std::size_t off = 0U; off < size; off += kChunkBytes) {
+        const std::size_t chunk = std::min(kChunkBytes, size - off);
+        if (!readMemory(base_addr + static_cast<uint32_t>(off), rx.data(), chunk)) {
+            return FlashStatus::kVerifyMismatch;
+        }
+        if (std::memcmp(rx.data(), image + off, chunk) != 0) {
+            return FlashStatus::kVerifyMismatch;
+        }
+    }
+    return FlashStatus::kOk;
+}
+
 FlashStatus Stm32An4221Flasher::flashAndVerify(
     const uint8_t* image, std::size_t size, uint32_t base_addr) {
     if (image == nullptr || size == 0U || size > 65536U) {
         return FlashStatus::kInvalidImage;
     }
-
-    enterBootloader();
-
-    // 1. Probe ROM bootloader with GetVersion (0x01)
-    if (!sendCmd(0x01U)) {
-        exitBootloader();
-        return FlashStatus::kNoBootloaderAck;
-    }
-    uint8_t ver_byte = 0U;
-    if (!bus_.read(kRomBootloaderAddr, &ver_byte, 1U) || !waitAck()) {
-        exitBootloader();
-        return FlashStatus::kNoBootloaderAck;
-    }
-
-    // 2. Global Mass Erase via Extended Erase (0x44, special code 0xFFFF + checksum 0x00)
-    if (!sendCmd(0x44U)) {
-        exitBootloader();
-        return FlashStatus::kEraseFailed;
-    }
-    const uint8_t mass_erase[3] = {0xFFU, 0xFFU, 0x00U};
-    if (!bus_.write(kRomBootloaderAddr, mass_erase, sizeof(mass_erase)) || !waitAck()) {
-        exitBootloader();
-        return FlashStatus::kEraseFailed;
-    }
-
-    // 3. Chunked Write Memory (0x31) — 256 bytes max per AN4221 frame
-    std::array<uint8_t, kChunkBytes + 2U> pkt{};
-    for (std::size_t off = 0U; off < size; off += kChunkBytes) {
-        const std::size_t chunk = std::min(kChunkBytes, size - off);
-        if (!sendCmd(0x31U) || !sendAddr(base_addr + static_cast<uint32_t>(off))) {
-            exitBootloader();
-            return FlashStatus::kWriteFailed;
+    bool probed_once = false;
+    for (uint8_t attempt = 0U; attempt < kMaxFlashAttempts; ++attempt) {
+        report(FlashStage::kBootEntry, 10U);
+        (void)enterBootloader();  // full ADAPT_3V3 power cycle every attempt
+        if (!probeBootloader()) {
+            continue;  // adapter removed, not powered, or PA3-held-low wedge:
+                       // retry from a real POR (AN2606 p.258 V5.2 USART2 hang)
         }
-        pkt[0] = static_cast<uint8_t>(chunk - 1U);
-        std::memcpy(&pkt[1], image + off, chunk);
-        pkt[1U + chunk] = xorChecksum(pkt.data(), 1U + chunk);
-        if (!bus_.write(kRomBootloaderAddr, pkt.data(), chunk + 2U) || !waitAck()) {
-            exitBootloader();
-            return FlashStatus::kWriteFailed;
+        probed_once = true;
+        report(FlashStage::kOptionBytes, 20U);
+        if (!ensureBoot0PinSelectable()) {
+            continue;
         }
+        const FlashStatus st = eraseWriteVerifyOnce(image, size, base_addr);
+        if (st == FlashStatus::kOk) {
+            // Jump to application via Go, then release BOOT0 + NRST. A reset
+            // is issued anyway by the caller's identity re-read path.
+            exitBootloader();
+            return FlashStatus::kOk;
+        }
+        if (st == FlashStatus::kInvalidImage) {
+            return st;
+        }
+        // Any mid-stage failure (incl. adapter removal): full power cycle
+        // and retry — BOOT0 pin recovery is armed by ensureBoot0PinSelectable.
     }
-
-    // 4. Readback Verify (0x11) across full image
-    std::array<uint8_t, kChunkBytes> rx{};
-    for (std::size_t off = 0U; off < size; off += kChunkBytes) {
-        const std::size_t chunk = std::min(kChunkBytes, size - off);
-        if (!sendCmd(0x11U) || !sendAddr(base_addr + static_cast<uint32_t>(off))) {
-            exitBootloader();
-            return FlashStatus::kVerifyMismatch;
-        }
-        const uint8_t n_minus_1 = static_cast<uint8_t>(chunk - 1U);
-        const uint8_t len_frame[2] = {n_minus_1, static_cast<uint8_t>(n_minus_1 ^ 0xFFU)};
-        if (!bus_.write(kRomBootloaderAddr, len_frame, sizeof(len_frame)) || !waitAck()) {
-            exitBootloader();
-            return FlashStatus::kVerifyMismatch;
-        }
-        if (!bus_.read(kRomBootloaderAddr, rx.data(), chunk)) {
-            exitBootloader();
-            return FlashStatus::kVerifyMismatch;
-        }
-        if (std::memcmp(rx.data(), image + off, chunk) != 0) {
-            exitBootloader();
-            return FlashStatus::kVerifyMismatch;
-        }
-    }
-
     exitBootloader();
-    return FlashStatus::kOk;
+    // Loader never answered after kMaxFlashAttempts full power cycles: most
+    // likely PA3 (TSSOP20 pin 10) held LOW — the V5.2 ROM wedges in USART2
+    // detection and I2C never answers (AN2606 p.258). Not a flash fault.
+    return probed_once ? FlashStatus::kWriteFailed : FlashStatus::kNoBootloaderAck;
 }
 
 // ============================================================================
@@ -166,17 +286,53 @@ uint8_t SmartAdapterProxy::crc8(const uint8_t* data, std::size_t len) noexcept {
 }
 
 bool SmartAdapterProxy::readHardwareBrandCode(uint8_t& out_brand_code) {
-    // AT24C02 EEPROM header at byte 0: ['C', 'B', brand_code, crc8]
+    // AT24C02 brand EEPROM may be strapped at 0x50..0x54 (0x56 = ROM loader).
+    const uint8_t reg0 = 0x00U;
+    for (uint8_t addr = kIdEepromAddr; addr <= 0x54U; ++addr) {
+        uint8_t hdr[4]{};
+        if (!bus_.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
+            continue;
+        }
+        if (hdr[0] != 'C' || hdr[1] != 'B' || crc8(hdr, 3U) != hdr[3]) {
+            continue;
+        }
+        out_brand_code = hdr[2];
+        return true;
+    }
+    return false;
+}
+
+uint8_t SmartAdapterProxy::findBlankIdEeprom() {
+    // A present-but-blank M24C02 ACKs its strap address yet fails the 'CB'
+    // header/CRC check (factory content 0xFF or garbage). Never guess a
+    // brand from the strap address alone.
+    const uint8_t reg0 = 0x00U;
+    for (uint8_t addr = kIdEepromAddr; addr <= 0x54U; ++addr) {
+        uint8_t hdr[4]{};
+        if (!bus_.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
+            continue;
+        }
+        if (hdr[0] == 'C' && hdr[1] == 'B' && crc8(hdr, 3U) == hdr[3]) {
+            continue;  // valid header is handled by readHardwareBrandCode
+        }
+        return addr;
+    }
+    return 0U;
+}
+
+bool SmartAdapterProxy::programIdEeprom(uint8_t addr7, uint8_t brand_code) {
+    // Page write [reg][C][B][brand][crc8] then tWR + read-back verify.
+    uint8_t page[5] = {0x00U, 'C', 'B', brand_code, 0U};
+    page[4] = crc8(&page[1], 3U);
+    if (!bus_.write(addr7, page, sizeof(page))) {
+        return false;
+    }
+    bus_.delayMs(5U);  // M24C02 tWR max (datasheet 5 ms)
     const uint8_t reg0 = 0x00U;
     uint8_t hdr[4]{};
-    if (!bus_.writeRead(kIdEepromAddr, &reg0, 1U, hdr, sizeof(hdr))) {
-        return false;
-    }
-    if (hdr[0] != 'C' || hdr[1] != 'B' || crc8(hdr, 3U) != hdr[3]) {
-        return false;
-    }
-    out_brand_code = hdr[2];
-    return true;
+    return bus_.writeRead(addr7, &reg0, 1U, hdr, sizeof(hdr)) &&
+           hdr[0] == 'C' && hdr[1] == 'B' && hdr[2] == brand_code &&
+           crc8(hdr, 3U) == hdr[3];
 }
 
 bool SmartAdapterProxy::readRuntimeIdentity(SmartAdapterIdentity& out_id) {
@@ -197,6 +353,13 @@ bool SmartAdapterProxy::readRuntimeIdentity(SmartAdapterIdentity& out_id) {
 }
 
 bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id) {
+    SyncReport ignored{};
+    return discoverAndSync(out_id, ignored);
+}
+
+bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport& report) {
+    report = SyncReport{};
+    this->report(FlashStage::kDetect, 0U);
     bus_.setAdapter3v3(true);
     bus_.setAdapterBoot0(false);
     bus_.setAdapterReset(false);
@@ -204,30 +367,76 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id) {
     // 1. Read immutable AT24C02 Hardware Brand ID EEPROM first
     uint8_t hw_brand = 0U;
     if (!readHardwareBrandCode(hw_brand)) {
-        return false;
+        // EEPROM ACKs but holds no brand -> blank cartridge: ask the user
+        // ONCE (UI/console), never guess from the strap address.
+        const uint8_t blank_addr = findBlankIdEeprom();
+        if (blank_addr == 0U) {
+            report.action = SyncAction::kNoAdapter;
+            this->report(FlashStage::kFailedStage, 0U);
+            return false;
+        }
+        this->report(FlashStage::kAwaitingBrandSel, 0U);
+        const uint8_t pick = (brand_sel_ != nullptr) ? brand_sel_->selectBrand() : 0U;
+        if (pick == 0U) {
+            report.action = SyncAction::kAwaitingBrand;
+            return false;  // keep asking on subsequent polls until answered
+        }
+        this->report(FlashStage::kBrandWrite, 0U);
+        if (!programIdEeprom(blank_addr, pick) || !readHardwareBrandCode(hw_brand)) {
+            report.action = SyncAction::kFailed;
+            report.flash_status = FlashStatus::kIdentityMismatch;
+            this->report(FlashStage::kFailedStage, 0U);
+            return false;
+        }
+        report.action = SyncAction::kBrandProgrammed;  // fall through to flash
     }
 
-    // 2. Check if adapter STM32G031 is already running matching up-to-date firmware
+    // 2. Check if adapter STM32G031 already runs matching up-to-date firmware
     FirmwareImageView target_img{};
     const bool have_img = store_.findImage(hw_brand, target_img);
 
     SmartAdapterIdentity live_id{};
     const bool live_ok = readRuntimeIdentity(live_id);
-    if (live_ok && live_id.brand_code == hw_brand && (!have_img || live_id.fw_version >= target_img.fw_version)) {
-        out_id = live_id;
-        return true;
+    if (live_ok && live_id.brand_code == hw_brand) {
+        if (!have_img || live_id.fw_version == target_img.fw_version) {
+            report.action = SyncAction::kKeptCurrent;  // same version: no write
+            this->report(FlashStage::kDone, 100U);
+            out_id = live_id;
+            return true;
+        }
+        if (live_id.fw_version > target_img.fw_version) {
+            report.action = SyncAction::kKeptNewer;    // newer: keep, warn
+            this->report(FlashStage::kDone, 100U);
+            out_id = live_id;
+            return true;
+        }
     }
 
-    // 3. Blank or outdated cartridge -> Auto-flash over I2C via ST AN4221!
+    // 3. Blank, older, mismatched or CRC-bad cartridge -> auto-flash (AN4221)
     if (!have_img) {
+        report.action = SyncAction::kNoImage;
         return false;
     }
-    if (flasher_.flashAndVerify(target_img.bytes, target_img.size) != FlashStatus::kOk) {
+    const FlashStatus st = flasher_.flashAndVerify(target_img.bytes, target_img.size);
+    report.flash_status = st;
+    if (st == FlashStatus::kNoBootloaderAck) {
+        report.hint = "ROM loader silent after POR retries: PA3 (TSSOP20 p10) "
+                      "must be HIGH during BOOT0 (AN2606 p.258 V5.2 wedge)";
+    }
+    if (st != FlashStatus::kOk) {
+        report.action = SyncAction::kFailed;
+        this->report(FlashStage::kFailedStage, 0U);
         return false;
     }
+    this->report(FlashStage::kStartApp, 95U);
     if (!readRuntimeIdentity(live_id) || live_id.brand_code != hw_brand) {
+        report.flash_status = FlashStatus::kIdentityMismatch;
+        report.action = SyncAction::kFailed;
+        this->report(FlashStage::kFailedStage, 0U);
         return false;
     }
+    report.action = SyncAction::kFlashed;
+    this->report(FlashStage::kDone, 100U);
     out_id = live_id;
     return true;
 }
@@ -250,16 +459,23 @@ bool SmartAdapterProxy::readTelemetry(NormalizedAdapterTelemetry& out_tel) {
     out_tel.lock_flags = buf[17];
     out_tel.interlock_closed = (buf[18] & 0x01U) != 0U;
     out_tel.adapter_fault = (buf[18] & 0x02U) != 0U;
+    out_tel.temp_state = static_cast<uint8_t>((buf[18] >> 2U) & 0x03U);
     return true;
 }
 
-bool SmartAdapterProxy::commandLocalHvBoost(bool enable, uint16_t target_mv) {
-    uint8_t frame[5]{};
+bool SmartAdapterProxy::commandLocalHvBoost(bool enable, uint16_t target_mv,
+                                            uint16_t vin_mv) {
+    // Frame: reg|on|target_le16|vin_le16|crc — vin_mv is the base's measured
+    // VIN_BUS (adapter Rev B has no VBUS sense pad); adapter re-validates and
+    // drops boost after 1 s without a refresh.
+    uint8_t frame[7]{};
     frame[0] = kRegHvBoost;
     frame[1] = enable ? 1U : 0U;
     frame[2] = static_cast<uint8_t>(target_mv & 0xFFU);
     frame[3] = static_cast<uint8_t>((target_mv >> 8U) & 0xFFU);
-    frame[4] = crc8(frame, 4U);
+    frame[4] = static_cast<uint8_t>(vin_mv & 0xFFU);
+    frame[5] = static_cast<uint8_t>((vin_mv >> 8U) & 0xFFU);
+    frame[6] = crc8(frame, 6U);
     return bus_.write(kAdapterMcuAddr, frame, sizeof(frame));
 }
 

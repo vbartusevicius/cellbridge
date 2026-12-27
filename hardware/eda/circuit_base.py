@@ -274,6 +274,8 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     u1["33"] += net("RLY_K1_WAKE")
     u1["34"] += net("WAKE_CC_EN")
     u1["35"] += net("PULSE_TRIG")
+    # ESP32-S3-WROOM-1 datasheet v1.8: module pin 36 = RXD0 (GPIO44), pin 37 = TXD0
+    # (GPIO43) -> TP1=TXD0, TP2=RXD0 console pads are correctly named.
     u1["36"] += net("UART0_RX")
     u1["37"] += net("UART0_TX")
     u1["39"] += net("BTN_ADC")
@@ -327,6 +329,47 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
 
     _diode_2pin(c, "D2", "SS56", vin_ext, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
     _diode_2pin(c, "D3", "SS56", vbus_usb, vin_bus, fp="Diode_SMD:D_SMA", lcsc="C18199169", mpn="SS56", jlc_class="Preferred")
+
+    # USB 5 V ideal-diode OR: LM74700-Q1 (C2941042, SOT-23-6, 3.2-65 V) driving
+    # external N-FET Q14 AO4266E (60 V, 18 mohm @ Vgs=4.5 V, logic-level, C358681).
+    # The controller regulates ~20 mV forward drop and slams the gate off in
+    # <0.75 us when V(cathode) exceeds V(anode) by ~11 mV, so a hot 12-24 V barrel
+    # on VIN_BUS can never back-drive the host's VBUS pin. D3 SS56 stays as the
+    # passive barrel-OR fallback. FB1 (600 ohm@100 MHz bead, 80 mohm DCR) plus
+    # C34 10 uF on the anode side and D12 SMBJ5.0A (600 W, 9.2 V clamp) on the
+    # connector pin absorb the sub-microsecond reverse-charge spike before it can
+    # reach the host cable.
+    q14 = _make_part(
+        c, "AO4266E_SO8", "Q", "Q14", "AO4266E", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+        [("1", "S1"), ("2", "S2"), ("3", "S3"), ("4", "G"), ("5", "D1"), ("6", "D2"), ("7", "D3"), ("8", "D4")],
+        mpn="AO4266E", lcsc="C358681", jlc_class="Extended", manufacturer="Alpha & Omega",
+    )
+    for pin in ("1", "2", "3"):
+        q14[pin] += vbus_usb
+    for pin in ("5", "6", "7", "8"):
+        q14[pin] += vin_bus
+    q14["4"] += net("USB_OR_G")
+    u9 = _make_part(
+        c, "LM74700QDBVRQ1", "U", "U9", "LM74700QDBVRQ1", "Package_TO_SOT_SMD:SOT-23-6",
+        [("1", "VCAP"), ("2", "GND"), ("3", "EN"), ("4", "CATHODE"), ("5", "GATE"), ("6", "ANODE")],
+        mpn="LM74700QDBVRQ1", lcsc="C2941042", jlc_class="Extended", manufacturer="Texas Instruments",
+    )
+    u9["1"] += net("LM74700_VCAP")
+    u9["2"] += gnd
+    u9["3"] += vbus_usb  # EN tied to ANODE: always-on ideal diode
+    u9["4"] += vin_bus
+    u9["5"] += net("USB_OR_G")
+    u9["6"] += vbus_usb
+    _cap(c, "C33", "100nF", net("LM74700_VCAP"), vbus_usb)  # charge-pump reservoir
+    _cap(c, "C34", "10uF", vbus_usb, gnd, lcsc="C15850", mpn="CL21A106KAYNNNE")
+    _diode_2pin(
+        c, "D12", "SMBJ5.0A", gnd, net("USB_J2_VBUS"), fp="Diode_SMD:D_SMB",
+        lcsc="C113974", mpn="SMBJ5.0A", jlc_class="Preferred", manufacturer="MDD",
+    )
+    fb1 = _make_part(c, "FB_2P", "FB", "FB1", "BLM31PG601SN1L", "Inductor_SMD:L_1206_3216Metric",
+                     [("1", "1"), ("2", "2")], mpn="BLM31PG601SN1L", lcsc="C16902",
+                     jlc_class="Basic", manufacturer="muRata")
+    fb1["1"] += net("USB_J2_VBUS"); fb1["2"] += vbus_usb
 
     _res(c, "R4", "100k", vin_bus, net("ADC_VIN_BUS"), lcsc="C149504", mpn="0805W8F1003T5E")
     _res(c, "R5", "10k", net("ADC_VIN_BUS"), gnd)
@@ -408,7 +451,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     for pin in ("A1", "B12", "B1", "A12", "SH"):
         j2[pin] += gnd
     for pin in ("A4", "B9", "B4", "A9"):
-        j2[pin] += vbus_usb
+        j2[pin] += net("USB_J2_VBUS")  # connector side of FB1/D12 (VBUS_USB is the clean rail)
     j2["A5"] += net("USB_CC1")
     j2["B5"] += net("USB_CC2")
     j2["A6"] += net("USB_CONN_DP")
@@ -542,11 +585,13 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _res(c, "R39", "10mR_1%", pack_neg, gnd, pkg="2512", lcsc="C5375464", mpn="HoYLR2512-3W-10mR-1%", jlc_class="Extended")
 
     # U7 — INA226 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)
+    # INA226AQDGSRQ1 (INA226-Q1, SBOS743): pin-for-pin + register/die-ID identical to
+    # INA226AIDGSR (SBOS547); C49851 was at zero stock -> automotive Q1 drop-in.
     u7 = _make_part(
-        c, "INA226AIDGSR", "U", "U7", "INA226AIDGSR", "Package_SO:MSOP-10_3x3mm_P0.5mm",
+        c, "INA226AQDGSRQ1", "U", "U7", "INA226AQDGSRQ1", "Package_SO:MSOP-10_3x3mm_P0.5mm",
         [("1", "A1"), ("2", "A0"), ("3", "ALERT"), ("4", "SDA"), ("5", "SCL"),
          ("6", "VS"), ("7", "GND"), ("8", "VBUS"), ("9", "IN-"), ("10", "IN+")],
-        mpn="INA226AIDGSR", lcsc="C49851", jlc_class="Extended", manufacturer="Texas Instruments",
+        mpn="INA226AQDGSRQ1", lcsc="C2653835", jlc_class="Extended", manufacturer="Texas Instruments",
     )
     u7["1"] += gnd
     u7["2"] += gnd
@@ -602,16 +647,29 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     _sot23_fet(c, "Q13", "2N7002", net("PULSE_TRIG"), gnd, net("TRIG_5V_INV"))
     _res(c, "R62", "10k", p5v, net("TRIG_5V_INV"))
     _res(c, "R27", "100k", p5v, net("NE555_TRIG"), lcsc="C149504", mpn="0805W8F1003T5E")
-    _cap(c, "C19", "10nF", net("TRIG_5V_INV"), net("NE555_TRIG"), lcsc="C1710", mpn="CL21B103KBANNNC")
+    _cap(c, "C19", "10nF", net("NE555_TRIG_SRC"), net("NE555_TRIG"), lcsc="C1710", mpn="CL21B103KBANNNC")
     _bat54s(c, "D7", gnd, p5v, net("NE555_TRIG"))
+    # Hardware min repeat time (crashed-firmware protection): while NE555_OUT is high,
+    # Q19 holds PULSE_BUSY_N discharged; it recharges through R_off 220k/C_off 1uF for
+    # ~0.5 s AFTER the pulse ends (100k*10uF, recharge to Q18 Vth ~2.1 V), so Q18 blocks
+    # any further TRIG dips for a minimum ~0.55 s period. Worst-case repeated-trigger
+    # duty <= ~1% -> <0.2 W avg into the 8x SR2512 2W pulse bank (112 mJ/pulse), safe even
+    # if the INA226 ALERT_N kill is unprogrammed and the MCU toggles PULSE_TRIG at max rate.
+    _sot23_fet(c, "Q18", "2N7002", net("PULSE_BUSY_N"), net("TRIG_5V_INV"), net("NE555_TRIG_SRC"))
+    _sot23_fet(c, "Q19", "2N7002", net("NE555_OUT"), gnd, net("PULSE_BUSY_N"))
+    _res(c, "R67", "100k", p5v, net("PULSE_BUSY_N"), lcsc="C149504", mpn="0805W8F1003T5E")
+    _cap(c, "C21", "10uF", net("PULSE_BUSY_N"), gnd, lcsc="C15850", mpn="CL21A106KAYNNNE")
     # R28 4.7k + C20 1uF -> t = 1.1*R*C = 5.17 ms hard cap (< 25 ms requirement); short enough
     # that 8x SR2512 2W anti-surge pulse resistors survive the single-pulse energy (see below).
     _res(c, "R28", "4.7k", p5v, net("NE555_RC"), lcsc="C17673", mpn="0805W8F4701T5E")
     _cap(c, "C20", "1uF", net("NE555_RC"), gnd, lcsc="C28323", mpn="CL21B105KBFNNNE")
 
+    # F3 fix: SUD15N15-95 only characterises RDS(on) at Vgs=6 V and Vth can reach 4 V,
+    # leaving the 5 V TLC555 drive unproven at 2 A/70 V. AOD2544 (C485688) is a true
+    # logic-level 150 V FET: 66 mohm @ Vgs=4.5 V rated, Vth <= 2.7 V, +/-20 V gate.
     q2 = _make_part(
-        c, "SUD15N15", "Q", "Q2", "SUD15N15-95-E3", "Package_TO_SOT_SMD:TO-252-2",
-        [("1", "G"), ("2", "D"), ("3", "S")], mpn="SUD15N15-95-E3", lcsc="C143041", jlc_class="Extended", manufacturer="Vishay",
+        c, "AOD2544", "Q", "Q2", "AOD2544", "Package_TO_SOT_SMD:TO-252-2",
+        [("1", "G"), ("2", "D"), ("3", "S")], mpn="AOD2544", lcsc="C485688", jlc_class="Extended", manufacturer="Alpha & Omega",
     )
     q2["1"] += net("LOAD_GATE")
     q2["2"] += net("LOAD_SW_NODE")
@@ -622,7 +680,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
     # bank = 37.5R -> 2.0 A @75 V; per-resistor single pulse = 75^2/300 = 18.75 W for ~5.2 ms,
     # inside the SR-series Fig.7-3 2512 pulse-load curve (~50 W @5 ms) with >=1.5x margin.
     # Firmware MUST keep Paverage <= 2 W: >= 0.5 s pause between pulses (recommend >= 2 s).
-    for rname in ("R35", "R36", "R37", "R38", "R63", "R64", "R65", "R66"):
+    for rname in ("R35", "R36", "R37", "R38", "R68", "R69", "R70", "R71"):
         _res(c, rname, "300R_2W_SR", pack_pos, net("LOAD_SW_NODE"), pkg="2512", lcsc="C20167104", mpn="SR2512JK-7W300RL", jlc_class="Extended")
 
     # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 33R 1W -> US1M 1000V -> PACK_POS!)
@@ -685,7 +743,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
 
     # 1-Pin ADC1 Multi-Button Resistor Ladder (10k PU + 100nF + SW1=2.2k / SW2=6.8k / SW3=22k)
     _res(c, "R40", "10k", p3v3, net("BTN_ADC"))
-    _cap(c, "C21", "100nF", net("BTN_ADC"), gnd)
+    _cap(c, "C22", "100nF", net("BTN_ADC"), gnd)
     btn_specs = [
         ("SW1", "R41", "2.2k", "C17520", "0805W8F2201T5E"),
         ("SW2", "R42", "6.8k", "C17772", "0805W8F6801T5E"),
@@ -716,7 +774,7 @@ def build_base_circuit() -> tuple[Circuit, dict[str, dict]]:
         led["4"] += led_in
         led_out = net(f"LED{idx}_DOUT")
         led["2"] += led_out
-        _cap(c, f"C{21 + idx}", "100nF", p5v, gnd)
+        _cap(c, f"C{29 + idx}", "100nF", p5v, gnd)
         led_in = led_out
 
     # Sealed Workshop Buzzer (MLT-5020 driven by 2N7002 + 1N4148W flyback!)

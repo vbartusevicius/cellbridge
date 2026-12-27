@@ -1,5 +1,13 @@
 (version 1)
 (rule "adapter_hv_clearance"
   (constraint clearance (min 0.60mm))
-  (condition "A.NetName == 'PACK_POS' || A.NetName == 'HV_WAKE_OUT' || A.NetName == 'BST_SW'")
+  (condition "(A.NetName == 'PACK_POS' || A.NetName == 'HV_WAKE_OUT' || A.NetName == 'BST_SW' || A.NetName == 'HIK_C_PLUS' || A.NetName == 'HIK_WAKE_R' || A.NetName == 'DW_WAKE_R' || B.NetName == 'PACK_POS' || B.NetName == 'HV_WAKE_OUT' || B.NetName == 'BST_SW' || B.NetName == 'HIK_C_PLUS' || B.NetName == 'HIK_WAKE_R' || B.NetName == 'DW_WAKE_R') && !((A.NetName == 'BST_SW' || B.NetName == 'BST_SW') && A.insideCourtyard('U3') && B.insideCourtyard('U3'))")
+)
+(rule "u3_padfield"
+  (constraint clearance (min 0.15mm))
+  (condition "A.insideCourtyard('U3') && B.insideCourtyard('U3')")
+)
+(rule "u3_nc_pad"
+  (constraint clearance (min 0.15mm))
+  (condition "A.insideCourtyard('U3') && B.insideCourtyard('U3') && (A.NetName == '' || B.NetName == '')")
 )

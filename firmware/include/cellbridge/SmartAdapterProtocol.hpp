@@ -68,10 +68,11 @@ struct SmartAdapterIdentity {
 struct NormalizedAdapterTelemetry {
     uint16_t cell_mv[6]{};
     uint8_t cell_count{0};
-    int16_t temp_deci_c{250};
+    int16_t temp_deci_c{0};   // valid ONLY when temp_state == kTempOk
+    uint8_t temp_state{0};    // 0=absent 1=ok 2=open 3=short (mailbox byte18 bits2-3)
     uint16_t cycle_count{0};
     uint8_t lock_flags{0};
-    bool interlock_closed{true};
+    bool interlock_closed{false};  // unproven = open (fail-safe default)
     bool adapter_fault{false};
 };
 
@@ -82,6 +83,56 @@ enum class FlashStatus : uint8_t {
     kWriteFailed,
     kVerifyMismatch,
     kInvalidImage,
+    kOptionByteFailed,
+    kIdentityMismatch,
+};
+
+// Why an auto-flash was (not) performed — surfaced on LCD/Web/console.
+enum class SyncAction : uint8_t {
+    kKeptCurrent = 0,   // live fw == embedded image, no write issued
+    kFlashed,           // blank / older / mismatched image -> reflashed OK
+    kKeptNewer,         // adapter runs NEWER than embedded: keep, warn owner
+    kFailed,            // flashing failed after all retries
+    kNoAdapter,         // no EEPROM strap / no I2C answer
+    kNoImage,           // strap brand has no embedded image
+    kAwaitingBrand,     // EEPROM present but blank -> ask user ONCE, never guess
+    kBrandProgrammed,   // blank EEPROM got the user-confirmed brand this pass
+};
+
+// Progress pipeline reported to LCD/console/web during dock sync + flash.
+enum class FlashStage : uint8_t {
+    kDetect = 0,        // ADAPT_3V3 on, EEPROM scan
+    kAwaitingBrandSel,  // blank EEPROM, waiting for one-time brand pick
+    kBrandWrite,        // programming brand EEPROM
+    kBootEntry,         // BOOT0 + NRST -> ROM bootloader
+    kOptionBytes,       // nBOOT_SEL=0 (BOOT0-pin recovery armed)
+    kErase,
+    kWrite,
+    kVerify,
+    kStartApp,          // BOOT0 release + NRST, identity read-back
+    kDone,
+    kFailedStage,
+};
+
+class IFlashObserver {
+public:
+    virtual ~IFlashObserver() = default;
+    virtual void onFlashStage(FlashStage stage, uint8_t pct) = 0;
+};
+
+// One-shot user choice for a cartridge whose brand EEPROM is blank.
+// Returns a Brands.hpp brand_code, or 0 to keep waiting (ask again later).
+class IBrandSelector {
+public:
+    virtual ~IBrandSelector() = default;
+    virtual uint8_t selectBrand() = 0;
+};
+
+struct SyncReport {
+    SyncAction action{SyncAction::kNoAdapter};
+    FlashStatus flash_status{FlashStatus::kOk};
+    const char* hint{""};  // operator-facing root-cause hint on failure
+    uint8_t attempts{0};
 };
 
 // ============================================================================
@@ -96,26 +147,87 @@ public:
 
 class Stm32An4221Flasher final : public IAdapterFlasher {
 public:
-    static constexpr uint8_t kRomBootloaderAddr = 0x56U;  // STM32G031 AN2606 I2C1 ROM address
+    // AN2606 Rev71 §47 "STM32G03xxx/04xxx" Table 106 (p256-257): bootloader =
+    // Pattern 11 activation; I2C1 PB6(SCL)/PB7(SDA) AND I2C2 PB10/PB11, target
+    // 7-bit 0b1010110x = 0x56, up to 1 MHz. Table 3 (p43): BL ID 0x54,
+    // version word @0x1FFF1FFE, I2C protocol V1.2 (No-Stretch supported).
+    // Table 107 (p258): V5.1 48/32-pin ONLY (TSSOP20 needs >= V5.2); V5.2 bug:
+    // PA3 held LOW wedges the USART2 detect so I2C never answers — adapter
+    // must not strap PA3 low. V5.4 = latest.
+    static constexpr uint8_t kRomBootloaderAddr = 0x56U;
     static constexpr uint8_t kAck = 0x79U;
     static constexpr uint8_t kNack = 0x1FU;
-    static constexpr std::size_t kChunkBytes = 256U;
+    static constexpr uint8_t kBusy = 0x76U;   // AN4221 Rev16 p7: third ACK/NACK state
+    static constexpr std::size_t kChunkBytes = 256U;     // AN4221 p21: max N+1 = 256
+    static constexpr uint8_t kMaxFlashAttempts = 3U;
 
-    explicit Stm32An4221Flasher(II2cBus& bus) noexcept : bus_(bus) {}
+    // STM32G031 option bytes (RM0444 Rev6 §3.7.8 FLASH_OPTR @0x1FFF7800,
+    // p102): bit24 nBOOT_SEL (0=BOOT0 pin legacy, 1=nBOOT0 bit),
+    // bit26 nBOOT1, bit27 nBOOT0. Factory 0xFFFFF0AA (RDP=0xAA, nBOOT_SEL=1).
+    // We program nBOOT_SEL=0 BEFORE the app image so ADAPT_BOOT0 always
+    // recovers a half-written cartridge (AN2606 Table 2 p36, Pattern 11:
+    // "BOOT_LOCK=0, nBoot1=1, Boot0(pin)=1 and nBOOT0_SEL=0").
+    // Empty-check note: AN2606 Pattern 11 row "nBOOT0_SEL=1, nBoot0=1, flash
+    // empty" and the known-limitation that the empty flag can be cleared by a
+    // reset — recovery always uses a real ADAPT_3V3 power cycle.
+    static constexpr uint32_t kOptrAddr = 0x1FFF7800U;
+    static constexpr uint32_t kOptrFactory = 0xFFFFF0AAU;
+    static constexpr uint32_t kOptrBoot0Pin = 0xFEFFF0AAU;  // nBOOT_SEL=0, nBOOT1=1, nBOOT0=1
 
+    // AN4221 Rev16 Table 2 (p6-7) command codes — verified against the PDF:
+    //   Get 0x00, GetVersion 0x01, GetID 0x02, ReadMem 0x11, Go 0x21,
+    //   WriteMem 0x31, Erase 0x44 (+0x45 No-Stretch), WriteMem-NS 0x32.
+    // No-Stretch variants exist for WRITE/ERASE ONLY (V1.1+, list p10-11):
+    // there is NO No-Stretch Read Memory (0x12 was a bug — do not reuse).
+    // Erase special codes p24: 0xFFFF global mass, 0xFFFE bank1, 0xFFFD bank2.
+    static constexpr uint8_t kCmdGet = 0x00U;
+    static constexpr uint8_t kCmdGetVersion = 0x01U;
+    static constexpr uint8_t kCmdReadMem = 0x11U;
+    static constexpr uint8_t kCmdGo = 0x21U;
+    static constexpr uint8_t kCmdWriteMem = 0x31U;
+    static constexpr uint8_t kCmdWriteMemNoStretch = 0x32U;
+    static constexpr uint8_t kCmdExtErase = 0x44U;
+    static constexpr uint8_t kCmdExtEraseNoStretch = 0x45U;
+
+    explicit Stm32An4221Flasher(II2cBus& bus, bool use_no_stretch = true) noexcept
+        : bus_(bus), use_no_stretch_(use_no_stretch) {}
+
+    void setObserver(IFlashObserver* obs) noexcept { obs_ = obs; }
+
+    // Full unbrickable sequence: power-on -> empty-check/BOOT0 entry -> OPTR
+    // nBOOT_SEL=0 (first flash only, verified) -> erase/write/verify ->
+    // BOOT0 release -> NRST -> caller re-reads 0x60 identity.
+    // Retries up to kMaxFlashAttempts with a full ADAPT_3V3 power cycle
+    // between attempts; every stage survives adapter removal/power cut.
     [[nodiscard]] FlashStatus flashAndVerify(
         const uint8_t* image, std::size_t size, uint32_t base_addr = 0x08000000U) override;
+
+    // Stage hooks (public for the host bootloader simulator tests).
+    [[nodiscard]] bool enterBootloader();         // power-cycle + BOOT0/empty-check entry
+    void exitBootloader();
+    [[nodiscard]] bool probeBootloader();
+    [[nodiscard]] bool ensureBoot0PinSelectable();  // OPTR nBOOT_SEL=0, idempotent
+    [[nodiscard]] bool readMemory(uint32_t addr, uint8_t* out, std::size_t len);
+    [[nodiscard]] bool writeMemory(uint32_t addr, const uint8_t* data, std::size_t len);
+    [[nodiscard]] FlashStatus eraseWriteVerifyOnce(
+        const uint8_t* image, std::size_t size, uint32_t base_addr);
 
     static uint8_t xorChecksum(const uint8_t* data, std::size_t len) noexcept;
 
 private:
-    [[nodiscard]] bool waitAck();
+    [[nodiscard]] bool waitAck(uint32_t timeout_ms = 50U);
     [[nodiscard]] bool sendCmd(uint8_t cmd);
     [[nodiscard]] bool sendAddr(uint32_t addr);
-    void enterBootloader();
-    void exitBootloader();
+    void powerCycleAdapter();
+    [[nodiscard]] uint8_t mapCmd(uint8_t cmd) const noexcept;
+
+    void report(FlashStage stage, uint8_t pct) const noexcept {
+        if (obs_ != nullptr) { obs_->onFlashStage(stage, pct); }
+    }
 
     II2cBus& bus_;
+    IFlashObserver* obs_{nullptr};
+    bool use_no_stretch_{true};
 };
 
 // ============================================================================
@@ -126,7 +238,7 @@ public:
     virtual ~IAdapterBridge() = default;
     [[nodiscard]] virtual bool discoverAndSync(SmartAdapterIdentity& out_id) = 0;
     [[nodiscard]] virtual bool readTelemetry(NormalizedAdapterTelemetry& out_tel) = 0;
-    [[nodiscard]] virtual bool commandLocalHvBoost(bool enable, uint16_t target_mv) = 0;
+    [[nodiscard]] virtual bool commandLocalHvBoost(bool enable, uint16_t target_mv, uint16_t vin_mv) = 0;
     [[nodiscard]] virtual bool commandBalanceMask(uint8_t cell_mask) = 0;
     [[nodiscard]] virtual bool commandVendorServiceOp(uint8_t op_code, uint8_t arg) = 0;
 };
@@ -134,7 +246,7 @@ public:
 class SmartAdapterProxy final : public IAdapterBridge {
 public:
     static constexpr uint8_t kIdEepromAddr = 0x50U;   // AT24C02 Hardware Brand ID EEPROM
-    static constexpr uint8_t kAdapterMcuAddr = 0x42U; // Runtime STM32G031 I2C Slave Address
+    static constexpr uint8_t kAdapterMcuAddr = 0x60U; // Runtime STM32G031 mailbox addr (contract 0x60-0x6F)
 
     static constexpr uint8_t kRegIdentity = 0x00U;
     static constexpr uint8_t kRegTelemetry = 0x10U;
@@ -145,9 +257,16 @@ public:
     SmartAdapterProxy(II2cBus& bus, IAdapterFlasher& flasher, const IAdapterFirmwareStore& store) noexcept
         : bus_(bus), flasher_(flasher), store_(store) {}
 
+    void setObserver(IFlashObserver* obs) noexcept { obs_ = obs; }
+    void setBrandSelector(IBrandSelector* sel) noexcept { brand_sel_ = sel; }
+
     [[nodiscard]] bool discoverAndSync(SmartAdapterIdentity& out_id) override;
+    [[nodiscard]] bool discoverAndSync(SmartAdapterIdentity& out_id, SyncReport& report);
+    // Programs the M24C02 ID EEPROM (4B header 'C','B',brand,crc8) at the
+    // strapped address after a blank EEPROM got a user-confirmed brand.
+    [[nodiscard]] bool programIdEeprom(uint8_t addr7, uint8_t brand_code);
     [[nodiscard]] bool readTelemetry(NormalizedAdapterTelemetry& out_tel) override;
-    [[nodiscard]] bool commandLocalHvBoost(bool enable, uint16_t target_mv) override;
+    [[nodiscard]] bool commandLocalHvBoost(bool enable, uint16_t target_mv, uint16_t vin_mv) override;
     [[nodiscard]] bool commandBalanceMask(uint8_t cell_mask) override;
     [[nodiscard]] bool commandVendorServiceOp(uint8_t op_code, uint8_t arg) override;
 
@@ -155,11 +274,19 @@ public:
 
 private:
     [[nodiscard]] bool readHardwareBrandCode(uint8_t& out_brand_code);
+    // EEPROM present (ACKs) but holds no valid 'CB' header -> returns its
+    // strap addr; 0 when none found.
+    [[nodiscard]] uint8_t findBlankIdEeprom();
     [[nodiscard]] bool readRuntimeIdentity(SmartAdapterIdentity& out_id);
+    void report(FlashStage stage, uint8_t pct) const noexcept {
+        if (obs_ != nullptr) { obs_->onFlashStage(stage, pct); }
+    }
 
     II2cBus& bus_;
     IAdapterFlasher& flasher_;
     const IAdapterFirmwareStore& store_;
+    IFlashObserver* obs_{nullptr};
+    IBrandSelector* brand_sel_{nullptr};
 };
 
 }  // namespace cellbridge

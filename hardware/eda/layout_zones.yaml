@@ -43,7 +43,7 @@ zones:
   power_buck:
     side: "F"
     box: [-26.0, 4.5, 10.0, 23.0]
-    refs: ["U2", "U3", "L1", "L2", "Q1", "F2", "D1", "D2", "D3"]
+    refs: ["U2", "U3", "L1", "L2", "Q1", "F2", "D1", "D2", "D3", "U9", "Q14", "D12", "FB1"]
   vault_and_guard:
     side: "F"
     box: [2.0, -22.0, 25.0, 14.0]
