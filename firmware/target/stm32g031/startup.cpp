@@ -9,7 +9,6 @@ void Reset_Handler();
 void Default_Handler();
 void Tim2_Irq();
 void I2c1_Irq();
-void Usart2_Irq();
 void app_main();
 }
 
@@ -83,7 +82,7 @@ const void* kVectors[] = {
     reinterpret_cast<void*>(Default_Handler),  // 25 SPI1
     reinterpret_cast<void*>(Default_Handler),  // 26 SPI2
     reinterpret_cast<void*>(Default_Handler),  // 27 USART1
-    reinterpret_cast<void*>(Usart2_Irq),       // 28 USART2
+    reinterpret_cast<void*>(Default_Handler),  // 28 USART2
     reinterpret_cast<void*>(Default_Handler),  // 29 USART3_4_LP
     reinterpret_cast<void*>(Default_Handler),  // 30
     reinterpret_cast<void*>(Default_Handler),  // 31

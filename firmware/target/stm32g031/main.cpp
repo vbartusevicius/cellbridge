@@ -25,18 +25,20 @@ constexpr apins::GpioRef kTapsDewalt[]  = {apins::P7, apins::P8, apins::P9, apin
 constexpr apins::GpioRef kBleedDewalt[] = {apins::P11, apins::P12, apins::P13, apins::P14}; // BLD_1..4
 constexpr apins::GpioRef kDriversMakita[]    = {apins::P9, apins::P12};  // MAK_1W_TX, MAK_CHG_EN_MCU
 constexpr apins::GpioRef kDriversMilwaukee[] = {apins::P9};              // MIL_TXD
-// HIK_V_TX, HIK_LS_TX. No code turns them on. Code that does must first see all four sense inputs (pads 7, 8, 12, 13)
-// below the clamp level: a pin near 3.4 V means a foreign voltage on the contact.
-constexpr apins::GpioRef kDriversHikoki[]    = {apins::P9, apins::P11};
+constexpr apins::GpioRef kDriversHikoki[]    = {apins::P9, apins::P11};  // HIK_V_TX, HIK_LS_TX, high = contact low
+constexpr apins::GpioRef kWatchedHikoki[]    = {apins::P7, apins::P8, apins::P12, apins::P13};  // LD, T, V, LS
 constexpr apins::GpioRef kDriversXgt[]       = {apins::P9};              // XGT_TR_TX, high = 5 V on TR
 
 constexpr BrandIo kIo[] = {
-    /*makita*/    {nullptr, 0, nullptr, 0, kDriversMakita, 2, apins::P7 /*MAK_TH_MCU*/, kUnused, kUnused,
+    /*makita*/    {nullptr, 0, nullptr, 0, kDriversMakita, 2, apins::P7 /*MAK_TH_MCU*/, kUnused,
                    apins::P8 /*MAK_1W_RX*/, apins::P9, apins::P12},
-    /*milwaukee*/ {nullptr, 0, nullptr, 0, kDriversMilwaukee, 1, kUnused, kUnused, apins::P8 /*MIL_RXD*/},
-    /*hikoki*/    {nullptr, 0, nullptr, 0, kDriversHikoki, 2, kUnused, kUnused, kUnused},
-    /*dewalt*/    {kTapsDewalt, 4, kBleedDewalt, 4, nullptr, 0, apins::P16 /*DW_TH_SNS*/, apins::P17 /*DW_BP_SNS*/, kUnused},
-    /*xgt*/       {nullptr, 0, nullptr, 0, kDriversXgt, 1, kUnused, kUnused, kUnused},
+    /*milwaukee*/ {nullptr, 0, nullptr, 0, kDriversMilwaukee, 1, kUnused, kUnused, kUnused, kUnused, kUnused,
+                   apins::P8 /*MIL_RXD*/, apins::P9, kUnused, false},
+    /*hikoki*/    {nullptr, 0, nullptr, 0, kDriversHikoki, 2, kUnused, kUnused, kUnused, kUnused, kUnused,
+                   apins::P8 /*HIK_T_RX*/, apins::P9, apins::P11, true, kWatchedHikoki, 4},
+    /*dewalt*/    {kTapsDewalt, 4, kBleedDewalt, 4, nullptr, 0, apins::P16 /*DW_TH_SNS*/, apins::P17 /*DW_BP_SNS*/},
+    /*xgt*/       {nullptr, 0, nullptr, 0, kDriversXgt, 1, kUnused, kUnused, kUnused, kUnused, kUnused,
+                   apins::P8 /*XGT_TR_RX*/, apins::P9, kUnused, true},
 };
 static_assert(sizeof(kIo) / sizeof(kIo[0]) == kBrandCount);
 
@@ -78,15 +80,16 @@ extern "C" void app_main() {
     iwdgArm();
 
     for (;;) {
-        __disable_irq();              // the mailbox changes the core from the I2C interrupt
+        // The mailbox changes the core from the I2C interrupt. The timer stays on: it sends and receives bits.
+        NVIC_DisableIRQ(I2C1_IRQn);
         const bool healthy = core.tick();
         const bool exchange_due = core.beginPackExchange();
-        __enable_irq();
+        NVIC_EnableIRQ(I2C1_IRQn);
         if (exchange_due) {
             const bool answered = core.runPackExchange();
-            __disable_irq();
+            NVIC_DisableIRQ(I2C1_IRQn);
             core.finishPackExchange(answered);
-            __enable_irq();
+            NVIC_EnableIRQ(I2C1_IRQn);
         }
         if (healthy) {
             IWDG->KR = kWatchdogFeed; // feed only while core is healthy:

@@ -198,7 +198,17 @@ After every firmware update of the base, dock the adapter **without** a pack fir
 
 Stop and note what you see if a part gets hot or the voltage differs. Write results into `bench/results/`.
 
-**Written, but never tried on a real pack:** reading a Makita pack. Old packs with an F0513 chip can show the charge count and lock state at most, no cell voltages.
+### Milwaukee M18: the first pack
+
+Do steps 1 to 4 above first, with `brand 2` instead of `brand 1`. J2 is the pack's contact next to −, J1 the one next to +.
+
+1. Bench supply on the blades, base docked, no pack: J2 to − must read below 0.5 V. Set the meter to MAX and type `status`: J2 goes to about 14 V for less than half a second and falls back. If it stays high, stop: a pack would count that as a charge.
+2. Take the base off and put a healthy, half-charged pack on the adapter. J2 to − must read below 1 V.
+3. Dock the base, set the meter on J2 to MAX and type `status` once. **If it shows more than about 13 V, stop** and replace R6 and R7 with higher values. Published adapters reach about 9 to 12 V.
+4. A pack that answers shows `cell_mv`, `temp_c`, `model` and `charges`. The five cells must add up to about `pack_mv`, and `model` must match the label, for example `XC 5.0Ah`. The temperature is a rough estimate.
+5. If `msg` shows `Pack comms timeout`, check that J1 and J2 are not swapped, and note the model of the pack.
+
+**Written, but never tried on a real pack:** reading a Makita LXT, Makita XGT, Milwaukee or HiKOKI pack. Old Makita LXT packs with an F0513 chip can show the charge count and lock state at most, no cell voltages.
 
 **Not possible:** clearing a lock. The firmware sends only commands that read.
 

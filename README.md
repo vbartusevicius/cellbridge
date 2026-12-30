@@ -32,7 +32,7 @@
 </p>
 
 > [!IMPORTANT]
-> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage. It can also read the data of Makita LXT packs, tested only against a simulated pack so far. It refuses the load, wake, balance and reset functions.
+> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage. It can also read the data of Makita LXT and XGT, Milwaukee M18 and HiKOKI packs, tested only against simulated packs so far. It refuses the load, wake, balance and reset functions.
 
 ---
 
@@ -51,7 +51,7 @@ What the hardware of each adapter is made for:
 
 ¹ Packs with an HC908 or STM32 chip. Packs with a Renesas F0513 chip or a blown fuse can only be read.<br>
 ² The published reset also erases the pack's history and can ruin it, so it is left out.<br>
-³ At 36 V only five of the ten cells one by one; the other five as one voltage.<br>
+³ At 36 V only five of the ten cells one by one; the other five as one voltage. Press the pack's charge-level button before reading. Older packs that use another protocol are not read.<br>
 ⁴ [Another project](https://github.com/TheRepairforge/PocketOBI-BSL) has cleared lockouts on about ten packs. Not written for CellBridge yet.<br>
 ⁵ A FlexVolt pack gives 60 V only inside a 60 V tool.
 
@@ -63,9 +63,9 @@ What the hardware of each adapter is made for:
 | Battery | Adapter board | Case of the adapter | Data link in the firmware |
 | :--- | :--- | :--- | :--- |
 | **Makita LXT** | ready to order | measure a pack and the terminal block first | reading is written, not tested on a pack; no reset |
-| **Makita XGT** | ready for prototypes | measure first, sizes are estimates | not written |
-| **Milwaukee M18** | ready for prototypes | measure first | not written |
-| **HiKOKI** | ready for prototypes | on hold, terminal part not confirmed | not written; wires stay off until then |
+| **Makita XGT** | ready for prototypes | measure first, sizes are estimates | reading is written, not tested on a pack |
+| **Milwaukee M18** | ready for prototypes | measure first | reading is written, not tested on a pack |
+| **HiKOKI** | ready for prototypes | on hold, terminal part not confirmed | reading is written, not tested on a pack; measure the contacts before soldering the wires |
 | **DeWalt 20V and FlexVolt** | ready for prototypes | measure first | not needed; reading the cells is written, not tested on a pack |
 
 </details>

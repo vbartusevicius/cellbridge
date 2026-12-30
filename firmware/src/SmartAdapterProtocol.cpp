@@ -32,6 +32,11 @@ constexpr std::size_t kPackCommandMax = 8U;
 constexpr std::size_t kPackReplyMax = 32U;
 constexpr uint32_t kPackReplyPollMs = 10U;
 constexpr int kPackReplyPolls = 60;      // the adapter needs 440 ms at most: wake-up and the longest exchange
+constexpr std::size_t kSerialQueryMax = 32U;
+constexpr std::size_t kSerialHead = 4U, kSerialBlock = 32U;
+constexpr int kSerialPolls = 300;         // HiKOKI: 1.4 s of wake-up, then 0.8 s until the first answer
+constexpr int kSerialBlockTries = 3;
+constexpr int kBusErrorsMax = 10;         // the adapter was taken off
 constexpr uint8_t kPackReplyBusy = 1U, kPackReplyReady = 2U;  // AdapterCore's PackReplyState
 
 }  // namespace
@@ -494,19 +499,70 @@ std::size_t SmartAdapterProxy::oneWireTransact(const uint8_t* tx, std::size_t tx
     frame[2U + tx_len] = crc8(frame.data(), 2U + tx_len);
     if (!bus_.write(kAdapterMcuAddr, frame.data(), tx_len + 3U)) { return 0U; }
 
+    int bus_errors = 0;
     for (int i = 0; i < kPackReplyPolls; ++i) {
         bus_.delayMs(kPackReplyPollMs);
         std::array<uint8_t, kPackReplyMax + 2U> reply{};
         const std::size_t crc_at = 1U + rx_len;
         if (!bus_.writeRead(kAdapterMcuAddr, &kRegPackReply, 1U, reply.data(), crc_at + 1U) ||
-            crc8(reply.data(), crc_at) != reply[crc_at] || reply[0] == kPackReplyBusy) {
+            crc8(reply.data(), crc_at) != reply[crc_at]) {
+            if (++bus_errors == kBusErrorsMax) { return 0U; }
             continue;
         }
+        bus_errors = 0;
+        if (reply[0] == kPackReplyBusy) { continue; }
         if (reply[0] != kPackReplyReady) { return 0U; }
         std::copy_n(reply.begin() + 1, rx_len, rx);
         return rx_len;
     }
     return 0U;
+}
+
+bool SmartAdapterProxy::readSerialBlock(uint8_t block, uint8_t* out) {
+    std::array<uint8_t, 3> select{kRegSerialReply, block, 0U};
+    select[2] = crc8(select.data(), 2U);
+    std::array<uint8_t, kSerialHead + kSerialBlock + 1U> reply{};
+    if (!bus_.write(kAdapterMcuAddr, select.data(), select.size()) ||
+        !bus_.writeRead(kAdapterMcuAddr, &kRegSerialReply, 1U, reply.data(), reply.size()) ||
+        crc8(&reply[kSerialHead], kSerialBlock) != reply.back()) {
+        return false;
+    }
+    std::copy_n(reply.begin() + kSerialHead, kSerialBlock, out);
+    return true;
+}
+
+std::size_t SmartAdapterProxy::serialTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) {
+    if (tx_len == 0U || tx_len > kSerialQueryMax) { return 0U; }
+    std::array<uint8_t, kSerialQueryMax + 2U> frame{kRegSerialQuery};
+    std::copy_n(tx, tx_len, frame.begin() + 1);
+    frame[1U + tx_len] = crc8(frame.data(), 1U + tx_len);
+    if (!bus_.write(kAdapterMcuAddr, frame.data(), tx_len + 2U)) { return 0U; }
+
+    std::size_t reply_len = 0U;
+    int bus_errors = 0;
+    for (int i = 0; i < kSerialPolls && reply_len == 0U; ++i) {
+        bus_.delayMs(kPackReplyPollMs);
+        std::array<uint8_t, kSerialHead> head{};
+        if (!bus_.writeRead(kAdapterMcuAddr, &kRegSerialReply, 1U, head.data(), head.size()) ||
+            crc8(head.data(), 3U) != head[3]) {
+            if (++bus_errors == kBusErrorsMax) { return 0U; }
+            continue;
+        }
+        bus_errors = 0;
+        if (head[0] == kPackReplyBusy) { continue; }
+        if (head[0] != kPackReplyReady) { return 0U; }
+        reply_len = readLe16(&head[1]);
+        if (reply_len > rx_cap) { return 0U; }
+    }
+    for (std::size_t at = 0U; at < reply_len; at += kSerialBlock) {
+        std::array<uint8_t, kSerialBlock> block{};
+        int tries = kSerialBlockTries;
+        while (!readSerialBlock(static_cast<uint8_t>(at / kSerialBlock), block.data())) {
+            if (--tries == 0) { return 0U; }
+        }
+        std::copy_n(block.begin(), std::min(kSerialBlock, reply_len - at), rx + at);
+    }
+    return reply_len;
 }
 
 bool SmartAdapterProxy::commandVendorServiceOp(uint8_t op_code, uint8_t arg) {

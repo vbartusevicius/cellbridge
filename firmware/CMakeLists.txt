@@ -10,6 +10,9 @@ add_library(cellbridge_core STATIC
     src/SnapshotVault.cpp
     src/ProtocolRegistry.cpp
     src/MakitaLxtProtocol.cpp
+    src/MilwaukeeM18Protocol.cpp
+    src/MakitaXgtProtocol.cpp
+    src/HikokiProtocol.cpp
     src/OledViewModel.cpp
     src/CellBridgeService.cpp
     src/PulseIrMath.cpp
@@ -24,6 +27,9 @@ add_library(cellbridge_adapter_core STATIC
     adapter/AdapterCore.cpp
     adapter/I2cMailbox.cpp
     adapter/OneWire.cpp
+    adapter/SoftUart.cpp
+    adapter/SerialLink.cpp
+    adapter/SerialBrands.cpp
 )
 target_include_directories(cellbridge_adapter_core PUBLIC adapter)
 target_compile_options(cellbridge_adapter_core PRIVATE
@@ -73,6 +79,11 @@ if(CELLBRIDGE_BUILD_TESTS)
     target_link_libraries(test_makita_link PRIVATE cellbridge_core cellbridge_adapter_core)
     target_compile_options(test_makita_link PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
     target_link_options(test_makita_link PRIVATE -fsanitize=address,undefined)
+
+    add_executable(test_serial_links tests/test_serial_links.cpp)
+    target_link_libraries(test_serial_links PRIVATE cellbridge_core cellbridge_adapter_core)
+    target_compile_options(test_serial_links PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
+    target_link_options(test_serial_links PRIVATE -fsanitize=address,undefined)
 
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # synthetic embedded images for the manifest test (no ARM toolchain needed)

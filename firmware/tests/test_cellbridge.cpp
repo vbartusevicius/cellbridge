@@ -110,12 +110,7 @@ public:
         return n;
     }
 
-    std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t,
-                             uint8_t* rx, std::size_t rx_cap) override {
-        const std::size_t n = std::min(rx_cap, telemetry_frame.size());
-        std::copy_n(telemetry_frame.begin(), n, rx);
-        return n;
-    }
+    std::size_t serialTransact(const uint8_t*, std::size_t, uint8_t*, std::size_t) override { return 0; }
 
 private:
     static std::size_t cap_of(std::size_t c) { return c; }
@@ -370,12 +365,12 @@ void testDewaltCellsAndBalanceComeFromTheTaps() {
 }
 
 // These adapters carry no data exchange yet: only what is measured may be claimed, and nothing is sent to the pack.
-void testMeasuredPacksClaimNoData() {
+void testSilentPacksClaimNoData() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt, VendorId::MakitaXgt40V}) {
         const ProtocolCapabilities caps = reg.find(vendor)->capabilities();
-        assert(!caps.supports_digital_telemetry && !caps.supports_external_balancing);
+        assert(caps.supports_digital_telemetry && !caps.supports_external_balancing);
         assert(!caps.supports_soft_lockout_reset && !caps.supports_hv_60v_plus);
 
         FakePowerHal pwr{};
@@ -389,8 +384,8 @@ void testMeasuredPacksClaimNoData() {
         svc.setAdapterBridge(&bridge);
         PackTelemetry t{};
         AdapterDescriptor a{};
-        assert(svc.inspectPack(t, a, 1000U).ok);
-        assert(t.pack_voltage.value == 19500 && !t.cells_known && !t.temp_known && !t.soft_locked);
+        assert(!svc.inspectPack(t, a, 1000U).ok);
+        assert(t.pack_voltage.value == 19500 && !t.pack_answered && !t.cells_known && !t.temp_known && !t.soft_locked);
         assert(ui.lines[2] == "Cells: not measured" && ui.lines[3] == "YLW: VOLTAGE ONLY");
         for (const PowerOp op : {PowerOp::kSoftLockoutReset, PowerOp::kExternalBalance,
                                  PowerOp::kPulseIr, PowerOp::kWakePrecharge}) {
@@ -747,12 +742,12 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
 
     // 3. A cartridge of another brand plugs into the same base
     bus.eeprom_brand = 0x02U;
-    bus.live_caps = adapter_cap::kHvUart;
+    bus.live_caps = adapter_cap::kPackUart;
     bus.mcu_blank = true;
     SmartAdapterIdentity milwaukee_id{};
     assert(proxy.discoverAndSync(milwaukee_id));
     assert(milwaukee_id.brand_code == 0x02U);
-    assert(milwaukee_id.capabilities == adapter_cap::kHvUart);
+    assert(milwaukee_id.capabilities == adapter_cap::kPackUart);
 }
 
 void testPulseIrHealthGateAndCooldown() {
@@ -1271,7 +1266,7 @@ int main() {
     testHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
     testDewaltCellsAndBalanceComeFromTheTaps();
-    testMeasuredPacksClaimNoData();
+    testSilentPacksClaimNoData();
     testWakeNeedsTheExternalSupply();
     testExternalBalanceAndRefusedReset();
     testOnePinAdcButtonLadderAndDebounce();

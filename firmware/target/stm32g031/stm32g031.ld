@@ -13,6 +13,7 @@ SECTIONS {
     .text : {
         *(.text*) *(.rodata*)
         KEEP(*(.init)) KEEP(*(.fini))
+        . = ALIGN(4);  /* the start-up code copies .data in words */
         _etext = .;
     } > FLASH
     .data : AT(_etext) {

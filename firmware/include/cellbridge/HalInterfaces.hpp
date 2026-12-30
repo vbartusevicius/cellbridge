@@ -45,8 +45,8 @@ public:
     // Returns rx_cap, or 0 when the pack did not answer.
     [[nodiscard]] virtual std::size_t oneWireTransact(
         const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) = 0;
-    [[nodiscard]] virtual std::size_t uartTransact(
-        uint32_t baud, uint8_t stop_bits, bool half_duplex,
+    // Returns the length of the pack's answer, or 0 when none came. The adapter knows baud rate and wake-up of its brand.
+    [[nodiscard]] virtual std::size_t serialTransact(
         const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) = 0;
 };
 

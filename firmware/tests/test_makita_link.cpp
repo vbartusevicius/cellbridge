@@ -5,7 +5,7 @@
 #include "../adapter/Brands.hpp"
 #include "../adapter/I2cMailbox.hpp"
 #include "../adapter/OneWire.hpp"
-#include "cellbridge/CellBridgeService.hpp"
+#include "link_bench.hpp"
 
 #include <cstdio>
 #include <map>
@@ -122,7 +122,7 @@ public:
     uint16_t readCellTapMv(uint8_t) override { return 0; }
     adapter::Temperature readTemperature() override { return {adapter::TempState::kOpen, 0}; }  // TH not wired
     void setBleedMask(uint8_t) override {}
-    void setVendorLineDrive(uint8_t line, bool on) override { CHECK(line == 1U); pack_.enable(on); }
+    void setOneWireEnable(bool on) override { pack_.enable(on); }
     bool exchangeOneWire(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override {
         return adapter::oneWireExchange(pack_, tx, tx_len, rx, rx_len);
     }
@@ -174,13 +174,6 @@ private:
     adapter::I2cMailbox mailbox_{core_};
 };
 
-class NoFlasher final : public IAdapterFlasher {
-    FlashStatus flashAndVerify(const uint8_t*, std::size_t, uint32_t) override { return FlashStatus::kInvalidImage; }
-};
-class NoImages final : public IAdapterFirmwareStore {
-    bool findImage(uint8_t, FirmwareImageView&) const override { return false; }
-};
-
 class Comms final : public ICommsBusHal {
 public:
     explicit Comms(SmartAdapterProxy& proxy) : proxy_(proxy) {}
@@ -188,36 +181,10 @@ public:
     std::size_t oneWireTransact(const uint8_t* tx, std::size_t n, uint8_t* rx, std::size_t m) override {
         return proxy_.oneWireTransact(tx, n, rx, m);
     }
-    std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t, uint8_t*, std::size_t) override { return 0; }
+    std::size_t serialTransact(const uint8_t*, std::size_t, uint8_t*, std::size_t) override { return 0; }
 
 private:
     SmartAdapterProxy& proxy_;
-};
-
-class Power final : public IPowerStageHal {
-public:
-    int switched_on{0};
-    Millivolts readPackVoltage() override { return Millivolts{19500}; }
-    Milliamps readPackCurrent() override { return {}; }
-    bool isExternal24VPresent() const override { return true; }
-    bool isHardwareFaultLatched() const override { return false; }
-    void setHvContactor(bool on) override { switched_on += on ? 1 : 0; }
-    void setWakeTrickleCurrent(bool on) override { switched_on += on ? 1 : 0; }
-    void runLoadPulse(Milliamps, uint16_t) override { ++switched_on; }
-    void setBalanceBleedMask(uint8_t mask) override { switched_on += mask != 0U ? 1 : 0; }
-    PulseIrRaw runPulseIrSampling() override { ++switched_on; return {}; }
-};
-
-class NoStorage final : public ISnapshotStorageHal {
-    bool writeSector(uint32_t, const uint8_t*, std::size_t) override { return false; }
-    bool readSector(uint32_t, uint8_t*, std::size_t) const override { return false; }
-};
-
-class Screen final : public IUiHal {
-public:
-    std::string verdict{};
-    void renderLines(std::string_view, std::string_view, std::string_view, std::string_view l4) override { verdict = l4; }
-    void setStatusLeds(RgbColor, RgbColor, RgbColor) override {}
 };
 
 struct Bench {

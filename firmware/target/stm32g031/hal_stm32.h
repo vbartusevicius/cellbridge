@@ -10,9 +10,6 @@ extern cellbridge::adapter::I2cMailbox* g_mailbox;
 void i2cInit(uint8_t addr7);
 void tim2Init();
 void adcInit();
-// DS12992: PA1 has no USART2_RX/LPUART1_RX alternate function — Milwaukee's
-// MIL_RXD (pad8) is received via TIM2_CH2 input capture + software UART.
-void uartRxCaptureInit(const apins::GpioRef& rx, uint32_t baud);
 uint16_t adcReadMv(uint8_t ch);
 
 namespace cellbridge::adapter {
@@ -29,10 +26,15 @@ struct BrandIo {
     uint8_t driver_count{0};
     apins::GpioRef th_ntc{kUnused};
     apins::GpioRef pack_sense{kUnused};      // divider on B+, only where the thermistor hangs on B+
-    apins::GpioRef uart_rx{kUnused};
     apins::GpioRef one_wire_rx{kUnused};
     apins::GpioRef one_wire_tx{kUnused};      // transistor to ground: high = line low
     apins::GpioRef one_wire_enable{kUnused};
+    apins::GpioRef serial_rx{kUnused};        // always pad 8: TIM2 channel 2
+    apins::GpioRef serial_tx{kUnused};
+    apins::GpioRef serial_tx_n{kUnused};      // always the opposite of serial_tx
+    bool serial_inverted{false};              // the pins are low when the line is idle
+    const apins::GpioRef* watched{nullptr};   // must stay below 3.3 V, or nothing is driven
+    uint8_t watched_count{0};
 };
 
 // Thermistor from the pin to ground, 10 kOhm pull-up to 3.3 V.
@@ -49,7 +51,8 @@ public:
     uint16_t readCellTapMv(uint8_t tap) override;
     Temperature readTemperature() override;
     void setBleedMask(uint8_t mask) override;
-    void setVendorLineDrive(uint8_t line, bool on) override;
+    void setOneWireEnable(bool on) override;
+    ISerialPort* serialPort() override;
     bool exchangeOneWire(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override;
     void raiseFaultIrq() override;
     void allOutputsOff() override;

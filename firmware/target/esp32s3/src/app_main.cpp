@@ -93,7 +93,19 @@ private:
 
 // Never used around flashAdapter().
 class ServiceLock final {
-    MutexLock lock_{g_service_mutex};
+public:
+    ServiceLock() {
+        // Reading a HiKOKI pack takes up to 5 s, as long as the task watchdog allows a waiting task.
+        constexpr int kPatientSeconds = 10;
+        for (int i = 0; i < kPatientSeconds; ++i) {
+            if (xSemaphoreTake(g_service_mutex, pdMS_TO_TICKS(1000)) == pdTRUE) { return; }
+            if (esp_task_wdt_status(nullptr) == ESP_OK) { esp_task_wdt_reset(); }
+        }
+        xSemaphoreTake(g_service_mutex, portMAX_DELAY);
+    }
+    ~ServiceLock() { xSemaphoreGive(g_service_mutex); }
+    ServiceLock(const ServiceLock&) = delete;
+    ServiceLock& operator=(const ServiceLock&) = delete;
 };
 
 std::atomic<uint8_t> g_pending_brand{0};

@@ -1,6 +1,6 @@
 // Tests for the shared adapter-cartridge core (same code runs on STM32G031).
 // Covers: register protocol CRC-8, ADC scaling (DeWalt 227/27),
-// bleed limits, length of a vendor exchange, I2C-silence failsafe, CRC-error
+// bleed limits, I2C-silence failsafe, CRC-error
 // safe state, and an exhaustive random fuzz of malformed write frames.
 #include "../adapter/AdapterCore.hpp"
 #include "../adapter/Brands.hpp"
@@ -18,7 +18,6 @@ class FakeHal final : public IAdapterHal {
 public:
     uint16_t tap_mv[8]{};
     Temperature temp{TempState::kOk, 250};
-    bool line_driven{false};
     uint8_t bleed{0};
     bool fault_irq{false};
     uint8_t all_off_calls{0};
@@ -26,10 +25,9 @@ public:
 
     uint16_t readCellTapMv(uint8_t tap) override { return tap < 8 ? tap_mv[tap] : 0; }
     Temperature readTemperature() override { return temp; }
-    void setVendorLineDrive(uint8_t, bool on) override { line_driven = on; }
     void setBleedMask(uint8_t mask) override { bleed = mask; }
     void raiseFaultIrq() override { fault_irq = true; }
-    void allOutputsOff() override { ++all_off_calls; line_driven = false; bleed = 0; }
+    void allOutputsOff() override { ++all_off_calls; bleed = 0; }
     uint32_t millis() const override { return now; }
 };
 
@@ -215,39 +213,6 @@ void testOnlyDewaltAcceptsABleed() {
     }
 }
 
-void testVendorExchangeEnds() {
-    const BrandConfig* cfg = findBrand(brand::kMilwaukeeM18);
-    const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    {
-        FakeHal hal;
-        AdapterCore core(*cfg, hal);
-        CHECK(core.onWrite(poll.data(), poll.size()) && hal.line_driven);
-        CHECK(!core.onWrite(poll.data(), poll.size()));     // one at a time
-        hal.now += kVendorExchangeMaxMs;
-        CHECK(core.tick() && hal.line_driven);
-        hal.now += 1U;
-        CHECK(core.tick() && !hal.line_driven);
-        CHECK(core.onWrite(poll.data(), poll.size()));      // the next one may start
-    }
-    {
-        FakeHal hal;
-        AdapterCore core(*cfg, hal);
-        CHECK(core.onWrite(poll.data(), poll.size()));
-        auto bad = poll;
-        bad.back() ^= 0x5AU;
-        CHECK(!core.onWrite(bad.data(), bad.size()) && !hal.line_driven);
-    }
-}
-
-void testOnlyWrittenLinesAcceptAPoll() {
-    const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    for (const uint8_t code : {brand::kMakitaLxt, brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kXgt40V}) {
-        FakeHal hal;
-        AdapterCore core(*findBrand(code), hal);
-        CHECK(!core.onWrite(poll.data(), poll.size()) && !hal.line_driven);
-    }
-}
-
 }  // namespace
 
 int main() {
@@ -262,8 +227,6 @@ int main() {
     testBleedLockoutOnHighFirstTap();
     testBleedLockoutOnAnyTapAboveItsCells();
     testOnlyDewaltAcceptsABleed();
-    testVendorExchangeEnds();
-    testOnlyWrittenLinesAcceptAPoll();
     if (failures == 0) { std::printf("test_adapter_core: ALL PASS\n"); }
     return failures == 0 ? 0 : 1;
 }

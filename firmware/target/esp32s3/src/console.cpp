@@ -2,6 +2,7 @@
 // Commands: status | selftest | flash-adapter | arm <op> | confirm | brand <code> | display <mode> | help
 // Every power op is two-step: `arm <reset|balance|pulse|wake>` then `confirm`.
 // `confirm` is the only executor and goes through SafetyHealthGate always.
+#include "adapter/Brands.hpp"
 #include "esp_console.h"
 #include "esp_log.h"
 #include <stdlib.h>
@@ -57,9 +58,9 @@ static int cmd_confirm(int, char**) {
 }
 static int cmd_brand(int argc, char** argv) {
     // One-time answer for a blank adapter EEPROM (asked, never guessed).
-    if (argc < 2) { printf("usage: brand <code 1|2|3|4>\n"); return 1; }
+    if (argc < 2) { printf("usage: brand <1 Makita LXT|2 Milwaukee|3 HiKOKI|4 DeWalt|6 Makita XGT>\n"); return 1; }
     const long b = strtol(argv[1], nullptr, 0);
-    if (b < 1 || b > 4) { printf("invalid brand\n"); return 1; }
+    if (b < 1 || b > 6 || cellbridge::adapter::findBrand(static_cast<uint8_t>(b)) == nullptr) { printf("invalid brand\n"); return 1; }
     const bool ok = cellbridge::console::set_brand_fn &&
                     cellbridge::console::set_brand_fn(static_cast<uint8_t>(b));
     printf("%s\n", ok ? "accepted, the adapter is written within a second" : "refused: no new adapter is docked");

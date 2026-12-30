@@ -67,7 +67,7 @@ private:
     bool ina_ok_{false};
 };
 
-// The adapter owns the pack's data line: 1-Wire commands go through its mailbox. No adapter offers a UART exchange yet.
+// The adapter owns the pack's data line: commands go through its mailbox.
 class Esp32CommsBus final : public ICommsBusHal {
 public:
     Esp32CommsBus(Esp32DockBus& dock, SmartAdapterProxy& adapter) noexcept : dock_(dock), adapter_(adapter) {}
@@ -75,8 +75,9 @@ public:
     std::size_t oneWireTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override {
         return adapter_.oneWireTransact(tx, tx_len, rx, rx_len);
     }
-    std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t,
-                             uint8_t*, std::size_t) override { return 0; }
+    std::size_t serialTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) override {
+        return adapter_.serialTransact(tx, tx_len, rx, rx_cap);
+    }
 private:
     Esp32DockBus& dock_;
     SmartAdapterProxy& adapter_;

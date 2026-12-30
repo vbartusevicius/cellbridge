@@ -81,12 +81,10 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all
   boards against `pins.h`/`main.cpp` and FAILs if PA3 is touched. Sim:
   `pa3_low` still models the wedge for no-ACK retry coverage.
-- **Milwaukee RX on PA1 (DS12992):** PA1 has no USART2_RX/LPUART1_RX
-  alternate function — MIL_RXD is received via TIM2_CH2 input capture and a
-  software-UART decoder (1 MHz CNT shared with the 1 kHz tick; TX stays on
-  PA2/USART2, 4800 baud 8N2). PA2 high puts J2 at pack voltage, and a pack
-  counts J2 held high as a charge: PA2 is a UART output only during an
-  exchange (100 ms at most) and a GPIO driven low at all other times.
+- **Serial lines without a UART:** PA1, the receive contact of every serial brand, has no UART function
+  (DS12992), and HiKOKI needs two opposite outputs. So `adapter/SoftUart.cpp` does both directions: TIM2 compares
+  time each sent bit, TIM2_CH2 captures each received edge. TIM2 has a higher interrupt priority than I2C, and the
+  main loop masks only the I2C interrupt.
 - **BL V5.1 on TSSOP20:** V5.1 supports 48/32-pin packages only; TSSOP20
   needs >=V5.2 and cannot be told apart over I2C (GetVersion returns the
   protocol version, not the BL version — detection is the device date
@@ -101,10 +99,10 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 | Brand | Measures | Drives |
 | --- | --- | --- |
 | Makita LXT 18 V | everything the pack tells over 1-Wire (below), pack voltage | 1W pulled low during an exchange, EN high while one is needed |
-| Milwaukee M18 | pack voltage | J2 through PA2, low outside an exchange; no request is sent yet |
-| HiKOKI | pack voltage | nothing: the V and LS transistors stay off |
+| Milwaukee M18 | what the pack tells over J1 (below), pack voltage | J2, low outside a reading |
+| HiKOKI | what the pack tells over T (below), pack voltage | V and LS during a reading, both released otherwise |
 | DeWalt 20 V MAX | cells (C1-C4 and the pack voltage), thermistor | four bleed transistors |
-| Makita XGT 40 V max | pack voltage | nothing yet: TR stays released |
+| Makita XGT 40 V max | what the pack tells over TR (below), pack voltage | TR while it sends, released otherwise |
 
 - No adapter has a boost converter or a FlexVolt switch. Mailbox register
   `0x20`, capability bits 4 and 6 and telemetry flag bit 0 are reserved.
@@ -114,9 +112,10 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   The bleed at tap n loads cells 1 to n together, so the base picks a tap only
   while all cells below it are high.
 - HiKOKI: a pack expects LS low and V high when idle (PocketOBI-BSL, 9600 8N1). With both transistors off
-  LS is high, which a pack can take for a start bit: the data link must hold LS low between messages.
-- HiKOKI: before any code turns on V or LS, all four sense inputs must read
-  below the clamp level (about 3.4 V): more means a foreign voltage.
+  LS is high, which a pack can take for a start bit: the data link holds LS low from 50 ms before the wake-up to
+  100 ms after the last answer.
+- HiKOKI: before V or LS is driven, T, V, LS and LD must read below 3.3 V, the converter's highest value. More
+  means a foreign voltage, and the reading ends without driving anything.
 
 ## Makita LXT data link
 
@@ -142,6 +141,35 @@ Protocol: [makita-lxt-protocol](https://github.com/rosvall/makita-lxt-protocol).
 - `tests/test_makita_link.cpp` runs base, mailbox, adapter and a simulated pack with the published answers.
   **Not tested on a real pack.** The published circuits use 3.3 V or 5 V pull-ups; this board has 3.3 V.
 
+## Serial data links: Milwaukee M18, Makita XGT, HiKOKI
+
+**None of them is tested on a real pack.** `tests/test_serial_links.cpp` runs base, mailbox, adapter and a simulated
+pack that gives published answers of real packs, with a clock up to 3 % off.
+
+| | Milwaukee M18 | Makita XGT | HiKOKI |
+| --- | --- | --- | --- |
+| Line | 4800 baud 8N2, highest bit first | 9600 baud 8E1, highest bit first, idle 0 V | 9600 baud 8N1, idle low, V opposite to LS |
+| Wake-up | J2 low for 300 ms, then high for 300 ms, `AA`, the pack sends it back | `00`, then 110 ms | 50 times eight `80`, then 150 ms. The user presses the charge-level button first |
+| Read | type, cells, temperature, charge count | charge count, lock state, pack voltage, ten cells, temperature, model | registers 1001, 1003, 1004, 1010, 1016: model, latest errors, five cells, both bank voltages, temperature, lock flags, fuse, charge count |
+| Time for a reading | about 1.5 s | about 1 s | about 3.5 s |
+| Source | [m18-protocol](https://github.com/mnh-jansson/m18-protocol) | [recording of Makita's tester](https://sites.google.com/view/xgtdata/home), [XGT-Tester](https://github.com/twaymouth/XGT-Tester) | [PocketOBI-BSL](https://github.com/TheRepairforge/PocketOBI-BSL) |
+
+- The base owns the messages (`src/MilwaukeeM18Protocol.cpp`, `MakitaXgtProtocol.cpp`, `HikokiProtocol.cpp`), the
+  adapter the line and the wake-up (`adapter/SerialBrands.cpp`). The adapter sends only the read queries listed there:
+  the packs also know write and reset commands. There is no reset.
+- Mailbox: write `0x33` = query, CRC-8. Read `0x34` = state (as `0x32`), length of the answer (two bytes, low first),
+  CRC-8, 32 bytes of the answer, CRC-8. Write `0x34` = number of the 32-byte block to read, CRC-8.
+- Milwaukee: a pack counts J2 held high for 480 ms as a charge. The longest wait with J2 high is about 400 ms, also
+  without a pack. The charge count can be the one from the reading before: the source reads all registers once to
+  refresh it, this firmware does not.
+- Milwaukee: the temperature of packs that are not Forge is an estimate from two points that the source guessed.
+- XGT: only one source names the lock state and none explains its values, so every value but 0 is shown as locked.
+- HiKOKI: `fault` in the status is the first lock flag that is set, 256 x its byte (1 to 7) + its bits. The
+  seventh comes from register 1016, which some packs do not know; then it is left out. An error in the log that the
+  source treats as lasting damage (over-charge, internal short, broken thermistor) shows PACK FAULT. The five cells a 36 V pack does not list are judged only by their sum: more
+  than 0.5 V away from the other five shows PACK FAULT. Packs that answer `O` (older protocol) and the cells of 12 V
+  packs are not read.
+
 ## Proven-input rule (LEAD ADDENDUM)
 
 No gate input may be invented. `PackTelemetry` carries `*_known` flags and
@@ -152,10 +180,9 @@ without NTC), `TemperatureSensorFault` (NTC open/short, mailbox byte18
 bits2-3), `AdapterTelemetryStale` (NTC older than 2 s; a fresh cached value
 is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
 the first op after boot is refused). Pack temperature comes from the pack itself
-(Makita LXT) or from the adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
+(every brand but DeWalt) or from the adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
 pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
-Milwaukee, HiKOKI and Makita XGT report the temperature as absent, so the gate refuses
-every power op on them.
+Every brand but DeWalt is read-only, so the gate refuses every power op on them.
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.
 
@@ -180,9 +207,6 @@ A denied wake/balance drops its outputs immediately (running op stops).
   (verify readable on the real panel; generic LCD not verified).
 - SK6805 LEDs via RMT (GPIO48): implemented, not bench-verified. The buzzer
   (GPIO47/LEDC) was removed; GPIO47 is unused.
-- Milwaukee's UART framing on the adapter: EXPERIMENTAL, writes disabled.
-  Nothing reads the received bytes yet, and the PA1 decoder loses the byte
-  after one whose top bit is 1.
 - **Balance, wake and pulse are refused on a real base for every brand**:
   `Esp32CommsBus::readAdapterIdEeprom` never sets `has_cell_balance_taps`.
   `Esp32PowerStage::setBalanceBleedMask` is empty too, so no bleed command

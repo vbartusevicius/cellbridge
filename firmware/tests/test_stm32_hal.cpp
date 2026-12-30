@@ -119,43 +119,117 @@ void testDataLinesAreReleasedAtStart() {
     CHECK(GPIOA->BSRR == 0U);                                   // nothing was ever set high
 }
 
+// The serial brands as main.cpp wires them.
 BrandIo milwaukeeIo() {
     static constexpr apins::GpioRef drivers[] = {apins::P9};
     BrandIo io;
     io.drivers = drivers;
     io.driver_count = 1;
-    io.uart_rx = apins::P8;
+    io.serial_rx = apins::P8;
+    io.serial_tx = apins::P9;
+    return io;
+}
+BrandIo hikokiIo() {
+    static constexpr apins::GpioRef drivers[] = {apins::P9, apins::P11};
+    static constexpr apins::GpioRef watched[] = {apins::P7, apins::P8, apins::P12, apins::P13};
+    BrandIo io;
+    io.drivers = drivers;
+    io.driver_count = 2;
+    io.serial_rx = apins::P8;
+    io.serial_tx = apins::P9;
+    io.serial_tx_n = apins::P11;
+    io.serial_inverted = true;
+    io.watched = watched;
+    io.watched_count = 4;
     return io;
 }
 
-// A Milwaukee pack counts J2 held high as a charge, and an idle UART holds PA2 high.
-void testMilwaukeeLineIsLowOutsideAnExchange() {
+constexpr SerialFormat k4800Msb{208U, 2U, false, true}, k9600{104U, 1U, false, false};
+
+// What the last write to BSRR (set) or BRR (reset) left on a pin of port A.
+bool wentHigh(uint32_t pin) { return GPIOA->BSRR == (1U << pin); }
+bool wentLow(uint32_t pin) { return GPIOA->BRR == (1U << pin); }
+void forgetPins() { GPIOA->BSRR = 0U; GPIOA->BRR = 0U; }
+
+// A Milwaukee pack counts J2 held high as a charge.
+void testMilwaukeeLineIsLowWhenClosed() {
     Stm32AdapterHal hal(milwaukeeIo());
     hal.init();
-    AdapterCore core(*findBrand(brand::kMilwaukeeM18), hal);
-    std::vector<uint8_t> poll{cellbridge::adapter::reg::kServiceOp, svc::kVendorTelemetry, 0U};
-    poll.push_back(crc8(poll.data(), poll.size()));
-    const auto released = [] {
-        return pinMode(GPIOA, 2U) == kOutput && GPIOA->BRR == (1U << 2U) && USART2->CR1 == 0U &&
-               (TIM2->DIER & TIM_DIER_CC2IE) == 0U;
-    };
-    CHECK(released());
-
-    CHECK(core.onWrite(poll.data(), poll.size()));
-    CHECK(pinMode(GPIOA, 2U) == kAlternate);
-    CHECK(USART2->BRR == 3333U);                                // 4800 baud at 16 MHz
-    CHECK((USART2->CR2 & USART_CR2_STOP) == USART_CR2_STOP_1);  // two stop bits
+    CHECK(pinMode(GPIOA, 2U) == kOutput && wentLow(2U));
+    ISerialPort& port = *hal.serialPort();
+    forgetPins();
+    CHECK(port.open(k4800Msb) && wentHigh(2U) && GPIOA->BRR == 0U);
     CHECK(pinMode(GPIOA, 1U) == kAlternate && ((GPIOA->AFR[0] >> 4U) & 0xFU) == 2U);  // PA1 = TIM2_CH2
-    CHECK((TIM2->DIER & TIM_DIER_CC2IE) != 0U);
+    CHECK((TIM2->DIER & TIM_DIER_CC2IE) != 0U && (TIM2->CCER & 0xF0U) == 0xB0U);      // both edges
+    forgetPins();
+    hal.allOutputsOff();
+    CHECK(wentLow(2U) && GPIOA->BSRR == 0U);
+    CHECK((TIM2->DIER & (TIM_DIER_CC2IE | TIM_DIER_CC3IE)) == 0U);
+}
 
-    GPIOA->BRR = 0;
-    g_ms = g_ms + kVendorExchangeMaxMs + 1U;
-    CHECK(core.tick() && released());
+void fireTimer(uint32_t flag) { TIM2->SR = flag; Tim2_Irq(); }
 
-    CHECK(core.onWrite(poll.data(), poll.size()));
-    GPIOA->BRR = 0;
-    g_ms = g_ms + kI2cSilenceFailsafeMs + 1U;                   // the base goes silent during an exchange
-    CHECK(!core.tick() && released());
+void testBitsGoOutAndComeIn() {
+    Stm32AdapterHal hal(milwaukeeIo());
+    hal.init();
+    ISerialPort& port = *hal.serialPort();
+    CHECK(port.open(k4800Msb));
+    TIM2->CNT = 0xFFF0U;
+    const uint8_t sync = 0xAAU;
+    port.send(&sync, 1U);
+    CHECK(TIM2->CCR3 == ((0xFFF0U + 208U) & 0xFFFFU) && (TIM2->DIER & TIM_DIER_CC3IE) != 0U);
+    // start bit, 10101010 with the highest bit first, two stop bits
+    for (const bool high : {false, true, false, true, false, true, false, true, false, true, true}) {
+        const uint32_t due = TIM2->CCR3;
+        forgetPins();
+        fireTimer(TIM_SR_CC3IF);
+        CHECK(high ? wentHigh(2U) : wentLow(2U));
+        CHECK(TIM2->CCR3 == ((due + 208U) & 0xFFFFU) && port.uart().sending());
+    }
+    fireTimer(TIM_SR_CC3IF);
+    CHECK(!port.uart().sending() && (TIM2->DIER & TIM_DIER_CC3IE) == 0U);
+
+    // The pack answers 0xAA: an edge at every bit. The last one has none after it, so the tick ends the byte.
+    uint32_t at = 0xFE00U;
+    bool level = false;
+    for (int bit = 0; bit < 10; ++bit, at += 208U, level = !level) {
+        GPIOA->IDR = level ? 1U << 1U : 0U;
+        TIM2->CCR2 = at & 0xFFFFU;
+        fireTimer(TIM_SR_CC2IF);
+    }
+    TIM2->CNT = at & 0xFFFFU;
+    fireTimer(TIM_SR_CC1IF);
+    CHECK(port.uart().received() == 1U && port.uart().reply()[0] == 0xAAU && !port.uart().disturbed());
+    hal.allOutputsOff();
+}
+
+// LS low and V high when idle: PA4 high turns the transistor on LS on, PA2 low leaves the one on V off.
+void testHikokiPairAndForeignVoltage() {
+    AdcHardware hardware;
+    Stm32AdapterHal hal(hikokiIo());
+    hal.init();
+    ISerialPort& port = *hal.serialPort();
+    ADC1->DR = 4095U;                                           // more than 3.3 V on a contact
+    forgetPins();
+    CHECK(!port.open(k9600) && GPIOA->BSRR == 0U);
+    ADC1->DR = 4091U;                                           // the board's own pull-ups: up to 3.297 V
+    CHECK(port.open(k9600) && wentHigh(4U) && wentLow(2U));
+    const uint8_t byte = 0x01U;
+    port.send(&byte, 1U);
+    forgetPins();
+    fireTimer(TIM_SR_CC3IF);                                    // start bit
+    CHECK(wentHigh(2U) && wentLow(4U));
+    forgetPins();
+    fireTimer(TIM_SR_CC3IF);                                    // bit 0 = 1
+    CHECK(wentHigh(4U) && wentLow(2U));
+    forgetPins();
+    hal.allOutputsOff();
+    CHECK(GPIOA->BSRR == 0U && GPIOA->BRR == (1U << 4U));
+}
+
+void testOnlySerialBrandsHaveAPort() {
+    Stm32AdapterHal hal(BrandIo{});
+    CHECK(hal.serialPort() == nullptr);
 }
 
 // Counts microseconds as fast as it can.
@@ -184,9 +258,9 @@ void testMakitaPadsAndSilentLine() {
     hal.init();
     CHECK(pinMode(GPIOA, 1U) == 0U);                            // PA1 input: it starts in analog mode and would read 0
     CHECK(pinMode(GPIOA, 2U) == kOutput && pinMode(GPIOA, 5U) == kOutput);
-    hal.setVendorLineDrive(1U, true);
+    hal.setOneWireEnable(true);
     CHECK(GPIOA->BSRR == (1U << 5U));                           // enable contact high
-    hal.setVendorLineDrive(1U, false);
+    hal.setOneWireEnable(false);
     CHECK(GPIOA->BRR == (1U << 5U));
 
     const RunningTimer timer;
@@ -333,7 +407,10 @@ int main() {
     testAdcReadsMillivolts();
     testOutputsCanBeSwitchedOff();
     testDataLinesAreReleasedAtStart();
-    testMilwaukeeLineIsLowOutsideAnExchange();
+    testMilwaukeeLineIsLowWhenClosed();
+    testBitsGoOutAndComeIn();
+    testHikokiPairAndForeignVoltage();
+    testOnlySerialBrandsHaveAPort();
     testMakitaPadsAndSilentLine();
     testAbsentThermistorIsNotMeasured();
     testPulledUpThermistor();

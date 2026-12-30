@@ -1,6 +1,9 @@
 #include "cellbridge/ProtocolRegistry.hpp"
 
+#include "cellbridge/HikokiProtocol.hpp"
 #include "cellbridge/MakitaLxtProtocol.hpp"
+#include "cellbridge/MakitaXgtProtocol.hpp"
+#include "cellbridge/MilwaukeeM18Protocol.hpp"
 
 #include <cstring>
 
@@ -45,38 +48,20 @@ void populateStandardTelemetry(const uint8_t* rx, std::size_t n, VendorId vendor
     }
 }
 
-// Packs whose data line no code here speaks, or that have none: the base measures the pack voltage, and the adapter
-// adds cell taps and the thermistor where the pack has them.
-class MeasuredPackProtocol : public IBatteryProtocol {
+// 4. DeWalt 20V MAX/XR. A FlexVolt pack stays in its 20 V state on this adapter.
+// It has no data line: the base measures the pack voltage, the adapter adds the cell taps and the thermistor.
+class DewaltProtocol final : public IBatteryProtocol {
 public:
-    MeasuredPackProtocol(VendorId vendor, std::string_view name, std::string_view model_hint,
-                         ProtocolCapabilities caps) noexcept
-        : vendor_(vendor), name_(name), model_hint_(model_hint), caps_(caps) {}
-
-    VendorId vendorId() const noexcept final { return vendor_; }
-    std::string_view name() const noexcept final { return name_; }
-    ProtocolCapabilities capabilities() const noexcept final { return caps_; }
-    bool readTelemetry(ICommsBusHal&, IPowerStageHal& pwr, PackTelemetry& out) const final {
-        populateStandardTelemetry(nullptr, 0U, vendor_, model_hint_, pwr, out);
+    VendorId vendorId() const noexcept override { return VendorId::DewaltXrFlexVolt; }
+    std::string_view name() const noexcept override { return "DeWalt 20V MAX"; }
+    ProtocolCapabilities capabilities() const noexcept override { return {false, true, false, false}; }
+    bool readTelemetry(ICommsBusHal&, IPowerStageHal& pwr, PackTelemetry& out) const override {
+        populateStandardTelemetry(nullptr, 0U, vendorId(), "5S via C1-C4", pwr, out);
         return true;
     }
-    std::size_t readEepromImage(ICommsBusHal&, uint8_t*, std::size_t) const final { return 0; }
-    bool writeSoftLockoutReset(ICommsBusHal&) const final { return false; }
-    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const final { return false; }
-
-private:
-    VendorId vendor_;
-    std::string_view name_;
-    std::string_view model_hint_;
-    ProtocolCapabilities caps_;
-};
-
-// 4. DeWalt 20V MAX/XR. A FlexVolt pack stays in its 20 V state on this adapter.
-class DewaltProtocol final : public MeasuredPackProtocol {
-public:
-    DewaltProtocol() noexcept
-        : MeasuredPackProtocol(VendorId::DewaltXrFlexVolt, "DeWalt 20V MAX", "5S via C1-C4",
-                               {false, true, false, false}) {}
+    std::size_t readEepromImage(ICommsBusHal&, uint8_t*, std::size_t) const override { return 0; }
+    bool writeSoftLockoutReset(ICommsBusHal&) const override { return false; }
+    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
 
     // The bleed at tap n loads cells 1 to n together, so it may only run while all of them are high.
     uint8_t computeBalanceMask(const PackTelemetry& telemetry, Millivolts threshold_mv) const noexcept override {
@@ -115,10 +100,10 @@ public:
 
 // Stateless singleton protocol instances (zero dynamic allocation, zero mutable state)
 const MakitaLxtProtocol kMakitaLxt{};
-const MeasuredPackProtocol kMilwaukeeM18{VendorId::MilwaukeeM18, "Milwaukee M18", "M18", {}};
-const MeasuredPackProtocol kHikoki{VendorId::HikokiMultiVolt, "HiKOKI MultiVolt", "BSL 18V/36V", {}};
+const MilwaukeeM18Protocol kMilwaukeeM18{};
+const HikokiProtocol kHikoki{};
 const DewaltProtocol kDewalt{};
-const MeasuredPackProtocol kMakitaXgt{VendorId::MakitaXgt40V, "Makita XGT 40V", "BL40xx", {}};
+const MakitaXgtProtocol kMakitaXgt{};
 const Ego56vProtocol kEgo56v{};
 
 }  // namespace

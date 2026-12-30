@@ -48,7 +48,7 @@ public:
 // Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.
 namespace adapter_cap {
 constexpr uint32_t kOneWire        = 1U << 0U;
-constexpr uint32_t kHvUart         = 1U << 1U;
+constexpr uint32_t kPackUart       = 1U << 1U;
 constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4
 }  // namespace adapter_cap
 
@@ -254,6 +254,8 @@ public:
     static constexpr uint8_t kRegServiceOp = 0x30U;
     static constexpr uint8_t kRegPackCommand = 0x31U;
     static constexpr uint8_t kRegPackReply = 0x32U;
+    static constexpr uint8_t kRegSerialQuery = 0x33U;
+    static constexpr uint8_t kRegSerialReply = 0x34U;
 
     SmartAdapterProxy(II2cBus& bus, IAdapterFlasher& flasher, const IAdapterFirmwareStore& store) noexcept
         : bus_(bus), flasher_(flasher), store_(store) {}
@@ -277,6 +279,9 @@ public:
     // Has the adapter send a command to the pack and waits for exactly rx_len bytes. Returns rx_len, or 0 when no pack
     // answered or the adapter refused. The first one takes about 450 ms: the pack has to wake up.
     [[nodiscard]] std::size_t oneWireTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len);
+    // The same for a pack with a serial line, whose answers have no fixed length. Returns 0 also when the answer is
+    // longer than rx_cap. The first query takes up to 2.3 s: the wake-up of a HiKOKI pack.
+    [[nodiscard]] std::size_t serialTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap);
 
     static uint8_t crc8(const uint8_t* data, std::size_t len) noexcept;
 
@@ -285,6 +290,7 @@ private:
     // strap addr; 0 when none found.
     [[nodiscard]] uint8_t findBlankIdEeprom();
     [[nodiscard]] bool readRuntimeIdentity(SmartAdapterIdentity& out_id);
+    [[nodiscard]] bool readSerialBlock(uint8_t block, uint8_t* out);
     [[nodiscard]] bool readRuntimeIdentityPatiently(SmartAdapterIdentity& out_id);
     void report(FlashStage stage, uint8_t pct) const noexcept {
         if (obs_ != nullptr) { obs_->onFlashStage(stage, pct); }

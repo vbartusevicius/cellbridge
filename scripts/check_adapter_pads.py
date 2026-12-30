@@ -80,7 +80,7 @@ def firmware_pads(main_cpp: Path) -> dict:
     rows = re.findall(r"/\*(\w+)\*/\s*\{([^}]+)\}", s)
     for brand, row in rows:
         pads = {int(p) for p in re.findall(r"apins::P(\d+)", row)}
-        for var in re.findall(r"\b(kTaps\w+|kBleed\w+|kDrivers\w+)\b", row):
+        for var in re.findall(r"\b(kTaps\w+|kBleed\w+|kDrivers\w+|kWatched\w+)\b", row):
             pads |= arrays.get(var, set())
         out[brand] = pads
     return out

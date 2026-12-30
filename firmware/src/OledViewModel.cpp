@@ -40,6 +40,10 @@ void buildVerdict(OledScreenState& s, const SafetyGateDecision& gate,
         std::snprintf(s.line4.data(), s.line4.size(), "%s",
                       telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage ? "RED: CELL TOO LOW"
                                                                                   : "RED: CELL TOO HIGH");
+    } else if (telemetry.blown_physical_fuse) {
+        s.severity = VerdictSeverity::RedHazard;
+        s.verdict_led = {220, 20, 20};
+        std::snprintf(s.line4.data(), s.line4.size(), "RED: FUSE BLOWN");
     } else if (telemetry.pack_answered && (telemetry.soft_locked || telemetry.cell_failure || telemetry.fault_code != 0U)) {
         s.severity = VerdictSeverity::YellowAttention;
         s.verdict_led = {240, 140, 0};

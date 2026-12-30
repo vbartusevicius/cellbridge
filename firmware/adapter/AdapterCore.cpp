@@ -6,7 +6,7 @@
 namespace cellbridge::adapter {
 
 namespace {
-constexpr uint8_t kOneWireLine = 1U, kUartLine = 2U;  // BrandConfig::vendor_line
+constexpr uint8_t kOneWireLine = 1U;  // BrandConfig::vendor_line
 
 void putLe16(uint8_t* p, uint16_t v) noexcept {
     p[0] = static_cast<uint8_t>(v & 0xFFU);
@@ -56,7 +56,7 @@ uint8_t crc8(const uint8_t* data, std::size_t len) noexcept {
 }
 
 AdapterCore::AdapterCore(const BrandConfig& cfg, IAdapterHal& hal) noexcept
-    : cfg_(cfg), hal_(hal) {
+    : cfg_(cfg), hal_(hal), serial_(findSerialBrand(cfg.brand_code), hal.serialPort()) {
     hal_.allOutputsOff();
 }
 
@@ -66,6 +66,7 @@ void AdapterCore::enterSafeState() noexcept {
     bleed_mask_ = 0;
     vendor_busy_ = false;
     if (!pack_exchange_running_) { pack_reply_state_ = PackReplyState::kNone; }
+    serial_.stop();
     hal_.allOutputsOff();
     hal_.raiseFaultIrq();
     safe_ = false;
@@ -90,6 +91,13 @@ bool AdapterCore::onWrite(const uint8_t* frame, std::size_t len) noexcept {
             return handleService(frame + 1U, len - 2U);
         case reg::kPackCommand:
             return handlePackCommand(frame + 1U, len - 2U);
+        case reg::kSerialQuery:
+            serial_block_ = 0U;
+            return serial_.request(frame + 1U, len - 2U);
+        case reg::kSerialReply:
+            if (len != 3U) { return false; }
+            serial_block_ = frame[1];
+            return true;
         default:
             return false;
     }
@@ -104,6 +112,8 @@ std::size_t AdapterCore::onRead(uint8_t reg, uint8_t* out, std::size_t cap) noex
             return buildTelemetry(out, cap);
         case reg::kPackReply:
             return buildPackReply(out, cap);
+        case reg::kSerialReply:
+            return buildSerialReply(out, cap);
         default:
             return 0U;
     }
@@ -166,7 +176,7 @@ void AdapterCore::stopBleed() noexcept {
 
 void AdapterCore::endVendorExchange() noexcept {
     vendor_busy_ = false;
-    hal_.setVendorLineDrive(cfg_.vendor_line, false);
+    hal_.setOneWireEnable(false);
 }
 
 bool AdapterCore::handleBalance(const uint8_t* p, std::size_t len) noexcept {
@@ -189,15 +199,6 @@ bool AdapterCore::handleService(const uint8_t* p, std::size_t len) noexcept {
         return false;
     }
     const uint8_t op = p[0];
-    if (op == svc::kVendorTelemetry) {
-        if (cfg_.vendor_line != kUartLine || vendor_busy_) {
-            return false;
-        }
-        vendor_busy_ = true;
-        vendor_last_use_ = hal_.millis();
-        hal_.setVendorLineDrive(cfg_.vendor_line, true);
-        return true;
-    }
     if (op == svc::kExperimentalWrite) {
         return kEnableExperimentalWrites;  // always false today (legal rules)
     }
@@ -220,7 +221,7 @@ bool AdapterCore::handlePackCommand(const uint8_t* p, std::size_t len) noexcept 
     if (!vendor_busy_) {
         vendor_busy_ = true;
         vendor_on_since_ = hal_.millis();
-        hal_.setVendorLineDrive(cfg_.vendor_line, true);
+        hal_.setOneWireEnable(true);
     }
     return true;
 }
@@ -237,6 +238,25 @@ std::size_t AdapterCore::buildPackReply(uint8_t* out, std::size_t cap) const noe
     }
     out[crc_at] = crc8(out, crc_at);
     return crc_at + 1U;
+}
+
+std::size_t AdapterCore::buildSerialReply(uint8_t* out, std::size_t cap) const noexcept {
+    constexpr std::size_t kHead = 4U;
+    if (cap < kHead + kSerialBlockLen + 1U) {
+        return 0U;
+    }
+    const std::size_t reply_len = serial_.replyLen();
+    out[0] = static_cast<uint8_t>(serial_.state());
+    putLe16(out + 1U, static_cast<uint16_t>(reply_len));
+    out[3] = crc8(out, 3U);
+    uint8_t* const block = out + kHead;
+    std::memset(block, 0, kSerialBlockLen);
+    const std::size_t from = serial_block_ * kSerialBlockLen;
+    if (from < reply_len) {
+        std::memcpy(block, serial_.reply() + from, std::min(kSerialBlockLen, reply_len - from));
+    }
+    block[kSerialBlockLen] = crc8(block, kSerialBlockLen);
+    return kHead + kSerialBlockLen + 1U;
 }
 
 bool AdapterCore::beginPackExchange() noexcept {
@@ -262,7 +282,7 @@ void AdapterCore::finishPackExchange(bool answered) noexcept {
 bool AdapterCore::tick() noexcept {
     const uint32_t now = hal_.millis();
     if (now - last_i2c_ms_ > kI2cSilenceFailsafeMs) {
-        if (bleed_mask_ != 0U || vendor_busy_ || safe_) {
+        if (bleed_mask_ != 0U || vendor_busy_ || serial_.isOpen() || safe_) {
             enterSafeState();
         }
         return false;
@@ -278,6 +298,7 @@ bool AdapterCore::tick() noexcept {
     if (vendor_busy_ && pack_reply_state_ != PackReplyState::kBusy && now - vendor_last_use_ > kVendorExchangeMaxMs) {
         endVendorExchange();
     }
+    serial_.tick(now);
     return true;
 }
 

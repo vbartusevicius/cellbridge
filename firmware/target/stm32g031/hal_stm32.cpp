@@ -1,6 +1,6 @@
 // STM32G031F8P6 IAdapterHal: I2C1 slave @0x60 (PB6/PB7, same pins
-// the AN4221 ROM loader uses), ADC cell taps + NTC, GPIO outputs, TIM2 1 kHz
-// tick, USART2 vendor line. IWDG is armed/fed by main.cpp.
+// the AN4221 ROM loader uses), ADC cell taps + NTC, GPIO outputs, TIM2: 1 kHz
+// tick and the serial line to the pack. IWDG is armed/fed by main.cpp.
 #include "hal_stm32.h"
 #include "stm32g031xx.h"
 #include "../../adapter/OneWire.hpp"
@@ -39,10 +39,6 @@ bool gpioGet(const apins::GpioRef& g) {
     return (portOf(g.port)->IDR & (1U << g.pin)) != 0U;
 }
 
-// Vendor RX ring (USART2 RDR or PA1 capture decoder — see vendor sections).
-volatile uint8_t usart_rx[32];
-volatile uint8_t usart_rx_len;
-
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -64,6 +60,7 @@ void i2cInit(uint8_t addr7) {
                     (0x13UL << I2C_TIMINGR_SCLL_Pos);
     I2C1->OAR1 = I2C_OAR1_OA1EN | (static_cast<uint32_t>(addr7) << 1U);
     I2C1->CR1 = I2C_CR1_RXIE | I2C_CR1_TXIE | I2C_CR1_ADDRIE | I2C_CR1_STOPIE | I2C_CR1_ERRIE | I2C_CR1_PE;
+    NVIC_SetPriority(I2C1_IRQn, 1U);  // below TIM2: a mailbox reply must not shift the bits of the serial line
     NVIC_EnableIRQ(I2C1_IRQn);
 }
 
@@ -91,9 +88,8 @@ extern "C" void I2c1_Irq() {
 }
 
 // ---------------------------------------------------------------------------
-// TIM2: free-running 1 MHz counter (PSC 15, ARR 0xFFFF). CC1 = 1 kHz tick via
-// periodic compare; CC2 = input capture on PA1 (Milwaukee MIL_RXD — DS12992:
-// PA1 has no USART2_RX/LPUART1_RX AF, so RX is a capture + software UART).
+// TIM2: free-running 1 MHz counter (PSC 15, ARR 0xFFFF). CC1 = 1 kHz tick, CC3 = next bit to send, CC2 = time of an
+// edge on PA1, where every serial brand has its receive contact (DS12992: PA1 has no USART receive function).
 // ---------------------------------------------------------------------------
 namespace {
 constexpr uint32_t kTimerTop = 0xFFFFU;
@@ -134,101 +130,103 @@ void tim2Init() {
     TIM2->SR = 0;
     TIM2->DIER = 2U;                     // CC1IE
     TIM2->CR1 = 1U;
+    NVIC_SetPriority(TIM2_IRQn, 0U);
     NVIC_EnableIRQ(TIM2_IRQn);
 }
 
-// 8N1 software UART on a capture pin: bit cells are reconstructed from edge
-// timestamps (TIM2 CNT, 1 us LSB). Start = falling edge; each later edge
-// appends (dt/bit_time) bits of the pre-edge level; byte complete after
-// start+8 data bits. Partial frames on a dead line are dropped — acceptable
-// for the experimental vendor path; BENCH-CHECK framing vs real M18 pack.
 namespace {
-volatile uint16_t rx_last;
-volatile uint32_t rx_bit_us;
-volatile uint8_t rx_shift, rx_pos;       // pos 0=start,1..8=data,9=stop
-volatile bool rx_in_frame;
-apins::GpioRef rx_gpio{0xFF, 0, 0xFF};
+class GpioSerialPort final : public cellbridge::adapter::ISerialPort {
+public:
+    void assignPins(const cellbridge::adapter::BrandIo& io) { io_ = &io; }
+    [[nodiscard]] bool isPresent() const { return io_ != nullptr && io_->serial_rx.port != 0xFF; }
 
-void uartRxOnCapture(uint16_t cnt) {
-    const uint8_t lvl = gpioGet(rx_gpio) ? 1U : 0U;
-    const uint32_t dt = static_cast<uint16_t>(cnt - rx_last);
-    rx_last = cnt;
-    uint32_t n = (dt + rx_bit_us / 2U) / rx_bit_us;
-    if (n == 0U) { n = 1U; }
-    if (!rx_in_frame) {
-        if (lvl != 0U) { return; }       // still idle high
-        rx_in_frame = true;
-        rx_shift = 0;
-        rx_pos = 1U;                     // start bit is the low level now
+    bool open(const cellbridge::adapter::SerialFormat& format) override {
+        if (carriesForeignVoltage()) { return false; }
+        bit_us_ = format.bit_us;
+        uart_.open(format);
+        drive(true);
+        captureEdges();
+        return true;
+    }
+    void close() override {
+        TIM2->DIER &= ~(TIM_DIER_CC2IE | TIM_DIER_CC3IE);  // first: the interrupt drives the pins
+        uart_.close();
+        for (uint8_t i = 0; i < io_->driver_count; ++i) { gpioOutputLow(io_->drivers[i]); }
+    }
+    void send(const uint8_t* bytes, std::size_t len) override {
+        uart_.send(bytes, len);
+        TIM2->CCR3 = (TIM2->CNT + bit_us_) & kTimerTop;
+        TIM2->SR = ~static_cast<uint32_t>(TIM_SR_CC3IF);
+        TIM2->DIER |= TIM_DIER_CC3IE;
+    }
+    const cellbridge::adapter::SoftUart& uart() const override { return uart_; }
+
+    void onBit() {
+        drive(uart_.nextLevel());
+        if (uart_.sending()) {
+            TIM2->CCR3 = (TIM2->CCR3 + bit_us_) & kTimerTop;
+        } else {
+            TIM2->DIER &= ~TIM_DIER_CC3IE;
+        }
+    }
+    void onEdge() {
+        uart_.onEdge(gpioGet(io_->serial_rx) != io_->serial_inverted, static_cast<uint16_t>(TIM2->CCR2));
+    }
+    void onTime() { uart_.onTime(static_cast<uint16_t>(TIM2->CNT)); }
+
+private:
+    void drive(bool mark) {
+        gpioSet(io_->serial_tx, mark != io_->serial_inverted);
+        if (io_->serial_tx_n.port != 0xFF) { gpioSet(io_->serial_tx_n, mark == io_->serial_inverted); }
+    }
+    [[nodiscard]] bool carriesForeignVoltage() const {
+        // More than 3.3 V on a contact reaches the pin through the clamp and gives the converter's highest value. The
+        // board's own pull-ups come within a few mV of it, so nothing less may count.
+        constexpr uint16_t kForeignMv = 3300U;
+        for (uint8_t i = 0; i < io_->watched_count; ++i) {
+            gpioAnalog(io_->watched[i]);
+            if (adcReadMv(io_->watched[i].adc_ch) >= kForeignMv) { return true; }
+        }
+        return false;
+    }
+    void captureEdges() {
+        const apins::GpioRef& rx = io_->serial_rx;
+        constexpr uint32_t kTim2Function = 2U;
+        GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFUL << (rx.pin * 4U))) | (kTim2Function << (rx.pin * 4U));
+        GPIOA->MODER = (GPIOA->MODER & ~(3UL << (rx.pin * 2U))) | (2UL << (rx.pin * 2U));
+        constexpr uint32_t kFilterHalfUs = TIM_CCMR1_IC2F_0 | TIM_CCMR1_IC2F_1;  // 8 samples at 16 MHz
+        TIM2->CCMR1 = TIM_CCMR1_CC2S_0 | kFilterHalfUs;
+        TIM2->CCER = TIM_CCER_CC2E | TIM_CCER_CC2P | TIM_CCER_CC2NP;             // both edges
+        TIM2->SR = ~static_cast<uint32_t>(TIM_SR_CC2IF);
+        TIM2->DIER |= TIM_DIER_CC2IE;
+    }
+
+    const cellbridge::adapter::BrandIo* io_{nullptr};
+    cellbridge::adapter::SoftUart uart_{};
+    uint16_t bit_us_{0U};
+};
+GpioSerialPort g_serial;
+
+void releaseDataLines(const cellbridge::adapter::BrandIo& io) {
+    if (g_serial.isPresent()) {
+        g_serial.close();
         return;
     }
-    const uint32_t end = rx_pos + n;
-    const uint8_t prev = lvl ^ 1U;       // line held this level before the edge
-    while (rx_pos < end && rx_pos < 9U) {
-        rx_shift |= static_cast<uint8_t>(prev << (rx_pos - 1U));
-        ++rx_pos;
-    }
-    if (rx_pos >= 9U) {
-        if (usart_rx_len < sizeof(usart_rx)) { usart_rx[usart_rx_len++] = rx_shift; }
-        rx_in_frame = false;
-    }
+    for (uint8_t i = 0; i < io.driver_count; ++i) { gpioOutputLow(io.drivers[i]); }
 }
 }  // namespace
-
-void uartRxCaptureInit(const apins::GpioRef& rx, uint32_t baud) {
-    rx_gpio = rx;
-    GPIO_TypeDef* p = portOf(rx.port);
-    p->MODER = (p->MODER & ~(3UL << (rx.pin * 2U))) | (2UL << (rx.pin * 2U));
-    p->AFR[rx.pin >> 3] = (p->AFR[rx.pin >> 3] & ~(0xFUL << ((rx.pin & 7U) * 4U))) |
-                          (2UL << ((rx.pin & 7U) * 4U));   // TIM2_CH2 = AF2 on PA1
-    rx_bit_us = 1000000U / baud;
-    rx_in_frame = false;
-    TIM2->CCMR1 = (TIM2->CCMR1 & ~(3UL << 8U)) | (1UL << 8U);      // IC2 on TI2
-    TIM2->CCER |= (1U << 4) | (1U << 5) | (1U << 7);               // CC2E|P|NP both edges
-    TIM2->DIER |= (1U << 2);                                       // CC2IE
-}
 
 extern "C" void Tim2_Irq() {
     const uint32_t sr = TIM2->SR;
     TIM2->SR = ~sr;
-    if ((sr & 2U) != 0U) {               // CC1IF: 1 kHz tick
+    const uint32_t wanted = sr & TIM2->DIER;
+    if ((wanted & TIM_SR_CC3IF) != 0U) { g_serial.onBit(); }
+    if ((wanted & TIM_SR_CC2IF) != 0U) { g_serial.onEdge(); }
+    if ((sr & TIM_SR_CC1IF) != 0U) {
         TIM2->CCR1 = (TIM2->CCR1 + kTickUs) & kTimerTop;  // TIM2 has 32-bit registers, the counter wraps at 16
         ++g_ms;
+        if (g_serial.isPresent()) { g_serial.onTime(); }
     }
-    if ((sr & 4U) != 0U) {               // CC2IF: vendor RX edge
-        uartRxOnCapture(static_cast<uint16_t>(TIM2->CCR2));
-    }
-}
-
-// ---------------------------------------------------------------------------
-// USART2 TX (PA2, AF1), 8N2 — Milwaukee J2. PA3 can never be RX (it is
-// pull-up-only for ROM-boot safety, AN2606 p.258); the receive side is the PA1
-// TIM2_CH2 capture software UART above. Vendor ops EXPERIMENTAL.
-// ---------------------------------------------------------------------------
-namespace {
-constexpr uint32_t kMilwaukeeBaud = 4800U;
-
-void usart2Start(uint32_t baud) {
-    RCC->APBENR1 |= RCC_APBENR1_USART2EN;
-    USART2->BRR = 16000000U / baud;
-    USART2->CR2 = USART_CR2_STOP_1;            // two stop bits
-    USART2->CR1 = USART_CR1_UE | USART_CR1_TE;
-    GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFUL << 8U)) | (1UL << 8U);
-    GPIOA->MODER = (GPIOA->MODER & ~(3UL << 4U)) | (2UL << 4U);   // PA2 AF: the line idles high from here
-}
-
-// The pins become plain outputs again: an idle UART would hold J2 of a Milwaukee pack high.
-void releaseDataLines(const cellbridge::adapter::BrandIo& io) {
-    for (uint8_t i = 0; i < io.driver_count; ++i) { gpioOutputLow(io.drivers[i]); }
-    if (io.uart_rx.port != 0xFF) {
-        TIM2->DIER &= ~TIM_DIER_CC2IE;
-        USART2->CR1 = 0;
-    }
-}
-}  // namespace
-
-extern "C" void Usart2_Irq() {
-    if ((USART2->ISR & USART_ISR_RXNE_RXFNE) != 0U) { (void)USART2->RDR; }
 }
 
 // ---------------------------------------------------------------------------
@@ -313,6 +311,7 @@ Temperature packSideNtc(uint16_t pack_pin_mv, uint16_t contact_pin_mv) {
 }
 
 void Stm32AdapterHal::init() {
+    g_serial.assignPins(io_);
     allOutputsOff();
     for (uint8_t i = 0; i < io_.bleed_count; ++i) { gpioOutputLow(io_.bleed[i]); }
     for (uint8_t i = 0; i < io_.tap_count; ++i) { gpioAnalog(io_.taps[i]); }
@@ -340,18 +339,8 @@ void Stm32AdapterHal::setBleedMask(uint8_t mask) {
         gpioSet(io_.bleed[i], (mask & (1U << i)) != 0U);
     }
 }
-void Stm32AdapterHal::setVendorLineDrive(uint8_t line, bool on) {
-    if (line == 1U) {
-        gpioSet(io_.one_wire_enable, on);
-        return;
-    }
-    if (on) {
-        usart2Start(kMilwaukeeBaud);
-        uartRxCaptureInit(io_.uart_rx, kMilwaukeeBaud);
-    } else {
-        releaseDataLines(io_);
-    }
-}
+void Stm32AdapterHal::setOneWireEnable(bool on) { gpioSet(io_.one_wire_enable, on); }
+ISerialPort* Stm32AdapterHal::serialPort() { return io_.serial_rx.port == 0xFF ? nullptr : &g_serial; }
 bool Stm32AdapterHal::exchangeOneWire(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) {
     GpioOneWireLine line(io_.one_wire_rx, io_.one_wire_tx);
     return oneWireExchange(line, tx, tx_len, rx, rx_len);
