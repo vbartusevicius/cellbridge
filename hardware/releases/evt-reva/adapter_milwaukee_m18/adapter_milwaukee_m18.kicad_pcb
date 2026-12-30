@@ -3895,7 +3895,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "10k"
 			(at 0 1.65 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -4462,7 +4462,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "10k"
 			(at 0 1.65 180)
 			(layer "F.Fab")
 			(hide yes)

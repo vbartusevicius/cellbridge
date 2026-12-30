@@ -17,9 +17,9 @@ def _j2_driver() -> None:
     res("R4", "10k", "PACK_POS", "MIL_DRV_B")
     res("R5", "22k", "MIL_DRV_B", "MIL_DRV")
     pnp_mmbt5401("Q2", base="MIL_DRV_B", emitter="PACK_POS", collector="MIL_J2_HIGH")
-    # Two resistors share the 0.2 W of a J2 shorted to B-
-    res("R6", "4.7k", "MIL_J2_HIGH", "MIL_J2")
-    res("R7", "4.7k", "MIL_J2_HIGH", "MIL_J2")
+    # J2 stays near the 9 to 12 V of published adapters. Two resistors share the heat of a J2 shorted to B-
+    res("R6", "10k", "MIL_J2_HIGH", "MIL_J2")
+    res("R7", "10k", "MIL_J2_HIGH", "MIL_J2")
     res("R8", "10k", "MIL_J2", "SGND")
     diode("D1", "SMF24A", anode="SGND", cathode="MIL_J2", lcsc="C19077514", mfr="")
 

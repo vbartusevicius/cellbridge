@@ -319,14 +319,15 @@ MIL_BIT = 208e-6  # 4800 baud
 
 @pytest.mark.parametrize("volts", [12.0, 21.0])
 def test_milwaukee_data_levels_and_edges(volts):
-    """4800 baud with 1 nF of pack and cable. J2 swings from B- to nearly B+; J1 comes back at the same level."""
-    d = adapter("milwaukee_m18", f"Vpk a_pack_pos 0 DC {volts}", "Cw2 a_mil_j2 0 1n", "Rp a_mil_j2 0 47k",
+    """4800 baud with 1 nF of pack and cable. J1 comes back at pack voltage. m18-protocol measured
+    8.8 V on J2 behind a pull-up to B+. With the usual 10 kOhm there, the pack's input is about 10 kOhm (inferred)."""
+    d = adapter("milwaukee_m18", f"Vpk a_pack_pos 0 DC {volts}", "Cw2 a_mil_j2 0 1n", "Rp a_mil_j2 0 10k",
                 f"Vtxd a_mil_txd 0 PULSE(0 3.3 {MIL_BIT} 1u 1u {MIL_BIT} {2 * MIL_BIT})",
                 f"Vj1 j1s 0 PULSE({volts} 0 {MIL_BIT} 1u 1u {MIL_BIT} {2 * MIL_BIT})", "Rj1 j1s a_mil_j1 1k", "Cw1 a_mil_j1 0 1n")
     r = d.run(f".tran 1u {4 * MIL_BIT} 0 1u")
     j2, rx = r.v("a_mil_j2"), r.v("a_mil_rxd")
     middle = lambda bit: (bit + 0.5) * MIL_BIT
-    assert r.at(j2, middle(1)) > 0.75 * volts and r.at(j2, middle(2)) < 0.3
+    assert 0.45 * volts < r.at(j2, middle(1)) < 12.0 and r.at(j2, middle(2)) < 0.3
     assert r.at(rx, middle(1)) < 0.3 * 3.3 and r.at(rx, middle(2)) > 0.7 * 3.3
     falling = r.x[(r.x > 2 * MIL_BIT) & (j2 < 0.1 * volts)][0] - 2 * MIL_BIT
     assert falling < 0.25 * MIL_BIT, f"J2 falls in {falling * 1e6:.0f} us"
