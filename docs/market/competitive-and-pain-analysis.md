@@ -26,10 +26,10 @@
 
 ## 3. CellBridge Rev B Differentiators (Why Workshops, Fleets & Pros Upgrade)
 
-1. **One Rugged `0–70 V DC` Universal Base + Smart-Edge `STM32G031` Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one compact `105 × 66 × 30 mm` IP54-hardened garage instrument covering 12 V through 60 V FlexVolt / 56 V EGO packs over an unbrickable `18P` I²C dock (`ST AN4221` auto-flashing in `< 1.5 s`).
+1. **One Rugged `0–70 V DC` Universal Base + Smart-Edge `STM32G031` Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one compact `105 × 66 × 30 mm` IP54-hardened garage instrument with a `0–70 V` power path, over an unbrickable `18P` I²C dock (`ST AN4221` auto-flashing in `< 1.5 s`).
 2. **Active Power Hardware (Missing From Every Existing OBI Tool):**
    - A short load pulse (about `0.5 A` at 18 V, hardware-capped at ~5.2 ms) gives an approximate pack resistance for comparing packs of the same type; the resolution on real packs is unproven.
-   - Hardware-gated `<= 85 mA` `K1` safe pre-charge wake (+ cartridge-local `42.5–50.2 V` HV boost for HiKOKI/DeWalt) replaces dangerous wire-jumping between live packs.
-   - Cartridge-encapsulated external `5S/6S` cell-tap balancing (DeWalt 20V, Bosch 18V, Dyson 6S) + Universal Internal Balance Harness for opened Milwaukee M18 HO / Festool / Metabo packs.
+   - Hardware-gated `<= 85 mA` `K1` safe pre-charge wake replaces dangerous wire-jumping between live packs.
+   - Cartridge-encapsulated external `5S/6S` cell-tap balancing (DeWalt 20V, Bosch 18V) + Universal Internal Balance Harness for opened Milwaukee M18 HO / Festool / Metabo packs.
 3. **Standalone Garage Verdict + Zero-App Browser Workbench:** Flush-lensed **`2.4"` SPI IPS LCD (`240×320`)** + 3× hidden through-plastic RGB LEDs + 3× C-shaped living-hinge buttons works without a phone/PC; joining the `ESP32-S3-N16R2` Wi-Fi AP or plugging USB-C opens the full live dashboard and printable **Battery Health Certificate (PDF/JSON)** for used-battery sales, fleet culling, and warranty disputes.
 4. **Hardware Safety Interlock + `16 MB` Onboard Snapshot Vault:** Mandatory CRC-32 pre-write EEPROM backup (`W25Q128`) + non-bypassable cell health gate (`>= 2.50 V/cell`, `ΔV` & temp verified) prevents garage fires and accidental BMS bricking.

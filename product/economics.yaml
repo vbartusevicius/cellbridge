@@ -1,14 +1,13 @@
 currency: "EUR"
 last_updated: "2026-12-27"
 pricing_status: "PROVISIONAL_ESTIMATE"
-retail_price_note: "Updated post Rev B Smart-Edge Clean-Sheet Refactor & Gate Review (single-MCU ESP32-S3-N16R2 Base 86x54mm, 18P I2C dock, STM32G031 adapters): 229.00 EUR ex-VAT Base-Only, 259.00 EUR Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters); spare smart adapters repriced to 45.00 EUR standard / 49.00 EUR DeWalt 60V HV boost ex-VAT to defend >=55% DTC GM (est.)."
+retail_price_note: "Updated post Rev B Smart-Edge Clean-Sheet Refactor & Gate Review (single-MCU ESP32-S3-N16R2 Base 86x54mm, 18P I2C dock, STM32G031 adapters): 229.00 EUR ex-VAT Base-Only, 259.00 EUR Base + 1 Adapter, 349.00 EUR Workshop Kit (Base + 4 core adapters); spare smart adapters repriced to 45.00 EUR standard ex-VAT to defend >=55% DTC GM (est.)."
 target_retail_ex_vat_eur: 229.00
 sku_pricing_ex_vat_eur:
   base_only_eur: 229.00
   base_plus_1_adapter_eur: 259.00
   workshop_kit_4_adapters_eur: 349.00
   spare_adapter_cartridge_eur: 45.00
-  spare_adapter_dewalt_hv_eur: 49.00
 
 margin_guardrails:
   dtc_min_gross_margin_pct: 55.0

@@ -48,7 +48,7 @@ vendor_connectors:
     oem_mpn: "4931465347"
     alt_mpns: ["22-56-0210", "M18-TERM-5P"]
     pins: 5
-    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: J1 UART", "J2.2: J2 UART", "J2.3: TH/ID", "P2 (14AWG): B- (0V)"]
+    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: J1, data out of the pack", "J2.2: J2, data into the pack", "C: leave unwired", "P2 (14AWG): B- (0V)"]
     voltage_rating_v: 25
     current_rating_a: 35
     blade_pitch_mm: "5-blade M18 tool block (outer B+/B- 42.0 mm)"
@@ -62,14 +62,15 @@ vendor_connectors:
 
   - adapter_id: "hikoki_multivolt"
     brand: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
-    part_role: "5-Blade Tool/Charger-Side BSL/MV Terminal Block (w/ C+ Wake Blade) — Clamped in 2-Piece Shell"
+    part_role: "7-Contact Charger-Side BSL/MV Terminal Block — Clamped in 2-Piece Shell"
     oem_mpn: "339383"
-    alt_mpns: ["371750", "BSL-MV-5P"]
-    pins: 5
-    pinout: ["P1 (14AWG): B+ (18V/36V)", "J2.1: C+ (42V Wake)", "J2.2: T (NTC)", "J2.3: LD/DATA", "P2 (14AWG): B- (0V)"]
+    mpn_status: "UNCONFIRMED: no source shows this number with the seven contacts; do not buy before a pack and block are measured"
+    alt_mpns: []
+    pins: 7
+    pinout: ["P1 (14AWG): + (18V/36V)", "J2.1: T", "J2.2: V", "J2.3: LS", "J2.4: LD", "C+: leave unwired", "P2 (14AWG): - (0V)"]
     voltage_rating_v: 45
     current_rating_a: 30
-    blade_pitch_mm: "5-blade HiKOKI slide block (outer B+/B- 44.0 mm)"
+    blade_pitch_mm: "7-contact HiKOKI slide block, positions not measured"
     rail_profile_mm: "Male outward T-rails (open-ended for BSL36B18 8Ah): ~52.0 mm over tongues, 45.0 mm neck, 3.8 mm lip gap (ESTIMATED; caliper-verify)"
     pocket_opening_mm: "37.5 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.60)"
@@ -80,40 +81,41 @@ vendor_connectors:
 
   - adapter_id: "dewalt_20v_60v"
     brand: "DeWalt 20V MAX XR & 60V FlexVolt"
-    part_role: "8-Contact Tool/Charger Terminal Block + Mechanical FlexVolt Slide Boss — Clamped in 2-Piece Shell"
+    part_role: "8-Contact 20 V Tool/Charger Terminal Block — Clamped in 2-Piece Shell"
     oem_mpn: "N438683"
     alt_mpns: ["N087371", "N397466"]
     pins: 8
-    pinout: ["P1 (14AWG): B+ (20V/60V)", "J2.1-J2.4: C1-C4 Balance", "J2.5: ID", "J2.6: TH", "P2 (14AWG): B- (0V)"]
-    voltage_rating_v: 75
+    pinout: ["P1 (14AWG): B+ (20V)", "J2.1-J2.4: C1-C4 cell taps", "J2.5: TH", "ID: leave unwired", "P2 (14AWG): B- (0V)"]
+    voltage_rating_v: 25
     current_rating_a: 30
     blade_pitch_mm: "8-contact DeWalt XR/FlexVolt block (outer B+/B- 46.0 mm)"
     rail_profile_mm: "Female inward C-channel rails: 46.6 mm outer channel, 40.6 mm slot opening, 3.1 mm lip, 2.9 mm depth + 3.5 mm latch pocket (researched CAD; caliper-verify)"
-    pocket_opening_mm: "38.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop + FlexVolt slide-switch boss"
+    pocket_opening_mm: "38.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 4.50)"
-    safety_note: "Mechanical slide-switch interlock boss in lower shoe + Omron D2F-01F switch (rod, 0.4 x 4.0 x 5 mm spring, cap; two M2 x 12 pins) wired to J3 MUST verify 20V vs 60V mode before energizing C1-C4!"
-    order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 FlexVolt terminal block'"]
+    safety_note: "Never bridge C1 and C3: only the slider of a 60 V tool makes that safe, without it the bridge shorts cells (US11133772B2)."
+    order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 terminal block'"]
     est_unit_price_eur: 4.50
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "dyson_v6_v15"
-    brand: "Dyson V7 / V8 (Dedicated Bayonet — V10/V11/V15 Require Separate Lower Shoe)"
-    part_role: "4-Contact V7/V8 Pistol-Grip Bayonet Terminal Block + Optional 7-Wire Internal 6S Probe"
-    oem_mpn: "967834-02"
-    alt_mpns: ["DYSON-V7V8-DOCK-TERM", "9.5mm-Female-Spade + 2.5mm-Signal"]
-    pins: 4
-    pinout: ["P1 (14AWG): B+ (21.6V/25.2V)", "J2.1: DATA/CHG", "J2.2: TH/TRIG", "P2 (14AWG): B- (0V)"]
+    brand: "Dyson V6 / V7 / V8"
+    part_role: "2-Contact V6/V7/V8 Tool-Side Terminals — Clamped in 2-Piece Shell; 6 wires to the cells of an opened pack"
+    oem_mpn: "NOT-SELECTED"
+    mpn_status: "NOT SELECTED: 967834-02, named here before, is a complete V8 battery"
+    alt_mpns: []
+    pins: 2
+    pinout: ["P1 (14AWG): OUT+ (21.6V/25.2V)", "P2 (14AWG): OUT- (0V)", "J2.1: minus of the lowest cell", "J2.2-J2.6: plus of cells 1 to 5"]
     voltage_rating_v: 32
     current_rating_a: 25
-    blade_pitch_mm: "Dyson V7/V8 barrel spades (16.5 mm heavy power spacing + 2 signal blades)"
+    blade_pitch_mm: "2 power contacts, positions not measured"
     rail_profile_mm: "Dyson V7/V8 bayonet collar: 33x36 mm bore inside 46x48 mm reinforced sleeve (V10/V11/V15 use different lower shoe; caliper-verify)"
     pocket_opening_mm: "26.0 x 14.0 mm clamped pocket w/ 4 mm backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.10)"
     order_from: ["AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'", "eBay 'Dyson V7 V8 replacement battery dock connector'"]
     est_unit_price_eur: 3.10
     lead_time_days: 10
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (2 wires), J3 (7 wires, 6S probe), all soldered into the holes"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (6 wires, cell probe), all soldered into the holes"
 
   - adapter_id: "universal_base_dock"
     brand: "CellBridge Base <-> Adapter Universal 18P Vertical I2C + 0-70V Dock (All 5 Adapters)"

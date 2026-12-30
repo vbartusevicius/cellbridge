@@ -31,11 +31,10 @@ OWN_MODELS = "hardware/circuits/lib/cellbridge_3d"
 MODEL_BY_FOOTPRINT = {
     "Fuse_1812_4532Metric": "Fuse_1812",
     "Fuse_2512_6332Metric": "Fuse_JFC2410",
-    "L_SOREDE_SNR.1050_10x10x5mm": "Inductor_YNR1050",
     "LED_SK6805-EC20_2.0x2.0mm": "LED_SK6805-EC20",
     "SW_Push_1P1T_XKB_TS-1187A": "Button_TS-1187A",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "USB_C_TYPE-C-31-M-12",
-    **{f"JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical": f"Wires_24AWG_x{n}" for n in (2, 3, 4, 6, 7)},
+    **{f"JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical": f"Wires_24AWG_x{n}" for n in (2, 4, 5, 6)},
 }
 # KiCad's footprint names a file that its model library does not have
 STOCK_MODEL_BY_FOOTPRINT = {

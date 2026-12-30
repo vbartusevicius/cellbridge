@@ -46,7 +46,7 @@ constexpr uint16_t fixtureMilliohm(VendorId v) noexcept {
         case VendorId::MilwaukeeM18:     return 105U;
         case VendorId::HikokiMultiVolt:  return 120U;
         case VendorId::DewaltXrFlexVolt: return 125U;
-        case VendorId::DysonV6ToV15:     return 119U;
+        case VendorId::DysonV6ToV8:      return 119U;
         default:                         return 0U;
     }
 }

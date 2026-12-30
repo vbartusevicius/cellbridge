@@ -22,7 +22,7 @@ STACKUP = yaml.safe_load((ROOT / "hardware/product/spec.yaml").read_text(encodin
 BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
 
 # Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
-BIAS = {"10uF 50V": 0.40, "4.7uF 100V": 0.45, "22uF": 0.75, "10uF": 0.65}
+BIAS = {"10uF 50V": 0.40, "22uF": 0.75, "10uF": 0.65}
 
 MODELS = """
 .model M_AO4421 VDMOS(pchan Vto=-2.1 Kp=28 Rd=18m Rs=8m Rg=3 Cgs=2.8n Cgdmax=900p Cgdmin=120p Cjo=600p Is=1e-10 Rb=20m)
@@ -32,8 +32,8 @@ MODELS = """
 .model M_AO3401A VDMOS(pchan Vto=-0.9 Kp=14 Rd=25m Rs=10m Rg=5 Cgs=600p Cgdmax=250p Cgdmin=50p Cjo=150p Is=1e-10 Rb=30m)
 .model M_2N7002 VDMOS(nchan Vto={VTN} Kp=0.18 Rd=1.6 Rs=0.3 Rg=10 Cgs=40p Cgdmax=25p Cgdmin=3p Cjo=40p Is=1e-12 Rb=0.3)
 .model Q5551 NPN(Is=2e-14 Bf=120 Vaf=200 Ikf=0.12 Rb=20 Rc=1 Re=0.2 Cje=20p Cjc=6p Tf=0.5n)
+.model Q5401 PNP(Is=2e-14 Bf=100 Vaf=100 Ikf=0.1 Rb=20 Rc=1 Re=0.2 Cje=30p Cjc=8p Tf=0.6n)
 .model D_SS56 D(Is=2e-6 N=1.05 Rs=28m Cjo=300p BV=66 IBV=1m)
-.model D_SS310 D(Is=5e-7 N=1.08 Rs=45m Cjo=200p BV=110 IBV=1m)
 .model D_US1M D(Is=3e-9 N=1.9 Rs=60m Cjo=15p BV=1050 IBV=1m)
 .model D_B5819 D(Is=3e-6 N=1.05 Rs=120m Cjo=110p BV=44 IBV=1m)
 .model D_4148 D(Is=4e-9 N=1.9 Rs=0.6 Cjo=2p BV=110 IBV=10u)
@@ -45,14 +45,13 @@ MODELS = """
 .model D_TVS70 D(Is=1e-12 N=1 Rs=2.3 Cjo=500p BV=81.9 IBV=1m)
 .model D_TVS5 D(Is=1e-9 N=1.4 Rs=35m Cjo=3n BV=6.7 IBV=10m)
 .model D_TVS24 D(Is=1e-9 N=1.4 Rs=2 Cjo=200p BV=28 IBV=1m)
-.model D_TVS30 D(Is=1e-9 N=1.4 Rs=1.1 Cjo=400p BV=35 IBV=1m)
 """
 
 
 @dataclass
 class Board:
     name: str
-    parts: dict[str, dict]           # ref -> {"v": value, "p": {pad: net}}
+    parts: dict[str, dict]           # ref -> {"v": value, "f": footprint, "p": {pad: net}}
     path_r: dict[tuple, float] = field(default_factory=dict)
 
 
@@ -66,7 +65,7 @@ def load(slug: str | None) -> Board:
     b.BuildConnectivity()
     assert b.GetConnectivity().GetUnconnectedCount(False) == 0, f"{slug}: open copper"
     return Board(slug or "base", {
-        f.GetReference(): {"v": f.GetValue(), "p": {p.GetNumber(): p.GetNetname() for p in f.Pads() if p.GetNumber()}}
+        f.GetReference(): {"v": f.GetValue(), "f": str(f.GetFPID().GetLibItemName()), "p": {p.GetNumber(): p.GetNetname() for p in f.Pads() if p.GetNumber()}}
         for f in b.GetFootprints()})
 
 
@@ -194,8 +193,8 @@ def num(v: str) -> float:
 
 
 NMOS3 = {"2N7002": "M_2N7002", "AOD2544": "M_AOD2544"}
-D2 = {"SS56": "D_SS56", "SS310": "D_SS310", "US1M": "D_US1M", "US1M_1000V": "D_US1M", "B5819W": "D_B5819", "1N4148W": "D_4148",
-      "BZT52C12": "D_Z12", "BZT52C5V1": "D_Z5V1", "SMBJ5.0A": "D_TVS5", "SMF24A": "D_TVS24", "SMBJ30A": "D_TVS30"}
+D2 = {"SS56": "D_SS56", "US1M": "D_US1M", "US1M_1000V": "D_US1M", "B5819W": "D_B5819", "1N4148W": "D_4148",
+      "BZT52C12": "D_Z12", "BZT52C5V1": "D_Z5V1", "SMBJ5.0A": "D_TVS5", "SMF24A": "D_TVS24"}
 PASSIVE_SKIP = re.compile(r"^(MH|TP|LED|SW|J[2-9]|P[12]$|U1$|U2$|U4$|BZ|U6$|U8$|K1$)")
 
 
@@ -203,8 +202,8 @@ class Deck:
     """Base alone, or base + adapter, as one ngspice netlist.  Node = net name; adapter nets get prefix a_."""
 
     def __init__(self, brand: str | None, *, vtn: float = 1.8, bias: dict | None = None, z_n: float = 8.0,
-                 boost: bool = False, drop: set[str] = frozenset(), only_adapter: bool = False, dcr_dock: float = 0.02, copper: bool = True):
-        self.brand, self.lines, self.zn, self.boost, self.drop = brand, [], z_n, boost, set(drop)
+                 drop: set[str] = frozenset(), only_adapter: bool = False, dcr_dock: float = 0.02, copper: bool = True):
+        self.brand, self.lines, self.zn, self.drop = brand, [], z_n, set(drop)
         self.bias = BIAS if bias is None else bias
         self.vtn = vtn
         self.copper = copper and not only_adapter
@@ -256,11 +255,9 @@ class Deck:
         elif ref == "FB1":
             self.add(f"R{t} {p['1']} {t}_x 80m", f"L{t} {t}_x {p['2']} 0.6u", f"R{t}p {t}_x {p['2']} 600")
         elif re.match(r"F\d", ref):
-            self.add(f"R{t} {p['1']} {p['2']} {({'2A_': PACK_FUSE_OHM, '3A_': 0.02, '1.5': 0.06})[v[:3]]}")
+            self.add(f"R{t} {p['1']} {p['2']} {({'2A_': PACK_FUSE_OHM, '3A_': 0.02, '1.5': 0.06, '50m': 3.6})[v[:3]]}")
         elif re.match(r"L\d", ref):
-            if v.startswith("47uH"):           # YNR1050-470M: 163 mOhm, -30 % at 3.3 A
-                self.add(f"B{t} {t}_i {p['2']} I = v({t}_f)/47u*(1+0.1*(v({t}_f)/47u/3.3)**4)", f"G{t} 0 {t}_f {t}_i {p['2']} 1",
-                         f"C{t} {t}_f 0 1 IC=0", f"R{t}f {t}_f 0 1e9", f"V{t} {p['1']} {t}_d DC 0", f"R{t} {t}_d {t}_i 0.163")
+            pass                               # coils of the base: part of the averaged converter models
         elif v in NMOS3:
             g, s, d = ("1", "3", "2") if v == "AOD2544" else ("1", "2", "3")
             self.add(f"V{t}d {p[d]} {t}_d DC 0", f"M{t} {t}_d {p[g]} {p[s]} {NMOS3[v]}")
@@ -272,6 +269,8 @@ class Deck:
             self.add(f"V{t}d {p['3']} {t}_d DC 0", f"M{t} {t}_d {p['1']} {p['2']} M_AO3401A")
         elif v == "MMBT5551":
             self.add(f"Q{t} {p['3']} {p['1']} {p['2']} Q5551")
+        elif v == "MMBT5401":
+            self.add(f"Q{t} {p['3']} {p['1']} {p['2']} Q5401")
         elif v in ("BZT52C3V6", "BZT52C4V3"):   # soft knee: Zzt<=90 Ohm at 5 mA -> n=8 (worst), n=12 typ.
             vz = {"BZT52C3V6": 3.6, "BZT52C4V3": 4.3}[v]
             self.add(f"B{t} {p['1']} {p['2']} I = v({p['1']},{p['2']}) > 0 ? 5m*(min(v({p['1']},{p['2']}),9)/{vz})**{self.zn} : 0",
@@ -299,32 +298,8 @@ class Deck:
             self.add(f"B{t} {t}_t 0 V = 5.5*(1+tanh((v({a},{k})-0.004)/0.012))*0.5*(1+tanh((v({a})-3.2)/0.1))",
                      f"R{t} {t}_t {t}_d 1k", f"C{t} {t}_d 0 700p IC=0", f"E{t} {t}_g {a} {t}_d 0 1", f"R{t}g {t}_g {g} 5",
                      f"R{t}v {p['1']} 0 10Meg")
-        elif v.startswith("TJA1021"):
-            self.add(f"D{t} {p['7']} {t}_b D_4148", f"R{t} {t}_b {p['6']} 30k", f"B{t} {p['6']} 0 I = v({p['4']}) < 1.0 ? v({p['6']})/25 : 0",
-                     f"B{t}r {p['1']} 0 I = v({p['6']}) < 0.45*v({p['7']}) ? v({p['1']})/60 : 0", f"C{t} {p['6']} 0 30p")
-        elif v.startswith("LM51581"):
-            if self.boost:
-                self._boost(t, p)
-            else:
-                self.external.add(t)
         else:
             raise AssertionError(f"no SPICE model for {t} = {v}")
-
-    def _boost(self, t: str, p: dict) -> None:
-        """LM51581 (SNVSBZ7): gm 2 mS, VREF 1 V, SS 10 uA, ILIM 1.63/1.875/2.12 A, 440 kHz, UVLO 1.5 V, RDSON 133 mOhm."""
-        en, fb, ss, comp, sw = p["6"], p["9"], p["10"], p["8"], p["13"]
-        self.add(f"B{t}on {t}_on 0 V = 0.25*(1+tanh((v({en})-1.5)/0.02))*(1+tanh((v({p['3']})-3.2)/0.05))", f"R{t}on {t}_on 0 1k",
-                 f"B{t}ss 0 {ss} I = v({t}_on)*5u*(1-tanh((v({ss})-3)/0.05)) - (1-v({t}_on))*v({ss})/100",
-                 f"B{t}rf {t}_rf 0 V = 1-0.02*ln(1+exp(min(max((1-v({ss}))/0.02,-60),60)))",
-                 f"B{t}ea 0 {comp} I = v({t}_on)*(180u*tanh(2m*(v({t}_rf)-v({fb}))/180u) - 180u*exp(min((v({comp})-2.6)/0.02,3)) + 180u*exp(min((1.0-v({comp}))/0.02,3))) - (1-v({t}_on))*v({comp})/1k",
-                 f"R{t}co {comp} 0 10Meg", f"C{t}co {comp} 0 10p",
-                 f"V{t}ck {t}_ck 0 PULSE(0 1 0 10n 10n 80n 2.2727u)", f"V{t}rmp {t}_rmp 0 PULSE(0 1 0 2.2u 30n 30n 2.2727u)",
-                 f"V{t}sw {sw} {t}_sw DC 0",
-                 # set/reset currents into a holding capacitor: smooth, no algebraic latch loop
-                 f"B{t}rs {t}_rs 0 V = 0.5*(1+tanh((i(V{t}sw)-{{ILIM}})/0.02)) + 0.5*(1+tanh((1.1+0.19*i(V{t}sw)+0.05*v({t}_rmp)-v({comp}))/0.01)) + 0.5*(1+tanh((v({t}_rmp)-0.93)/0.01)) + (1-v({t}_on))",
-                 f"B{t}l 0 {t}_l I = 2m*(v({t}_ck)*(1-min(v({t}_rs),1))*(1-v({t}_l)) - v({t}_rs)*v({t}_l))", f"C{t}l {t}_l 0 20p IC=0",
-                 f"B{t}s {t}_sw 0 I = v({t}_sw)*(2e-7+7.5*0.5*(1+tanh((v({t}_l)-0.5)/0.12)))", f"C{t}oss {sw} 0 60p",
-                 f"B{t}iq {p['3']} 0 I = 0.7m*v({t}_on)")
 
     # --- stimuli shared by the scenarios ---------------------------------------------------------------------------
     def buck5(self, load_a: float = 0.12) -> Deck:
@@ -365,8 +340,8 @@ class Deck:
         return self.add(f"Vpk pk 0a {src}", f"Rpk pk pk1 {r + wire}", f"Lpk pk1 {pre}{pos} {l_h}", f"Rpkd pk1 {pre}{pos} 200",
                         f"Vpkn {pre}pack_neg 0a DC 0")
 
-    def run(self, analysis: str, *, ilim: float = 1.875, uic: bool = False, opts: str = "", reltol: float = 2e-3) -> Raw:
-        body = "\n".join(self.lines).replace("{ILIM}", str(ilim))
+    def run(self, analysis: str, *, uic: bool = False, opts: str = "", reltol: float = 2e-3) -> Raw:
+        body = "\n".join(self.lines)
         for method in ("gear", "trap"):
             text = (f"* {self.brand}\n{MODELS.replace('{VTN}', str(self.vtn))}\n{body}\n"
                     f".options rshunt=1e9 gmin=1e-10 reltol={reltol} abstol=1e-9 vntol=1e-5 itl4=200 itl1=500 method={method} {opts}\n"

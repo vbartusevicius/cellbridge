@@ -55,7 +55,6 @@ public:
     Milliamps readPackCurrent() override;
     bool isExternal24VPresent() const override;
     bool isHardwareFaultLatched() const override;
-    bool isFlexVoltInterlockClosed() const override;
     void setHvContactor(bool enable) override;
     void setWakeTrickleCurrent(bool enable) override;
     void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) override;

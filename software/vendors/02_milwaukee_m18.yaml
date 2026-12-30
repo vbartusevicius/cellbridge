@@ -3,13 +3,11 @@ display_name: "Milwaukee M18 (XC / HO 8.0-12.0 / Forge)"
 nominal_voltage_v: 18.0
 max_voltage_v: 21.5
 series_cells: 5
-adapter_boost_required: false
 bus: uart_4800_8n2_j1_j2
 capabilities:
-  digital_telemetry: true
+  digital_telemetry: false
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: false
-  flexvolt_interlock: false
   read_only_legal_guard: false
-notes: "J2 TX driven at 12V inside adapter (<480ms pulse avoids dumb-charge log). Use internal balance clip for 8.0/12.0 HO cell drift."
+notes: "Pack voltage only: the adapter has the J1/J2 serial line, but no data exchange is written yet. J2 stays low outside an exchange, a pack counts J2 held high as a charge."

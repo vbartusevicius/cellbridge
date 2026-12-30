@@ -1,50 +1,55 @@
-"""HiKOKI MultiVolt 18/36 V adapter: 42.6 V wake supply on C+, LD data line and thermistor."""
+"""HiKOKI 18 V / MultiVolt adapter: serial data on T (from the pack), V and LS (to the pack), and the LD contact.
+
+C+ stays unwired: it feeds the cells directly, and nothing supports waking a pack through it. Contact roles: Koki patents
+US20190259985 and US20200127339, reader github.com/TheRepairforge/PocketOBI-BSL.
+"""
 
 from blocks.adapter_core import adapter_core
-from blocks.wake_boost import WakeBoostRefs, wake_boost
-from parts import diode_us1m, res, zener_4v3
+from blocks.pack_contact import sense_contact
+from parts import diode_1n4148w, fet_2n7002, res
 
-REFS = WakeBoostRefs(
-    input_switch="Q4",
-    switch_driver="Q5",
-    gate_pullup="R8",
-    gate_clamp="DZ2",
-    gate_series="R19",
-    gate_slope="C24",
-    fast_stop="D5",
-    enable_pulldown="R4",
-    uvlo_top="R9",
-    uvlo_bottom="R10",
-    frequency="R11",
-    mode="R12",
-    compensation="R13",
-    feedback_top="R1",
-    feedback_bottom="R2",
-    snubber="R7",
-    output_caps=("C12", "C13", "C14", "C15", "C16", "C17", "C18", "C23"),
-)
+
+def _pull_up(contact: str, value: str, resistor: str, diode: str) -> None:
+    """The diode keeps a pack voltage on the contact away from the 3.3 V supply."""
+    diode_1n4148w(diode, anode="ADAPT_3V3", cathode=f"{contact}_PU")
+    res(resistor, value, f"{contact}_PU", contact)
+
+
+def _driven_contact(name: str, fet: str, gate_resistor: str, pull_up: str, diode: str, series: str) -> None:
+    """Open-drain output. The 2 W series resistor stands 42 V on the contact for ever, with the transistor on."""
+    fet_2n7002(fet, gate=f"{name}_TX", source="SGND", drain=f"{name}_DRV")
+    # Stronger than the pull-up that the ROM bootloader puts on PA2 (AN2606)
+    res(gate_resistor, "10k", f"{name}_TX", "SGND")
+    _pull_up(f"{name}_DRV", "470R", pull_up, diode)
+    res(series, "1.5k 2W", f"{name}_DRV", name, pkg="2512")
 
 
 def build() -> None:
     adapter_core(
         brand_code=3,
-        mcu_nets={"7": "HIK_T_NTC", "9": "HIK_LD_DATA_MCU", "10": "PA3_PU", "11": "BST_EN"},
-        signals=("HIK_C_PLUS", "HIK_T_NTC", "HIK_LD_DATA"),
+        mcu_nets={
+            "7": "HIK_LD_RX",
+            "8": "HIK_T_RX",
+            "9": "HIK_V_TX",
+            "10": "PA3_PU",
+            "11": "HIK_LS_TX",
+            "12": "HIK_V_RX",
+            "13": "HIK_LS_RX",
+        },
+        signals=("HIK_T", "HIK_V", "HIK_LS", "HIK_LD"),
         terminal="HiKOKI 339383",
     )
-    res("R14", "10k", "ADAPT_3V3", "PA3_PU")
-    res("R5", "1k", "HIK_LD_DATA", "HIK_LD_DATA_MCU")
-    zener_4v3("DZ1", anode="SGND", cathode="HIK_LD_DATA_MCU")
-    res("R6", "10k", "HIK_LD_DATA", "ADAPT_3V3")
-    res("R3", "10k", "ADAPT_3V3", "HIK_T_NTC")
+    res("R1", "10k", "ADAPT_3V3", "PA3_PU")
+    _pull_up("HIK_T", "4.7k", "R2", "D1")
+    _pull_up("HIK_LD", "10k", "R3", "D2")
+    _driven_contact("HIK_V", "Q1", "R4", "R5", "D3", "R6")
+    _driven_contact("HIK_LS", "Q2", "R7", "R8", "D4", "R9")
+    sense_contact("HIK_T", "HIK_T_RX", series="R10", clamp="D5")
+    sense_contact("HIK_V", "HIK_V_RX", series="R11", clamp="D6")
+    sense_contact("HIK_LS", "HIK_LS_RX", series="R12", clamp="D7")
+    sense_contact("HIK_LD", "HIK_LD_RX", series="R13", clamp="D8")
+    # Takes the current of four clamps at 42 V while the MCU is off
+    res("R14", "1k", "ADAPT_3V3", "SGND")
 
-    wake_boost(REFS, volts=42, feedback_bottom="1.2k")
-    # Limits the wake current; the diode keeps the pack from feeding back into the boost output
-    res("R18", "1.5k 2W", "HV_WAKE_OUT", "HIK_WAKE_R", pkg="2512")
-    diode_us1m("D4", anode="HIK_WAKE_R", cathode="HIK_C_PLUS")
 
-
-NET_CLASSES = {
-    "PACK": ["PACK_POS", "PACK_NEG"],
-    "HV": ["HV_WAKE_OUT", "HIK_WAKE_R", "HIK_C_PLUS", "BST_SW"],
-}
+NET_CLASSES = {"PACK": ["PACK_POS", "PACK_NEG"]}

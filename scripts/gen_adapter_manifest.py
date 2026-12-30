@@ -32,7 +32,7 @@ def parse_versions() -> dict[str, int]:
     name_map = {
         "MakitaLxt": "makita", "MilwaukeeM18": "milwaukee",
         "HikokiMultiVolt": "hikoki", "DewaltFlexVolt": "dewalt",
-        "DysonV6V15": "dyson",
+        "DysonV6V8": "dyson",
     }
     out = {}
     for cpp_name, ver in rows:

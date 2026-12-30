@@ -5,7 +5,6 @@ Probes the real CadQuery solids (not formulas) to extract:
   - plunger-to-switch gap for all three buttons
   - screw-hole axis offset to pilot bore for base, display, all 5 adapters
   - USB and DC plug face-to-connector distance
-  - L1 top vs upper-cavity roof on HiKOKI and DeWalt
   - wire depth under the adapter PCBs
   - proof that no opening leads from dock bay into PCB cavity except dock aperture
 
@@ -229,34 +228,6 @@ def measure_usb_dc_plug_distance(base_parts):
     }
 
 
-def measure_l1_vs_cavity(envelopes):
-    """L1 top vs upper-cavity roof on HiKOKI and DeWalt."""
-    results = {}
-    for brand in ("hikoki_multivolt", "dewalt_20v_60v"):
-        board = envelopes["boards"][brand]
-        l1 = next((p for p in board["parts"] if p["ref"] == "L1"), None)
-        if l1 is None:
-            results[brand] = {"error": "L1 not found"}
-            continue
-        # PCB top at Z=-2.9, PCB thickness 1.6, so PCB top face at Z=-2.9+1.6=-1.3
-        # L1 is on top side: z0 = -1.3, z1 = -1.3 + 5.2 = 3.9... wait.
-        # Actually PCB top face = -2.9 + 1.6 = -1.3. L1 height 5.2.
-        # L1 top = -1.3 + 5.2 = 3.9... but the spec says L1 top at +2.3.
-        # The lead said "PCB top face goes to Z=-2.9" meaning the TOP face of the PCB
-        # is at Z=-2.9. So L1 sits above that: L1 bottom = -2.9, L1 top = -2.9 + 5.2 = 2.3.
-        pcb_top_z = -2.9
-        l1_top_z = pcb_top_z + l1["height"]  # 2.3
-        cavity_roof_z = 2.5  # upper cavity goes up to Z=2.5
-        gap = cavity_roof_z - l1_top_z  # 0.2
-        results[brand] = {
-            "l1_height_mm": l1["height"],
-            "l1_top_z": round(l1_top_z, 3),
-            "cavity_roof_z": cavity_roof_z,
-            "gap_mm": round(gap, 3),
-        }
-    return results
-
-
 def measure_wire_depth(envelopes):
     """Wire depth under the adapter PCBs."""
     results = {}
@@ -340,17 +311,12 @@ def main():
     for k, v in r.items():
         print(f"  {k}: {v}")
 
-    print("\n5. L1 TOP vs UPPER-CAVITY ROOF (HiKOKI, DeWalt)")
-    r = measure_l1_vs_cavity(ENVELOPES)
-    for k, v in r.items():
-        print(f"  {k}: {v}")
-
-    print("\n6. WIRE DEPTH UNDER ADAPTER PCBS")
+    print("\n5. WIRE DEPTH UNDER ADAPTER PCBS")
     r = measure_wire_depth(ENVELOPES)
     for k, v in r.items():
         print(f"  {k}: {v}")
 
-    print("\n7. DOCK BAY ISOLATION (no opening to PCB cavity except dock aperture)")
+    print("\n6. DOCK BAY ISOLATION (no opening to PCB cavity except dock aperture)")
     r = measure_dock_bay_isolation(base_parts)
     print(f"  isolated: {r['is_isolated']}")
     if r["leak_points"]:

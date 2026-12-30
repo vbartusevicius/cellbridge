@@ -1,6 +1,5 @@
 Designator,Value,Manufacturer part,LCSC,Notes
 J1,DOCK_18P_SOCKET,HC-PM254-8.5H-2x9PZ,C22373914,"18-pin dock socket, soldered by hand"
-J2,SIGNAL_WIRES_2,24AWG-SILICONE-x2 (Dyson 967834-02),,"24 AWG silicone wires, soldered: a mated XH plug does not fit the cartridge"
-J3,DYSON_6S_PROBE,24AWG-SILICONE-x7,,"optional cell probe wires, soldered"
+J2,SIGNAL_WIRES_6,24AWG-SILICONE-x6 (cells of an opened Dyson pack),,"24 AWG silicone wires, soldered: a mated XH plug does not fit the cartridge"
 P1,B+_14AWG,14AWG-SILICONE-RED-35MM,,"14 AWG silicone wire, soldered"
 P2,B-_14AWG,14AWG-SILICONE-BLK-35MM,,"14 AWG silicone wire, soldered"

@@ -8,8 +8,7 @@
        [MID-3]  Brand Adapter (3 guide posts, 2x9 socket, adapter board, terminal clamp)
        [BOTTOM] Cordless Battery Pack sitting flat on the bench
   2. cellbridge_adapters_sheet.png/.svg  — TRUE 3D Shaded Studio Gallery of ALL 5
-     Brand Adapters FLIPPED VENDOR-SIDE UP (vendor-specific slide rails, brass blades,
-     DeWalt FlexVolt orange interlock boss & Dyson pistol cradle clearly ON TOP!), plus
+     Brand Adapters FLIPPED VENDOR-SIDE UP (vendor-specific slide rails and brass blades), plus
      a 6th tile showing the Universal Straight-Down (+Z) 2x9 Blind-Mate Dock Side!
   3. cellbridge_enclosure_sheet.png/.svg — TRUE 3D Shaded 2x2 Sheet of Base Enclosure
      parts (Top Console Lid, Base Tray underside drop-in bay, Orange Bumper, Assembled Base).
@@ -246,16 +245,16 @@ def generate_adapters_sheet() -> None:
     _draw_header(
         canvas,
         "CellBridge Swappable Brand Adapters — True 3D Renders (Vendor-Specific Connection AT THE TOP)",
-        "Tiles 1-5 flipped VENDOR-SIDE UP to clearly inspect brand rails, Order-Elsewhere brass blades & DeWalt 60V FlexVolt boss | Tile 6 shows Universal +Z Dock Side.",
+        "Tiles 1-5 flipped VENDOR-SIDE UP to show rails and terminals | Tile 6 shows the dock side, the same on all five.",
     )
     draw = ImageDraw.Draw(canvas)
 
     order_mpns = {
         "adapter_makita_lxt": "Makita Charger 643832-8 (ALL 6 pins: B+, Star, 1W, TH, EN, B-)",
-        "adapter_milwaukee_m18": "Milwaukee 4931465347 (ALL 5 pins: B+, J1, J2, TH/ID, B-)",
-        "adapter_hikoki_multivolt": "HiKOKI 339383 (ALL 5 pins: B+, C+ 42V, T, LD, B-)",
-        "adapter_dewalt_20v_60v": "DeWalt N438683 (ALL 8 pins: B+, C1-C4, ID, TH, B- + 60V Boss)",
-        "adapter_dyson_v6_v15": "Dyson V7/V8 967834-02 (ALL 4 pins: B+, DATA, TH, B-)",
+        "adapter_milwaukee_m18": "Milwaukee 4931465347 (wired: B+, J1, J2, B-)",
+        "adapter_hikoki_multivolt": "HiKOKI, part number not confirmed (wired: +, T, V, LS, LD, -)",
+        "adapter_dewalt_20v_60v": "DeWalt N438683 (wired: B+, C1-C4, TH, B-; 20 V only)",
+        "adapter_dyson_v6_v15": "Dyson V7/V8 (wired: B+, B-; cell probe optional)",
     }
 
     tile_w, tile_h = 488, 456
@@ -274,16 +273,6 @@ def generate_adapters_sheet() -> None:
             RenderItem(lo_flip, COL_SHOE, spec=0.25),
             RenderItem(blades_wp, COL_GOLD, spec=0.58),
         ]
-        if aspec.has_flexvolt_interlock:
-            # Highlight the DeWalt 60V FlexVolt mechanical slide-switch interlock boss in Signal Orange!
-            fv_boss = (
-                cq.Workplane("XY")
-                .workplane(offset=-22.50 - 8.5)
-                .center(4.0, 0.0)
-                .box(8.0, 6.0, 9.0, centered=(True, True, False))
-                .rotate((0, 0, 0), (1, 0, 0), 180.0)
-            )
-            items.append(RenderItem(fv_boss, COL_ORANGE, spec=0.25))
 
         img = render_shaded_3d(items, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=34.0, bg_rgb=(248, 250, 252))
         draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)

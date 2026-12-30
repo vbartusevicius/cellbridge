@@ -1,54 +1,45 @@
 LCSC Part Number,Quantity,Manufacturer Part Number,Value,Footprint,Designators
 C113974,1,SMBJ5.0A,SMBJ5.0A,D_SMB,cellbridge_base:D12
-C113998,1,SMBJ30A,SMBJ30A,D_SMB,adapter_milwaukee_m18:D2
-C128810,1,"TJA1021T/20/CM,118",TJA1021,SOIC-8_3.9x4.9mm_P1.27mm,adapter_milwaukee_m18:U3
 C12891,4,CL31A226KAHNNNE,22uF,C_1206_3216Metric,cellbridge_base:C1 cellbridge_base:C10 cellbridge_base:C12 cellbridge_base:C9
-C13585,13,CL31A106KBHNNNE,10uF 50V,C_1206_3216Metric,adapter_dewalt_20v_60v:C10 adapter_dewalt_20v_60v:C11 adapter_dewalt_20v_60v:C5 adapter_dewalt_20v_60v:C7 adapter_dewalt_20v_60v:C8 adapter_dewalt_20v_60v:C9 adapter_hikoki_multivolt:C10 adapter_hikoki_multivolt:C11 adapter_hikoki_multivolt:C5 adapter_hikoki_multivolt:C7 adapter_hikoki_multivolt:C8 adapter_hikoki_multivolt:C9 cellbridge_base:C5
+C13585,1,CL31A106KBHNNNE,10uF 50V,C_1206_3216Metric,cellbridge_base:C5
 C136382,1,JFC2410-1200TS,2A_250V,Fuse_2512_6332Metric,cellbridge_base:F1
-C149504,13,0805W8F1003T5E,100k,R_0805_2012Metric,adapter_dewalt_20v_60v:R21 adapter_dewalt_20v_60v:R28 adapter_hikoki_multivolt:R19 adapter_hikoki_multivolt:R8 cellbridge_base:R11 cellbridge_base:R12 cellbridge_base:R24 cellbridge_base:R27 cellbridge_base:R3 cellbridge_base:R4 cellbridge_base:R56 cellbridge_base:R6 cellbridge_base:R67
+C149504,9,0805W8F1003T5E,100k,R_0805_2012Metric,cellbridge_base:R11 cellbridge_base:R12 cellbridge_base:R24 cellbridge_base:R27 cellbridge_base:R3 cellbridge_base:R4 cellbridge_base:R56 cellbridge_base:R6 cellbridge_base:R67
 C15127,2,AO3401A,AO3401A,SOT-23,adapter_makita_lxt:Q2 cellbridge_base:Q8
 C15850,3,CL21A106KAYNNNE,10uF,C_0805_2012Metric,cellbridge_base:C11 cellbridge_base:C21 cellbridge_base:C34
 C165948,1,TYPE-C-31-M-12,USB-C,USB_C_Receptacle_HRO_TYPE-C-31-M-12,cellbridge_base:J2
 C167967,1,FNR5040S100MT,10uH,L_Changjiang_FNR5040S,cellbridge_base:L1
 C16902,1,BLM31PG601SN1L,BLM31PG601SN1L,L_1206_3216Metric,cellbridge_base:FB1
-C1710,11,CL21B103KBANNNC,10nF,C_0805_2012Metric,adapter_dewalt_20v_60v:C20 adapter_dyson_v6_v15:C5 adapter_dyson_v6_v15:C6 adapter_dyson_v6_v15:C7 adapter_dyson_v6_v15:C8 adapter_dyson_v6_v15:C9 adapter_hikoki_multivolt:C20 cellbridge_base:C16 cellbridge_base:C18 cellbridge_base:C19 cellbridge_base:C8
-C1711,25,CL21B104KBCNNNC,100nF,C_0805_2012Metric,adapter_dewalt_20v_60v:C1 adapter_dewalt_20v_60v:C3 adapter_dyson_v6_v15:C1 adapter_dyson_v6_v15:C3 adapter_hikoki_multivolt:C1 adapter_hikoki_multivolt:C3 adapter_makita_lxt:C1 adapter_makita_lxt:C3 adapter_milwaukee_m18:C1 adapter_milwaukee_m18:C3 adapter_milwaukee_m18:C4 cellbridge_base:C13 cellbridge_base:C14 cellbridge_base:C15 cellbridge_base:C17 cellbridge_base:C2 cellbridge_base:C22 cellbridge_base:C30 cellbridge_base:C31 cellbridge_base:C32 cellbridge_base:C33 cellbridge_base:C36 cellbridge_base:C4 cellbridge_base:C6 cellbridge_base:C7
-C1729,2,CL21B223KBANNNC,22nF,C_0805_2012Metric,adapter_dewalt_20v_60v:C21 adapter_hikoki_multivolt:C21
-C17369,1,0805W8F1021T5E,1.02k,R_0805_2012Metric,adapter_dewalt_20v_60v:R16
-C17379,1,0805W8F1201T5E,1.2k,R_0805_2012Metric,adapter_hikoki_multivolt:R2
-C17408,3,0805W8F1000T5E,100R,R_0805_2012Metric,adapter_dewalt_20v_60v:R20 adapter_hikoki_multivolt:R7 cellbridge_base:R29
-C17414,48,0805W8F1002T5E,10k,R_0805_2012Metric,adapter_dewalt_20v_60v:R13 adapter_dewalt_20v_60v:R14 adapter_dewalt_20v_60v:R19 adapter_dewalt_20v_60v:R23 adapter_dewalt_20v_60v:R26 adapter_dewalt_20v_60v:R27 adapter_dewalt_20v_60v:R5 adapter_dewalt_20v_60v:R6 adapter_dewalt_20v_60v:R7 adapter_dewalt_20v_60v:R8 adapter_dyson_v6_v15:R16 adapter_dyson_v6_v15:R2 adapter_hikoki_multivolt:R10 adapter_hikoki_multivolt:R13 adapter_hikoki_multivolt:R14 adapter_hikoki_multivolt:R3 adapter_hikoki_multivolt:R4 adapter_hikoki_multivolt:R6 adapter_makita_lxt:R3 adapter_makita_lxt:R5 adapter_makita_lxt:R9 adapter_milwaukee_m18:R2 adapter_milwaukee_m18:R4 cellbridge_base:R1 cellbridge_base:R16 cellbridge_base:R2 cellbridge_base:R21 cellbridge_base:R22 cellbridge_base:R23 cellbridge_base:R25 cellbridge_base:R26 cellbridge_base:R30 cellbridge_base:R33 cellbridge_base:R34 cellbridge_base:R40 cellbridge_base:R45 cellbridge_base:R46 cellbridge_base:R48 cellbridge_base:R5 cellbridge_base:R50 cellbridge_base:R51 cellbridge_base:R52 cellbridge_base:R53 cellbridge_base:R57 cellbridge_base:R58 cellbridge_base:R59 cellbridge_base:R62 cellbridge_base:R8
+C1710,9,CL21B103KBANNNC,10nF,C_0805_2012Metric,adapter_dyson_v6_v15:C4 adapter_dyson_v6_v15:C5 adapter_dyson_v6_v15:C6 adapter_dyson_v6_v15:C7 adapter_dyson_v6_v15:C8 cellbridge_base:C16 cellbridge_base:C18 cellbridge_base:C19 cellbridge_base:C8
+C1711,24,CL21B104KBCNNNC,100nF,C_0805_2012Metric,adapter_dewalt_20v_60v:C1 adapter_dewalt_20v_60v:C3 adapter_dyson_v6_v15:C1 adapter_dyson_v6_v15:C3 adapter_hikoki_multivolt:C1 adapter_hikoki_multivolt:C3 adapter_makita_lxt:C1 adapter_makita_lxt:C3 adapter_milwaukee_m18:C1 adapter_milwaukee_m18:C3 cellbridge_base:C13 cellbridge_base:C14 cellbridge_base:C15 cellbridge_base:C17 cellbridge_base:C2 cellbridge_base:C22 cellbridge_base:C30 cellbridge_base:C31 cellbridge_base:C32 cellbridge_base:C33 cellbridge_base:C36 cellbridge_base:C4 cellbridge_base:C6 cellbridge_base:C7
+C17408,1,0805W8F1000T5E,100R,R_0805_2012Metric,cellbridge_base:R29
+C17414,38,0805W8F1002T5E,10k,R_0805_2012Metric,adapter_dewalt_20v_60v:R13 adapter_dyson_v6_v15:R11 adapter_hikoki_multivolt:R1 adapter_hikoki_multivolt:R3 adapter_hikoki_multivolt:R4 adapter_hikoki_multivolt:R7 adapter_makita_lxt:R3 adapter_makita_lxt:R5 adapter_makita_lxt:R9 adapter_milwaukee_m18:R1 adapter_milwaukee_m18:R3 adapter_milwaukee_m18:R4 adapter_milwaukee_m18:R8 cellbridge_base:R1 cellbridge_base:R16 cellbridge_base:R2 cellbridge_base:R21 cellbridge_base:R22 cellbridge_base:R23 cellbridge_base:R25 cellbridge_base:R26 cellbridge_base:R30 cellbridge_base:R33 cellbridge_base:R34 cellbridge_base:R40 cellbridge_base:R45 cellbridge_base:R46 cellbridge_base:R48 cellbridge_base:R5 cellbridge_base:R50 cellbridge_base:R51 cellbridge_base:R52 cellbridge_base:R53 cellbridge_base:R57 cellbridge_base:R58 cellbridge_base:R59 cellbridge_base:R62 cellbridge_base:R8
 C17470,1,0805W8F1503T5E,150k,R_0805_2012Metric,cellbridge_base:R7
 C17477,1,0805W8F0000T5E,0R,R_0805_2012Metric,cellbridge_base:R72
-C17513,3,0805W8F1001T5E,1k,R_0805_2012Metric,adapter_dewalt_20v_60v:R9 adapter_dyson_v6_v15:R15 adapter_hikoki_multivolt:R5
+C17513,2,0805W8F1001T5E,1k,R_0805_2012Metric,adapter_dewalt_20v_60v:R9 adapter_hikoki_multivolt:R14
 C17520,5,0805W8F2201T5E,2.2k,R_0805_2012Metric,adapter_dewalt_20v_60v:R10 adapter_dewalt_20v_60v:R11 cellbridge_base:R19 cellbridge_base:R20 cellbridge_base:R41
-C17539,9,0805W8F2003T5E,200k,R_0805_2012Metric,adapter_dewalt_20v_60v:R1 adapter_dewalt_20v_60v:R2 adapter_dewalt_20v_60v:R3 adapter_dewalt_20v_60v:R4 adapter_dyson_v6_v15:R5 adapter_dyson_v6_v15:R6 adapter_dyson_v6_v15:R7 adapter_dyson_v6_v15:R8 adapter_dyson_v6_v15:R9
-C175461,2,CRH2512J1K50E04Z,1.5k 2W,R_2512_6332Metric,adapter_dewalt_20v_60v:R17 adapter_hikoki_multivolt:R18
-C17560,2,0805W8F2202T5E,22k,R_0805_2012Metric,cellbridge_base:R13 cellbridge_base:R43
-C17561,1,0805W8F220JT5E,22R,R_0805_2012Metric,adapter_milwaukee_m18:R3
-C17593,6,0805W8F2702T5E,27k,R_0805_2012Metric,adapter_dyson_v6_v15:R10 adapter_dyson_v6_v15:R11 adapter_dyson_v6_v15:R12 adapter_dyson_v6_v15:R13 adapter_dyson_v6_v15:R14 cellbridge_base:R9
+C175461,2,CRH2512J1K50E04Z,1.5k 2W,R_2512_6332Metric,adapter_hikoki_multivolt:R6 adapter_hikoki_multivolt:R9
+C17560,3,0805W8F2202T5E,22k,R_0805_2012Metric,adapter_milwaukee_m18:R5 cellbridge_base:R13 cellbridge_base:R43
+C17593,1,0805W8F2702T5E,27k,R_0805_2012Metric,cellbridge_base:R9
 C17604,1,0805W8F2001T5E,2k,R_0805_2012Metric,cellbridge_base:R55
 C17621,2,0805W8F3002T5E,30k,R_0805_2012Metric,cellbridge_base:R54 cellbridge_base:R61
 C17630,1,0805W8F3300T5E,330R,R_0805_2012Metric,cellbridge_base:R44
-C17673,11,0805W8F4701T5E,4.7k,R_0805_2012Metric,adapter_dewalt_20v_60v:R12 adapter_dyson_v6_v15:R1 adapter_makita_lxt:R1 adapter_makita_lxt:R4 adapter_makita_lxt:R6 adapter_makita_lxt:R7 adapter_makita_lxt:R8 adapter_milwaukee_m18:R1 cellbridge_base:R17 cellbridge_base:R18 cellbridge_base:R28
-C17710,1,0805W8F4700T5E,470R,R_0805_2012Metric,adapter_makita_lxt:R2
-C17719,4,0805W8F4992T5E,49.9k,R_0805_2012Metric,adapter_dewalt_20v_60v:R15 adapter_dewalt_20v_60v:R24 adapter_hikoki_multivolt:R1 adapter_hikoki_multivolt:R11
-C17756,2,0805W8F5602T5E,56k,R_0805_2012Metric,adapter_dewalt_20v_60v:R22 adapter_hikoki_multivolt:R9
+C17673,12,0805W8F4701T5E,4.7k,R_0805_2012Metric,adapter_dewalt_20v_60v:R12 adapter_hikoki_multivolt:R2 adapter_makita_lxt:R1 adapter_makita_lxt:R4 adapter_makita_lxt:R6 adapter_makita_lxt:R7 adapter_makita_lxt:R8 adapter_milwaukee_m18:R6 adapter_milwaukee_m18:R7 cellbridge_base:R17 cellbridge_base:R18 cellbridge_base:R28
+C17710,3,0805W8F4700T5E,470R,R_0805_2012Metric,adapter_hikoki_multivolt:R5 adapter_hikoki_multivolt:R8 adapter_makita_lxt:R2
+C17713,5,0805W8F4702T5E,47k,R_0805_2012Metric,adapter_hikoki_multivolt:R10 adapter_hikoki_multivolt:R11 adapter_hikoki_multivolt:R12 adapter_hikoki_multivolt:R13 adapter_milwaukee_m18:R2
 C17772,1,0805W8F6801T5E,6.8k,R_0805_2012Metric,cellbridge_base:R42
-C17783,2,0805W8F6202T5E,62k,R_0805_2012Metric,adapter_dewalt_20v_60v:R25 adapter_hikoki_multivolt:R12
 C17900,2,1206W4F1003T5E,100k,R_1206_3216Metric,cellbridge_base:R31 cellbridge_base:R32
 C18199169,4,SS56,SS56,D_SMA,cellbridge_base:D2 cellbridge_base:D3 cellbridge_base:D5 cellbridge_base:D8
-C19077410,6,BZT52C12,BZT52C12,D_SOD-123,adapter_dewalt_20v_60v:DZ1 adapter_hikoki_multivolt:DZ2 cellbridge_base:DZ1 cellbridge_base:DZ2 cellbridge_base:DZ3 cellbridge_base:DZ4
-C19077514,3,SMF24A,SMF24A,D_SOD-123,adapter_dyson_v6_v15:D1 adapter_makita_lxt:D1 adapter_milwaukee_m18:D1
+C19077410,4,BZT52C12,BZT52C12,D_SOD-123,cellbridge_base:DZ1 cellbridge_base:DZ2 cellbridge_base:DZ3 cellbridge_base:DZ4
+C19077514,2,SMF24A,SMF24A,D_SOD-123,adapter_makita_lxt:D1 adapter_milwaukee_m18:D1
 C19077605,1,SMCJ26CA,SMCJ26CA,D_SMC,cellbridge_base:D1
 C20167104,9,SR2512JK-7W300RL,300R 2W SR,R_2512_6332Metric,cellbridge_base:R35 cellbridge_base:R36 cellbridge_base:R37 cellbridge_base:R38 cellbridge_base:R60 cellbridge_base:R68 cellbridge_base:R69 cellbridge_base:R70 cellbridge_base:R71
-C2115,5,BZT52C4V3,BZT52C4V3,D_SOD-123,adapter_dyson_v6_v15:DZ1 adapter_hikoki_multivolt:DZ1 adapter_makita_lxt:DZ1 adapter_makita_lxt:DZ2 adapter_makita_lxt:DZ3
+C2115,3,BZT52C4V3,BZT52C4V3,D_SOD-123,adapter_makita_lxt:DZ1 adapter_makita_lxt:DZ2 adapter_makita_lxt:DZ3
 C2117,1,BZT52C5V1,BZT52C5V1,D_SOD-123,cellbridge_base:DZ5
 C2145,3,MMBT5551,MMBT5551,SOT-23,cellbridge_base:Q12 cellbridge_base:Q4 cellbridge_base:Q7
 C22373914,5,HC-PM254-8.5H-2x9PZ,DOCK_18P_SOCKET,PinSocket_2x09_P2.54mm_Vertical,adapter_dewalt_20v_60v:J1 adapter_dyson_v6_v15:J1 adapter_hikoki_multivolt:J1 adapter_makita_lxt:J1 adapter_milwaukee_m18:J1
-C237304,17,GRM31CC72A475KE11L,4.7uF 100V,C_1206_3216Metric,adapter_dewalt_20v_60v:C12 adapter_dewalt_20v_60v:C13 adapter_dewalt_20v_60v:C14 adapter_dewalt_20v_60v:C15 adapter_dewalt_20v_60v:C16 adapter_dewalt_20v_60v:C17 adapter_dewalt_20v_60v:C18 adapter_dewalt_20v_60v:C4 adapter_hikoki_multivolt:C12 adapter_hikoki_multivolt:C13 adapter_hikoki_multivolt:C14 adapter_hikoki_multivolt:C15 adapter_hikoki_multivolt:C16 adapter_hikoki_multivolt:C17 adapter_hikoki_multivolt:C18 adapter_hikoki_multivolt:C23 adapter_hikoki_multivolt:C4
 C27834,3,0805W8F5101T5E,5.1k,R_0805_2012Metric,cellbridge_base:R10 cellbridge_base:R14 cellbridge_base:R15
-C28323,14,CL21B105KBFNNNE,1uF,C_0805_2012Metric,adapter_dewalt_20v_60v:C2 adapter_dewalt_20v_60v:C22 adapter_dewalt_20v_60v:C23 adapter_dewalt_20v_60v:C6 adapter_dyson_v6_v15:C2 adapter_hikoki_multivolt:C2 adapter_hikoki_multivolt:C22 adapter_hikoki_multivolt:C24 adapter_hikoki_multivolt:C6 adapter_makita_lxt:C2 adapter_milwaukee_m18:C2 cellbridge_base:C20 cellbridge_base:C3 cellbridge_base:C35
+C2830235,1,JK-nSMD005-60,50mA_60V,Fuse_1206_3216Metric,adapter_dyson_v6_v15:F1
+C28323,8,CL21B105KBFNNNE,1uF,C_0805_2012Metric,adapter_dewalt_20v_60v:C2 adapter_dyson_v6_v15:C2 adapter_hikoki_multivolt:C2 adapter_makita_lxt:C2 adapter_milwaukee_m18:C2 cellbridge_base:C20 cellbridge_base:C3 cellbridge_base:C35
 C2832662,1,MD25Q128SIG,MD25Q128SIG,SOIC-8_5.3x5.3mm_P1.27mm,cellbridge_base:U4
 C2887910,1,INA228AIDGSR,INA228AIDGSR,MSOP-10_3x3mm_P0.5mm,cellbridge_base:U7
 C2890036,3,SK6805-EC20,SK6805-EC20,LED_SK6805-EC20_2.0x2.0mm,cellbridge_base:LED1 cellbridge_base:LED2 cellbridge_base:LED3
@@ -56,28 +47,28 @@ C2913205,1,ESP32-S3-WROOM-1-N16R2,ESP32-S3-WROOM-1-N16R2,ESP32-S3-WROOM-1,cellbr
 C2941042,1,LM74700QDBVRQ1,LM74700QDBVRQ1,SOT-23-6,cellbridge_base:U9
 C2982926,1,G6K-2F-Y-TR DC5,G6K-2F-Y-5V,Relay_DPDT_Omron_G6K-2F-Y,cellbridge_base:K1
 C318884,3,TS-1187A-B-A-B,TS-1187A,SW_Push_1P1T_XKB_TS-1187A,cellbridge_base:SW1 cellbridge_base:SW2 cellbridge_base:SW3
-C33484,5,AO4421,AO4421,SOIC-8_3.9x4.9mm_P1.27mm,adapter_dewalt_20v_60v:Q5 adapter_hikoki_multivolt:Q4 cellbridge_base:Q1 cellbridge_base:Q5 cellbridge_base:Q6
+C33484,3,AO4421,AO4421,SOIC-8_3.9x4.9mm_P1.27mm,cellbridge_base:Q1 cellbridge_base:Q5 cellbridge_base:Q6
 C358681,1,AO4266E,AO4266E,SOIC-8_3.9x4.9mm_P1.27mm,cellbridge_base:Q14
-C376932,2,TCC0805X7R152K101DT,1.5nF 100V,C_0805_2012Metric,adapter_dewalt_20v_60v:C19 adapter_hikoki_multivolt:C19
-C412437,3,US1M,US1M,D_SMA,adapter_dewalt_20v_60v:D3 adapter_hikoki_multivolt:D4 cellbridge_base:D11
+C412437,1,US1M,US1M,D_SMA,cellbridge_base:D11
 C412888,1,HEI252012A-2R2M-Q8,2.2uH,L_1008_2520Metric,cellbridge_base:L2
 C42372517,1,HX PZ2.54-2x9P ZZ,DOCK_18P_I2C_75V,PinHeader_2x09_P2.54mm_Vertical,cellbridge_base:J1
 C438223,1,SMCJ70CA,SMCJ70CA,D_SMC,cellbridge_base:D4
 C485688,1,AOD2544,AOD2544,TO-252-2,cellbridge_base:Q2
 C48985875,1,1812L300/30GR,3A_30V,Fuse_1812_4532Metric,cellbridge_base:F2
-C5142143,2,YNR1050-470M,47uH_3.3A,L_SOREDE_SNR.1050_10x10x5mm,adapter_dewalt_20v_60v:L1 adapter_hikoki_multivolt:L1
-C5219219,2,LM51581RTER,LM51581_50V,WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm,adapter_dewalt_20v_60v:U3 adapter_hikoki_multivolt:U3
 C524806,1,TPS54360BDDAR,TPS54360BDDAR,TI_SO-PowerPAD-8_ThermalVias,cellbridge_base:U2
 C52748007,1,1812L150/30GR,1.5A_30V,Fuse_1812_4532Metric,cellbridge_base:F3
 C529334,5,STM32G031F8P6,STM32G031F8P6,TSSOP-20_4.4x6.5mm_P0.65mm,adapter_dewalt_20v_60v:U1 adapter_dyson_v6_v15:U1 adapter_hikoki_multivolt:U1 adapter_makita_lxt:U1 adapter_milwaukee_m18:U1
 C5375464,1,HoYLR2512-3W-10mR-1%,10m 1%,R_2512_6332Metric,cellbridge_base:R39
 C60773,1,SI2325DS-T1-GE3,SI2325DS,SOT-23,cellbridge_base:Q3
 C6987,1,TLC555IDR,TLC555IDR,SOIC-8_3.9x4.9mm_P1.27mm,cellbridge_base:U5
-C7420333,3,BAT54S,BAT54S,SOT-23,adapter_makita_lxt:D3 cellbridge_base:D6 cellbridge_base:D7
-C7420364,2,SS310,SS310,D_SMA,adapter_dewalt_20v_60v:D2 adapter_hikoki_multivolt:D2
+C728645,9,RT0805BRD07200KL,200k 0.1%,R_0805_2012Metric,adapter_dewalt_20v_60v:R1 adapter_dewalt_20v_60v:R2 adapter_dewalt_20v_60v:R3 adapter_dewalt_20v_60v:R4 adapter_dyson_v6_v15:R1 adapter_dyson_v6_v15:R2 adapter_dyson_v6_v15:R3 adapter_dyson_v6_v15:R4 adapter_dyson_v6_v15:R5
+C728647,11,RT0805BRD0727KL,27k 0.1%,R_0805_2012Metric,adapter_dewalt_20v_60v:R14 adapter_dewalt_20v_60v:R16 adapter_dewalt_20v_60v:R5 adapter_dewalt_20v_60v:R6 adapter_dewalt_20v_60v:R7 adapter_dewalt_20v_60v:R8 adapter_dyson_v6_v15:R10 adapter_dyson_v6_v15:R6 adapter_dyson_v6_v15:R7 adapter_dyson_v6_v15:R8 adapter_dyson_v6_v15:R9
+C7420333,8,BAT54S,BAT54S,SOT-23,adapter_hikoki_multivolt:D5 adapter_hikoki_multivolt:D6 adapter_hikoki_multivolt:D7 adapter_hikoki_multivolt:D8 adapter_makita_lxt:D3 adapter_milwaukee_m18:D2 cellbridge_base:D6 cellbridge_base:D7
 C7420376,2,SRV05-4,SRV05-4,SOT-23-6,cellbridge_base:U6 cellbridge_base:U8
 C7562,5,M24C02-WMN6TP,M24C02_0x04,SOIC-8_3.9x4.9mm_P1.27mm,adapter_dewalt_20v_60v:U2 adapter_dyson_v6_v15:U2 adapter_hikoki_multivolt:U2 adapter_makita_lxt:U2 adapter_milwaukee_m18:U2
 C78988,1,SY8089AAAC,SY8089AAAC,SOT-23-5_HandSoldering,cellbridge_base:U3
-C81598,3,1N4148W,1N4148W,D_SOD-123,adapter_dewalt_20v_60v:D4 adapter_hikoki_multivolt:D5 cellbridge_base:D9
-C8545,12,2N7002,2N7002,SOT-23,adapter_dewalt_20v_60v:Q1 adapter_dewalt_20v_60v:Q2 adapter_dewalt_20v_60v:Q3 adapter_dewalt_20v_60v:Q4 adapter_dewalt_20v_60v:Q6 adapter_hikoki_multivolt:Q5 adapter_makita_lxt:Q1 cellbridge_base:Q10 cellbridge_base:Q13 cellbridge_base:Q18 cellbridge_base:Q19 cellbridge_base:Q9
+C81598,5,1N4148W,1N4148W,D_SOD-123,adapter_hikoki_multivolt:D1 adapter_hikoki_multivolt:D2 adapter_hikoki_multivolt:D3 adapter_hikoki_multivolt:D4 cellbridge_base:D9
+C8326,1,MMBT5401(RANGE:200-300),MMBT5401,SOT-23,adapter_milwaukee_m18:Q2
+C8545,13,2N7002,2N7002,SOT-23,adapter_dewalt_20v_60v:Q1 adapter_dewalt_20v_60v:Q2 adapter_dewalt_20v_60v:Q3 adapter_dewalt_20v_60v:Q4 adapter_hikoki_multivolt:Q1 adapter_hikoki_multivolt:Q2 adapter_makita_lxt:Q1 adapter_milwaukee_m18:Q1 cellbridge_base:Q10 cellbridge_base:Q13 cellbridge_base:Q18 cellbridge_base:Q19 cellbridge_base:Q9
 C8598,1,B5819W,B5819W,D_SOD-123,adapter_makita_lxt:D2
+C865371,2,RT0805BRD072K2L,2.2k 0.1%,R_0805_2012Metric,adapter_dewalt_20v_60v:R15 adapter_dewalt_20v_60v:R17

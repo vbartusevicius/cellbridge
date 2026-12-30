@@ -85,10 +85,15 @@ void testAdcReadsMillivolts() {
     CHECK(reg(0x40012428) == (1U << 15U));                      // ADC_CHSELR
 }
 
+uint32_t pinMode(const GPIO_TypeDef* port, uint32_t pin) { return (port->MODER >> (pin * 2U)) & 3U; }
+constexpr uint32_t kOutput = 1U, kAlternate = 2U, kAnalog = 3U;
+
 void testOutputsCanBeSwitchedOff() {
     static constexpr apins::GpioRef bleed[] = {apins::P11};
-    constexpr apins::GpioRef none{0xFF, 0, 0xFF};
-    Stm32AdapterHal hal(kBrands[0], nullptr, 0, none, none, none, none, bleed, 1, none);
+    BrandIo io;
+    io.bleed = bleed;
+    io.bleed_count = 1;
+    Stm32AdapterHal hal(io);
     GPIOA->BRR = 0;
     GPIOC->MODER = 0xFFFFFFFFU;
     hal.init();
@@ -98,23 +103,118 @@ void testOutputsCanBeSwitchedOff() {
     CHECK(reg(0x50000828) == (1U << 15U));
 }
 
-void testDataLineIsReleasedAtStart() {
-    constexpr apins::GpioRef none{0xFF, 0, 0xFF};
-    Stm32AdapterHal hal(kBrands[0], nullptr, 0, none, none, none, none, nullptr, 0, apins::P9);
+// Makita, Milwaukee and HiKOKI: PA2 is a transistor on a data contact; HiKOKI has a second one on PA4.
+void testDataLinesAreReleasedAtStart() {
+    static constexpr apins::GpioRef drivers[] = {apins::P11, apins::P9};
+    BrandIo io;
+    io.drivers = drivers;
+    io.driver_count = 2;
+    Stm32AdapterHal hal(io);
     GPIOA->BRR = 0;
+    GPIOA->BSRR = 0;
     GPIOA->MODER = 0xFFFFFFFFU;
     hal.init();
-    CHECK(reg(0x50000028) == (1U << 2U));                       // GPIOA_BRR: PA2 low
-    CHECK(((reg(0x50000000) >> 4U) & 3U) == 1U);                // GPIOA_MODER: PA2 is an output
+    CHECK(GPIOA->BRR == (1U << 2U));                            // the last one written: PA2 low
+    CHECK(pinMode(GPIOA, 2U) == kOutput && pinMode(GPIOA, 4U) == kOutput);
+    CHECK(GPIOA->BSRR == 0U);                                   // nothing was ever set high
+}
+
+BrandIo milwaukeeIo() {
+    static constexpr apins::GpioRef drivers[] = {apins::P9};
+    BrandIo io;
+    io.drivers = drivers;
+    io.driver_count = 1;
+    io.uart_rx = apins::P8;
+    return io;
+}
+
+// A Milwaukee pack counts J2 held high as a charge, and an idle UART holds PA2 high.
+void testMilwaukeeLineIsLowOutsideAnExchange() {
+    Stm32AdapterHal hal(milwaukeeIo());
+    hal.init();
+    AdapterCore core(*findBrand(brand::kMilwaukeeM18), hal);
+    std::vector<uint8_t> poll{cellbridge::adapter::reg::kServiceOp, svc::kVendorTelemetry, 0U};
+    poll.push_back(crc8(poll.data(), poll.size()));
+    const auto released = [] {
+        return pinMode(GPIOA, 2U) == kOutput && GPIOA->BRR == (1U << 2U) && USART2->CR1 == 0U &&
+               (TIM2->DIER & TIM_DIER_CC2IE) == 0U;
+    };
+    CHECK(released());
+
+    CHECK(core.onWrite(poll.data(), poll.size()));
+    CHECK(pinMode(GPIOA, 2U) == kAlternate);
+    CHECK(USART2->BRR == 3333U);                                // 4800 baud at 16 MHz
+    CHECK((USART2->CR2 & USART_CR2_STOP) == USART_CR2_STOP_1);  // two stop bits
+    CHECK(pinMode(GPIOA, 1U) == kAlternate && ((GPIOA->AFR[0] >> 4U) & 0xFU) == 2U);  // PA1 = TIM2_CH2
+    CHECK((TIM2->DIER & TIM_DIER_CC2IE) != 0U);
+
+    GPIOA->BRR = 0;
+    g_ms = g_ms + kVendorExchangeMaxMs + 1U;
+    CHECK(core.tick() && released());
+
+    CHECK(core.onWrite(poll.data(), poll.size()));
+    GPIOA->BRR = 0;
+    g_ms = g_ms + kI2cSilenceFailsafeMs + 1U;                   // the base goes silent during an exchange
+    CHECK(!core.tick() && released());
+}
+
+// Without a thermistor pad the converter must not be started: with no channel selected it never finishes.
+void testAbsentThermistorIsNotMeasured() {
+    ADC1->CR = 0;
+    Stm32AdapterHal hal(BrandIo{});
+    CHECK(hal.readTemperature().state == TempState::kAbsent);
+    CHECK(ADC1->CR == 0U);
+}
+
+void testPulledUpThermistor() {
+    CHECK(pulledUpNtc(1650U).state == TempState::kOk && pulledUpNtc(1650U).deci_c == 250);
+    CHECK(pulledUpNtc(3220U).state == TempState::kOpen);
+    CHECK(pulledUpNtc(80U).state == TempState::kShort);
+}
+
+// DeWalt: B+ and the thermistor contact through equal 29.2 kOhm dividers, 100 Ohm in series inside the pack.
+uint16_t contactPinMv(double pack_v, double ntc_ohm) {
+    return static_cast<uint16_t>(pack_v * 1000.0 * 2200.0 / (29200.0 + 100.0 + ntc_ohm) + 0.5);
+}
+
+void testPackSideThermistor() {
+    for (const double pack_v : {12.5, 18.0, 21.0}) {
+        const uint16_t bp = static_cast<uint16_t>(pack_v * 1000.0 * 2200.0 / 29200.0 + 0.5);
+        const struct { double ohm; int deci_c; } points[] = {{33000, 0}, {10000, 250}, {5330, 400}, {3605, 500}};
+        for (const auto& point : points) {
+            const Temperature t = packSideNtc(bp, contactPinMv(pack_v, point.ohm));
+            CHECK(t.state == TempState::kOk);
+            CHECK(std::abs(t.deci_c - point.deci_c) <= 15);     // millivolt steps cost up to 1.5 C
+        }
+        CHECK(packSideNtc(bp, 0U).state == TempState::kOpen);
+        CHECK(packSideNtc(bp, bp).state == TempState::kShort);
+        CHECK(packSideNtc(bp, static_cast<uint16_t>(bp + 3U)).state == TempState::kShort);
+        CHECK(packSideNtc(bp, contactPinMv(pack_v, 0.0)).state == TempState::kShort);
+    }
+    CHECK(packSideNtc(0U, 0U).state == TempState::kAbsent);
+    CHECK(packSideNtc(339U, 250U).state == TempState::kAbsent);
+}
+
+void testFourthDewaltTapIsPb0() {
+    AdcHardware hardware;
+    static constexpr apins::GpioRef taps[] = {apins::P7, apins::P8, apins::P9, apins::P15};
+    BrandIo io;
+    io.taps = taps;
+    io.tap_count = 4;
+    Stm32AdapterHal hal(io);
+    GPIOB->MODER = 0;
+    hal.init();
+    CHECK(pinMode(GPIOB, 0U) == kAnalog);
+    ADC1->DR = 1000U;
+    CHECK(hal.readCellTapMv(3U) == 805U);
+    CHECK(ADC1->CHSELR == ADC_CHSELR_CHSEL8);
 }
 
 class QuietHal final : public IAdapterHal {
 public:
     uint8_t bleed{0};
     uint16_t readCellTapMv(uint8_t) override { return 0; }
-    int16_t readTempDeciC() override { return 250; }
-    bool interlockClosed() override { return true; }
-    void setBoostEnable(bool) override {}
+    Temperature readTemperature() override { return {TempState::kOk, 250}; }
     void setBleedMask(uint8_t mask) override { bleed = mask; }
     void raiseFaultIrq() override {}
     void allOutputsOff() override { bleed = 0; }
@@ -189,7 +289,12 @@ int main() {
     testTickRunsPastTheTimerRange();
     testAdcReadsMillivolts();
     testOutputsCanBeSwitchedOff();
-    testDataLineIsReleasedAtStart();
+    testDataLinesAreReleasedAtStart();
+    testMilwaukeeLineIsLowOutsideAnExchange();
+    testAbsentThermistorIsNotMeasured();
+    testPulledUpThermistor();
+    testPackSideThermistor();
+    testFourthDewaltTapIsPb0();
     testBaseReadsIdentityWithRepeatedStart();
     testBaseWritesACommand();
     if (failures == 0) { std::printf("test_stm32_hal: ALL PASS\n"); }

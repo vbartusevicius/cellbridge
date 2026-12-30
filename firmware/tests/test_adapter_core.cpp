@@ -1,6 +1,6 @@
 // Tests for the shared adapter-cartridge core (same code runs on STM32G031).
-// Covers: register protocol CRC-8, ADC scaling (Dyson 227/27, DeWalt 21/1),
-// interlock/boost gating, bleed max on-time, I2C-silence failsafe, CRC-error
+// Covers: register protocol CRC-8, ADC scaling (DeWalt and Dyson 227/27),
+// bleed limits, length of a vendor exchange, I2C-silence failsafe, CRC-error
 // safe state, and an exhaustive random fuzz of malformed write frames.
 #include "../adapter/AdapterCore.hpp"
 #include "../adapter/Brands.hpp"
@@ -17,21 +17,19 @@ using namespace cellbridge::adapter;
 class FakeHal final : public IAdapterHal {
 public:
     uint16_t tap_mv[8]{};
-    int16_t temp_deci{250};
-    bool interlock{true};
-    bool boost{false};
+    Temperature temp{TempState::kOk, 250};
+    bool line_driven{false};
     uint8_t bleed{0};
     bool fault_irq{false};
     uint8_t all_off_calls{0};
     uint32_t now{0};
 
     uint16_t readCellTapMv(uint8_t tap) override { return tap < 8 ? tap_mv[tap] : 0; }
-    int16_t readTempDeciC() override { return temp_deci; }
-    bool interlockClosed() override { return interlock; }
-    void setBoostEnable(bool on) override { boost = on; }
+    Temperature readTemperature() override { return temp; }
+    void setVendorLineDrive(uint8_t, bool on) override { line_driven = on; }
     void setBleedMask(uint8_t mask) override { bleed = mask; }
     void raiseFaultIrq() override { fault_irq = true; }
-    void allOutputsOff() override { ++all_off_calls; boost = false; bleed = 0; }
+    void allOutputsOff() override { ++all_off_calls; line_driven = false; bleed = 0; }
     uint32_t millis() const override { return now; }
 };
 
@@ -59,14 +57,14 @@ void testIdentityAllBrands() {
     CHECK(strapBrandCode(0x51) == brand::kMilwaukeeM18);
     CHECK(strapBrandCode(0x52) == brand::kHikokiMultiVolt);
     CHECK(strapBrandCode(0x53) == brand::kDewaltFlexVolt);
-    CHECK(strapBrandCode(0x54) == brand::kDysonV6V15);
+    CHECK(strapBrandCode(0x54) == brand::kDysonV6V8);
     CHECK(strapBrandCode(0x56) == 0);  // 0x56 is ROM bootloader, never a strap
 }
 
 void testAdcScaling() {
     // Dyson: 200k/27k divider -> cell_mv = pin_mv * 227/27 (~2.50 V @ 21 V)
     {
-        const BrandConfig* cfg = findBrand(brand::kDysonV6V15);
+        const BrandConfig* cfg = findBrand(brand::kDysonV6V8);
         FakeHal hal; hal.tap_mv[0] = 2500;
         AdapterCore core(*cfg, hal);
         uint8_t out[24]{};
@@ -74,7 +72,7 @@ void testAdcScaling() {
         const uint16_t cell = static_cast<uint16_t>(out[1] | (out[2] << 8));
         CHECK(cell == 2500U * 227U / 27U);  // ~21018 mV
     }
-    // DeWalt: 200k/10k -> cell_mv = pin_mv * 21
+    // DeWalt: the same divider
     {
         const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
         FakeHal hal; hal.tap_mv[2] = 1000;
@@ -82,63 +80,8 @@ void testAdcScaling() {
         uint8_t out[24]{};
         CHECK(core.onRead(reg::kTelemetry, out, sizeof(out)) == 20);
         const uint16_t cell = static_cast<uint16_t>(out[1 + 4] | (out[2 + 4] << 8));
-        CHECK(cell == 21000U);
+        CHECK(cell == 1000U * 227U / 27U);
     }
-}
-
-void testBoostGating() {
-    const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
-    FakeHal hal;
-    AdapterCore core(*cfg, hal);
-    (void)core.tick();
-    hal.fault_irq = false;
-
-    // valid boost-on: en=1, target=50.2V, base-reported VIN=18V
-    auto f = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x50, 0x46});  // tgt 0xC418=50200, vin 0x4650=18000
-    CHECK(core.onWrite(f.data(), f.size()));
-    CHECK(core.boostActive() && hal.boost);
-
-    // boost refuses when base-reported VIN < 10 V or > 26.4 V (LM51581 margin)
-    auto f_uv = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x28, 0x23});  // 9000
-    auto f_ov = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x84, 0x67});  // 26500 = 0x6784
-    auto off = frame(reg::kHvBoost, {0, 0, 0, 0, 0});
-    CHECK(core.onWrite(off.data(), off.size()));
-    CHECK(!core.boostActive());
-    CHECK(!core.onWrite(f_uv.data(), f_uv.size()));  // UV refused
-    CHECK(!core.onWrite(f_ov.data(), f_ov.size()));  // OV refused
-
-    // interlock open refuses boost (DeWalt requires SW1)
-    hal.interlock = false;
-    CHECK(!core.onWrite(f.data(), f.size()));
-    hal.interlock = true;
-    CHECK(core.onWrite(f.data(), f.size()));
-    // interlock lost while boosting -> boost killed + fault IRQ
-    hal.interlock = false;
-    hal.fault_irq = false;
-    (void)core.tick();
-    CHECK(!core.boostActive() && !hal.boost && hal.fault_irq);
-
-    // target above hardware max refused
-    auto too_big = frame(reg::kHvBoost, {1, 0xFF, 0xFF, 0x50, 0x46});
-    CHECK(!core.onWrite(too_big.data(), too_big.size()));
-
-    // brand without boost (Milwaukee) refuses the register entirely
-    const BrandConfig* mk = findBrand(brand::kMilwaukeeM18);
-    FakeHal hal2;
-    AdapterCore core2(*mk, hal2);
-    (void)core2.onWrite(off.data(), off.size());  // any write to arm activity
-    CHECK(!core2.onWrite(f.data(), f.size()));
-
-    // boost timeout kills output even while the host keeps polling
-    hal.interlock = true;
-    uint8_t scratch[24]{};
-    CHECK(core.onWrite(f.data(), f.size()));
-    for (uint32_t t = 0; t < kBoostRefreshTimeoutMs + 500; t += 400) {
-        hal.now += 400;
-        (void)core.onRead(reg::kTelemetry, scratch, sizeof(scratch));  // host poll
-        (void)core.tick();
-    }
-    CHECK(!core.boostActive() && !hal.boost);
 }
 
 void testBleedMaxOnTime() {
@@ -202,36 +145,120 @@ void testFuzz() {
         (void)core.onWrite(buf, len);
         (void)core.tick();
         hal.now += 7;
-        // invariants: boost requires valid gated write; bleed never exceeds taps
-        CHECK(hal.bleed <= 0x0F);
-        if (hal.boost) { CHECK(core.boostActive()); }
-        if (!core.outputsAreSafe()) { CHECK(!hal.boost && hal.bleed == 0); }
+        CHECK(hal.bleed <= 0x0F);  // never more than the taps
+        if (!core.outputsAreSafe()) { CHECK(hal.bleed == 0); }
     }
     std::printf("fuzz: 20000 malformed frames, crc_errors=%u\n", core.crcErrors());
 }
 
-// LM51581 boost input window: 26.4 V accepted, 26.5 V refused.
-void testBoostInputWindow26400() {
+// Hardware revision 2 has no boost converter: its register must do nothing on any brand.
+void testOldBoostRegisterIsRefused() {
+    for (const auto& cfg : kBrands) {
+        FakeHal hal;
+        AdapterCore core(cfg, hal);
+        auto f = frame(0x20U, {1, 0x18, 0xC4, 0x50, 0x46});
+        CHECK(!core.onWrite(f.data(), f.size()));
+    }
+}
+
+void testTelemetryFlags() {
     const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
     FakeHal hal;
     AdapterCore core(*cfg, hal);
-    (void)core.tick();
-    hal.fault_irq = false;
-
-    // 26.4 V input: accepted (kBoostMaxInputMv = 26400).
-    // target 50200 = 0xC418 (LE: 0x18, 0xC4), vin 26400 = 0x6720 (LE: 0x20, 0x67)
-    auto f264 = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x20, 0x67});
-    CHECK(core.onWrite(f264.data(), f264.size()));
-    CHECK(core.boostActive() && hal.boost);
-
-    // Turn off, then 26.5 V: refused.
-    auto off = frame(reg::kHvBoost, {0, 0, 0, 0, 0});
+    auto off = frame(reg::kBalanceMask, {0});
     CHECK(core.onWrite(off.data(), off.size()));
-    CHECK(!core.boostActive());
-    // vin 26500 = 0x6784 (LE: 0x84, 0x67)
-    auto f265 = frame(reg::kHvBoost, {1, 0x18, 0xC4, 0x84, 0x67});
-    CHECK(!core.onWrite(f265.data(), f265.size()));
-    CHECK(!core.boostActive());
+    for (const TempState state : {TempState::kAbsent, TempState::kOk, TempState::kOpen, TempState::kShort}) {
+        hal.temp = {state, 250};
+        uint8_t out[24]{};
+        CHECK(core.onRead(reg::kTelemetry, out, sizeof(out)) == 20);
+        CHECK(out[18] == static_cast<uint8_t>(static_cast<uint8_t>(state) << 2U));  // bit 0 reserved, no fault
+    }
+}
+
+constexpr uint16_t kPinMvAt4994 = 594U, kPinMvAt5002 = 595U;  // divider 227:27
+
+void testBleedLockoutOnHighFirstTap() {
+    const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
+    FakeHal hal;
+    AdapterCore core(*cfg, hal);
+    auto on = frame(reg::kBalanceMask, {0x0F});
+
+    hal.tap_mv[0] = kPinMvAt5002;
+    CHECK(!core.onWrite(on.data(), on.size()));
+    CHECK(hal.bleed == 0 && core.bleedMask() == 0);
+
+    hal.tap_mv[0] = kPinMvAt4994;
+    CHECK(core.onWrite(on.data(), on.size()));
+    CHECK(core.tick() && hal.bleed == 0x0F);
+
+    hal.fault_irq = false;
+    hal.tap_mv[0] = kPinMvAt5002;                 // rises while the bleed runs
+    (void)core.tick();
+    CHECK(hal.bleed == 0 && core.bleedMask() == 0 && hal.fault_irq);
+
+    hal.tap_mv[0] = kPinMvAt4994;
+    CHECK(core.onWrite(on.data(), on.size()));
+    hal.tap_mv[0] = kPinMvAt5002;                 // a refused command also stops a running bleed
+    CHECK(!core.onWrite(on.data(), on.size()));
+    CHECK(hal.bleed == 0 && core.bleedMask() == 0);
+    auto off = frame(reg::kBalanceMask, {0});
+    CHECK(core.onWrite(off.data(), off.size()));  // switching off is always allowed
+}
+
+void testBleedLockoutOnAnyTapAboveItsCells() {
+    const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
+    auto on = frame(reg::kBalanceMask, {0x0F});
+    for (uint8_t tap = 0; tap < cfg->bleed_count; ++tap) {
+        FakeHal hal;
+        AdapterCore core(*cfg, hal);
+        for (uint8_t i = 0; i < cfg->bleed_count; ++i) { hal.tap_mv[i] = static_cast<uint16_t>(499U * (i + 1U)); }  // 4.2 V per cell
+        CHECK(core.onWrite(on.data(), on.size()));
+        hal.tap_mv[tap] = 2498U;  // 21 V: a wire of B+ on the wrong hole
+        CHECK(core.onWrite(on.data(), on.size()) == false);
+        CHECK(hal.bleed == 0);
+    }
+}
+
+void testOnlyDewaltAcceptsABleed() {
+    for (const auto& cfg : kBrands) {
+        FakeHal hal;
+        AdapterCore core(cfg, hal);
+        auto on = frame(reg::kBalanceMask, {0x01});
+        CHECK(core.onWrite(on.data(), on.size()) == (cfg.brand_code == brand::kDewaltFlexVolt));
+    }
+}
+
+void testVendorExchangeEnds() {
+    const BrandConfig* cfg = findBrand(brand::kMilwaukeeM18);
+    const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
+    {
+        FakeHal hal;
+        AdapterCore core(*cfg, hal);
+        CHECK(core.onWrite(poll.data(), poll.size()) && hal.line_driven);
+        CHECK(!core.onWrite(poll.data(), poll.size()));     // one at a time
+        hal.now += kVendorExchangeMaxMs;
+        CHECK(core.tick() && hal.line_driven);
+        hal.now += 1U;
+        CHECK(core.tick() && !hal.line_driven);
+        CHECK(core.onWrite(poll.data(), poll.size()));      // the next one may start
+    }
+    {
+        FakeHal hal;
+        AdapterCore core(*cfg, hal);
+        CHECK(core.onWrite(poll.data(), poll.size()));
+        auto bad = poll;
+        bad.back() ^= 0x5AU;
+        CHECK(!core.onWrite(bad.data(), bad.size()) && !hal.line_driven);
+    }
+}
+
+void testOnlyWrittenLinesAcceptAPoll() {
+    const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
+    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kDysonV6V8}) {
+        FakeHal hal;
+        AdapterCore core(*findBrand(code), hal);
+        CHECK(!core.onWrite(poll.data(), poll.size()) && !hal.line_driven);
+    }
 }
 
 }  // namespace
@@ -239,12 +266,17 @@ void testBoostInputWindow26400() {
 int main() {
     testIdentityAllBrands();
     testAdcScaling();
-    testBoostGating();
     testBleedMaxOnTime();
     testSilenceAndCrcFailsafe();
     testExperimentalWritesBlocked();
     testFuzz();
-    testBoostInputWindow26400();
+    testOldBoostRegisterIsRefused();
+    testTelemetryFlags();
+    testBleedLockoutOnHighFirstTap();
+    testBleedLockoutOnAnyTapAboveItsCells();
+    testOnlyDewaltAcceptsABleed();
+    testVendorExchangeEnds();
+    testOnlyWrittenLinesAcceptAPoll();
     if (failures == 0) { std::printf("test_adapter_core: ALL PASS\n"); }
     return failures == 0 ? 0 : 1;
 }

@@ -3,13 +3,11 @@ display_name: "Makita 18V LXT (BL1815-BL1860)"
 nominal_voltage_v: 18.0
 max_voltage_v: 21.5
 series_cells: 5
-adapter_boost_required: false
 bus: one_wire_modified
 capabilities:
   digital_telemetry: true
   external_balancing: false
   soft_lockout_reset: true
   hv_60v_plus: false
-  flexvolt_interlock: false
   read_only_legal_guard: false
 notes: "Supports HC908 & STM32 Star/'B' health-gated resets; Renesas F0513 & blown chemical fuses are flagged read-only."

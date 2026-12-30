@@ -3,13 +3,11 @@ display_name: "DeWalt 20V MAX / XR"
 nominal_voltage_v: 20.0
 max_voltage_v: 21.5
 series_cells: 5
-adapter_boost_required: false
 bus: analog_c1_c4_ntc
 capabilities:
   digital_telemetry: false
   external_balancing: true
   soft_lockout_reset: false
   hv_60v_plus: false
-  flexvolt_interlock: false
   read_only_legal_guard: false
-notes: "True hands-off external 5S per-cell balancing through C1-C4 blades (<=50mA tap limit)."
+notes: "5S cell voltages from C1-C4 and the pack voltage. Bleed of 3 to 4 mA per tap: the tap at Cn loads cells 1 to n together."

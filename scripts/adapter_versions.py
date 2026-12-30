@@ -66,7 +66,7 @@ def parse_versions() -> list[tuple[str, int]]:
 def _stem_for(brand_name: str) -> str:
     """Map a CamelCase brand enum name to the lowercase Makefile stem."""
     # kMakitaLxt -> makita, kMilwaukeeM18 -> milwaukee, kHikokiMultiVolt -> hikoki,
-    # kDewaltFlexVolt -> dewalt, kDysonV6V15 -> dyson.
+    # kDewaltFlexVolt -> dewalt, kDysonV6V8 -> dyson.
     name = brand_name
     for prefix in ("Makita", "Milwaukee", "Hikoki", "Dewalt", "Dyson"):
         if name.startswith(prefix):

@@ -3,13 +3,11 @@ display_name: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
 nominal_voltage_v: 36.0
 max_voltage_v: 42.5
 series_cells: 10
-adapter_boost_required: true
 bus: uart_9600_half_duplex
 capabilities:
-  digital_telemetry: true
+  digital_telemetry: false
   external_balancing: false
-  soft_lockout_reset: true
+  soft_lockout_reset: false
   hv_60v_plus: false
-  flexvolt_interlock: false
   read_only_legal_guard: false
-notes: "Verified external lockout-byte reset; local 24V->42V boost inside HiKOKI MultiVolt adapter cartridge."
+notes: "Pack voltage only: the adapter has the T, V, LS and LD contacts, but no data exchange or reset is written yet."

@@ -37,12 +37,11 @@ void testBrandCoverage() {
             CHECK(kBrands[i].brand_code != kBrands[j].brand_code);
         }
     }
-    // Boost-only-if-capable consistency.
     for (const auto& b : kBrands) {
-        if (b.boost_target_mv == 0U) { CHECK((b.capabilities & cap::kLocalHvBoost) == 0U); }
         if (b.cell_tap_count == 0U) { CHECK((b.capabilities & cap::kExternalCellTap) == 0U); }
         CHECK(b.cell_tap_count <= 6U);
-        CHECK(b.max_pack_mv <= 62000U || b.brand_code != brand::kDewaltFlexVolt);
+        CHECK(b.bleed_count <= b.cell_tap_count);
+        CHECK(b.brand_code != brand::kDewaltFlexVolt || b.max_pack_mv == 21000U);  // never the 60 V state
     }
 }
 

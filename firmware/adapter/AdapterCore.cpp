@@ -15,9 +15,6 @@ void putLe32(uint8_t* p, uint32_t v) noexcept {
     p[2] = static_cast<uint8_t>((v >> 16U) & 0xFFU);
     p[3] = static_cast<uint8_t>((v >> 24U) & 0xFFU);
 }
-uint16_t getLe16(const uint8_t* p) noexcept {
-    return static_cast<uint16_t>(p[0]) | static_cast<uint16_t>(static_cast<uint16_t>(p[1]) << 8U);
-}
 }  // namespace
 
 uint8_t crc8(const uint8_t* data, std::size_t len) noexcept {
@@ -40,8 +37,8 @@ AdapterCore::AdapterCore(const BrandConfig& cfg, IAdapterHal& hal) noexcept
 void AdapterCore::noteActivity() noexcept { last_i2c_ms_ = hal_.millis(); }
 
 void AdapterCore::enterSafeState() noexcept {
-    boost_on_ = false;
     bleed_mask_ = 0;
+    vendor_busy_ = false;
     hal_.allOutputsOff();
     hal_.raiseFaultIrq();
     safe_ = false;
@@ -60,8 +57,6 @@ bool AdapterCore::onWrite(const uint8_t* frame, std::size_t len) noexcept {
     safe_ = true;
     const uint8_t reg = frame[0];
     switch (reg) {
-        case reg::kHvBoost:
-            return handleBoost(frame + 1U, len - 2U);
         case reg::kBalanceMask:
             return handleBalance(frame + 1U, len - 2U);
         case reg::kServiceOp:
@@ -104,63 +99,54 @@ std::size_t AdapterCore::buildTelemetry(uint8_t* out, std::size_t cap) noexcept 
     }
     out[0] = cfg_.cell_tap_count;
     for (uint8_t i = 0; i < 6U; ++i) {
-        uint16_t cell_mv = 0U;
-        if (i < cfg_.cell_tap_count) {
-            // cell_mv = adc_pin_mv * num/den (e.g. Dyson 227/27, DeWalt 21/1)
-            const uint32_t pin_mv = hal_.readCellTapMv(i);
-            cell_mv = static_cast<uint16_t>((pin_mv * cfg_.adc_num) / cfg_.adc_den);
-        }
-        putLe16(out + 1U + 2U * i, cell_mv);
+        const uint32_t mv = i < cfg_.cell_tap_count ? tapMv(i) : 0U;
+        putLe16(out + 1U + 2U * i, static_cast<uint16_t>(mv > 0xFFFFU ? 0xFFFFU : mv));
     }
-    putLe16(out + 13U, static_cast<uint16_t>(hal_.readTempDeciC()));
+    const Temperature temp = hal_.readTemperature();
+    putLe16(out + 13U, static_cast<uint16_t>(temp.deci_c));
     putLe16(out + 15U, 0U);  // cycle count: vendor-line only, not proven
     out[17] = lock_flags_;
-    uint8_t flags = 0U;
-    if (!cfg_.has_interlock || hal_.interlockClosed()) {
-        flags |= 0x01U;  // interlock closed (or absent)
-    }
+    uint8_t flags = 0U;  // bit 0 is reserved: it was the FlexVolt interlock of hardware revision 1
     if (!safe_) {
         flags |= 0x02U;  // adapter fault latched
     }
-    flags |= static_cast<uint8_t>((hal_.readTempState() & 0x03U) << 2U);  // NTC state
+    flags |= static_cast<uint8_t>(static_cast<uint8_t>(temp.state) << 2U);
     out[18] = flags;
     out[19] = crc8(out, 19U);
     return kLen;
 }
 
-bool AdapterCore::handleBoost(const uint8_t* p, std::size_t len) noexcept {
-    if (len < 5U || (cfg_.capabilities & cap::kLocalHvBoost) == 0U) {
-        return false;
+// Voltage from the tap to B-, so tap n carries cells 1 to n.
+uint32_t AdapterCore::tapMv(uint8_t tap) noexcept {
+    return (static_cast<uint32_t>(hal_.readCellTapMv(tap)) * cfg_.adc_num) / cfg_.adc_den;
+}
+
+bool AdapterCore::tapsAllowBleed() noexcept {
+    for (uint8_t tap = 0; tap < cfg_.bleed_count; ++tap) {
+        if (tapMv(tap) > (tap + 1U) * kBleedMaxCellMv) { return false; }
     }
-    const bool want_on = p[0] != 0U;
-    const uint16_t target_mv = getLe16(p + 1U);
-    const uint16_t vin_mv = getLe16(p + 3U);   // base-measured VIN_BUS (proxy)
-    if (!want_on) {
-        boost_on_ = false;
-        hal_.setBoostEnable(false);
-        return true;
-    }
-    if (target_mv == 0U || target_mv > cfg_.boost_target_mv) {
-        return false;
-    }
-    if (vin_mv < kBoostMinInputMv || vin_mv > kBoostMaxInputMv) {
-        return false;  // refuse: out of LM51581 safe input window
-    }
-    if (cfg_.boost_needs_interlock && !hal_.interlockClosed()) {
-        return false;
-    }
-    boost_target_mv_ = target_mv;
-    boost_on_since_ = hal_.millis();
-    boost_on_ = true;
-    hal_.setBoostEnable(true);
     return true;
 }
 
+void AdapterCore::stopBleed() noexcept {
+    bleed_mask_ = 0;
+    hal_.setBleedMask(0);
+}
+
+void AdapterCore::endVendorExchange() noexcept {
+    vendor_busy_ = false;
+    hal_.setVendorLineDrive(cfg_.vendor_line, false);
+}
+
 bool AdapterCore::handleBalance(const uint8_t* p, std::size_t len) noexcept {
-    if (len < 1U || (cfg_.capabilities & cap::kExternalCellTap) == 0U) {
+    if (len < 1U || cfg_.bleed_count == 0U) {
         return false;
     }
-    const uint8_t mask = static_cast<uint8_t>(p[0] & ((1U << cfg_.cell_tap_count) - 1U));
+    const uint8_t mask = static_cast<uint8_t>(p[0] & ((1U << cfg_.bleed_count) - 1U));
+    if (mask != 0U && !tapsAllowBleed()) {
+        stopBleed();
+        return false;
+    }
     bleed_mask_ = mask;
     bleed_on_since_ = hal_.millis();
     hal_.setBleedMask(mask);
@@ -177,6 +163,7 @@ bool AdapterCore::handleService(const uint8_t* p, std::size_t len) noexcept {
             return false;
         }
         vendor_busy_ = true;
+        vendor_on_since_ = hal_.millis();
         hal_.setVendorLineDrive(cfg_.vendor_line, true);
         return true;
     }
@@ -189,26 +176,21 @@ bool AdapterCore::handleService(const uint8_t* p, std::size_t len) noexcept {
 bool AdapterCore::tick() noexcept {
     const uint32_t now = hal_.millis();
     if (now - last_i2c_ms_ > kI2cSilenceFailsafeMs) {
-        if (boost_on_ || bleed_mask_ != 0U || safe_) {
+        if (bleed_mask_ != 0U || vendor_busy_ || safe_) {
             enterSafeState();
         }
         return false;
     }
-    if (boost_on_) {
-        // drop boost if the base stops refreshing within 1 s (item: keep-alive)
-        const bool timeout = (now - boost_on_since_) > kBoostRefreshTimeoutMs;
-        const bool ilock_lost = cfg_.boost_needs_interlock && !hal_.interlockClosed();
-        if (timeout || ilock_lost) {
-            boost_on_ = false;
-            hal_.setBoostEnable(false);
-            if (ilock_lost) {
-                hal_.raiseFaultIrq();
-            }
+    if (bleed_mask_ != 0U) {
+        if (!tapsAllowBleed()) {
+            stopBleed();
+            hal_.raiseFaultIrq();
+        } else if (now - bleed_on_since_ > kBleedMaxOnMs) {
+            stopBleed();
         }
     }
-    if (bleed_mask_ != 0U && (now - bleed_on_since_) > kBleedMaxOnMs) {
-        bleed_mask_ = 0;
-        hal_.setBleedMask(0);
+    if (vendor_busy_ && now - vendor_on_since_ > kVendorExchangeMaxMs) {
+        endVendorExchange();
     }
     return true;
 }

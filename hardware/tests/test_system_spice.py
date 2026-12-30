@@ -9,10 +9,8 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "spice"))
-from cbsim import BIAS, BRANDS, Deck, copper_r, fixture_mohm, num
+from cbsim import BRANDS, Deck, copper_r, fixture_mohm, num
 
-BOOST = {"dewalt_20v_60v": {"nfet": "q6", "zener": "dz1", "pfet": "q5", "wake": "a_dw_wake_r", "vout": 49.92},
-         "hikoki_multivolt": {"nfet": "q5", "zener": "dz2", "pfet": "q4", "wake": "a_hik_wake_r", "vout": 42.58}}
 ONE_SHOT = "PULSE(0 3.3 2m 1u 1u 1m 10)"
 fault = lambda why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"OPEN DESIGN FAULT: {why}")
 
@@ -42,7 +40,7 @@ def on_ms(r, i, level=0.2):
 # --- coverage --------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("brand", BRANDS)
 def test_every_part_is_modelled_or_listed_external(brand):
-    d = Deck(brand, boost=True)
+    d = Deck(brand)
     refs = {pre + r for pre, b in d.boards.items() for r in b.parts}
     assert refs == d.modelled | d.external
     active = {r for r in d.external if r.lstrip("a_")[0] in "UQD"}
@@ -94,7 +92,7 @@ def test_ina228_alert_cuts_an_overcurrent_pulse(delay):
 K_BUS = 0.50826            # INA228 VBUS pin / pack voltage, same constant as the firmware
 ADC_MULT = 31.48           # pack voltage / ESP32 ADC pin
 # mOhm the firmware subtracts per cartridge (wires, dock, fuse, copper, shunt); from fixture_mohm(), calibrate on the bench
-FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 120, "dewalt_20v_60v": 125, "dyson_v6_v15": 119}
+FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 106, "dewalt_20v_60v": 105, "dyson_v6_v15": 105}
 
 
 @pytest.mark.parametrize("brand", BRANDS)
@@ -137,10 +135,16 @@ def cells(brand, net, n):
 
 def test_cell_taps_scale_and_stay_inside_the_adc_range():
     r = cells("dewalt_20v_60v", "dw_c", 4).run(".op")
-    assert [r.v(f"a_adc_c{i}")[-1] for i in range(1, 5)] == pytest.approx([4.2 * i / 21 for i in range(1, 5)], rel=0.01)
+    assert [r.v(f"a_adc_c{i}")[-1] for i in range(1, 5)] == pytest.approx([4.2 * i * 27 / 227 for i in range(1, 5)], rel=0.01)
     r = cells("dyson_v6_v15", "dys_c", 5).run(".op")
     v = [r.v(f"a_dys_c{i}_sns")[-1] for i in range(1, 6)]
     assert v == pytest.approx([4.2 * i * 27 / 227 for i in range(1, 6)], rel=0.01) and max(v) < 3.0
+
+
+def adapter(brand, *lines, mcu_on=True):
+    """The adapter alone on its pack, as before docking when `mcu_on` is false."""
+    d = Deck(brand, only_adapter=True).add("Rs a_sgnd 0 0.01", "Rn a_pack_neg 0 0.02", "Vb a_adapt_vbus 0 DC 0")
+    return d.add("V3 a_adapt_3v3 0 DC 3.3" if mcu_on else "Roff a_adapt_3v3 0 1e6", *lines)
 
 
 def test_dewalt_bleed_resistors_inside_rating():
@@ -148,6 +152,69 @@ def test_dewalt_bleed_resistors_inside_rating():
     ohm = [num(Deck("dewalt_20v_60v", only_adapter=True).boards["a_"].parts[f"R{i + 8}"]["v"]) for i in range(1, 5)]
     w = [float((r.v(f"a_dw_c{i}")[-1] - r.v(f"a_bld_d{i}")[-1]) ** 2 / o) for i, o in zip(range(1, 5), ohm)]
     assert max(w) <= 0.6 * 0.125, w
+
+
+@pytest.mark.parametrize("volts", [12.0, 21.0])
+@pytest.mark.parametrize("ntc_ohm", [3.3e3, 10e3, 33e3])
+def test_dewalt_thermistor_from_the_ratio_of_two_readings(volts, ntc_ohm):
+    """The thermistor hangs between B+ and TH; the firmware's formula must give it back at any pack voltage."""
+    r = adapter("dewalt_20v_60v", f"Vpk a_pack_pos 0 DC {volts}", f"Rntc a_pack_pos a_dw_th {ntc_ohm}").run(".op")
+    pack, th = r.v("a_dw_bp_sns")[-1], r.v("a_dw_th_sns")[-1]
+    assert 29.2e3 * (pack / th - 1) == pytest.approx(ntc_ohm, rel=0.03)
+    assert pack < 2.0
+
+
+# --- every pack contact ----------------------------------------------------------------------------------------------
+CONTACTS = {
+    "milwaukee_m18": (21.0, ("mil_j1", "mil_j2")),
+    "hikoki_multivolt": (42.0, ("hik_t", "hik_v", "hik_ls", "hik_ld")),
+    "dewalt_20v_60v": (21.0, ("dw_c1", "dw_c2", "dw_c3", "dw_c4", "dw_th")),
+    "dyson_v6_v15": (25.2, ("dys_c1", "dys_c2", "dys_c3", "dys_c4", "dys_c5")),
+}
+NOT_MCU_IO = {"4", "5", "6"}  # supply, ground, reset
+RESISTOR_WATTS = {"R_0805_2012Metric": 0.125, "R_1206_3216Metric": 0.25, "R_2512_6332Metric": 2.0}
+
+
+@pytest.mark.parametrize("brand", CONTACTS)
+@pytest.mark.parametrize("mcu_on", [True, False])
+@pytest.mark.parametrize("driven", [0.0, 3.3])
+def test_full_pack_voltage_on_every_contact_is_survived(brand, mcu_on, driven):
+    """STM32G031 abs. max. (DS12992 table 21): VDD 4.0 V, and an analog-capable pin at most 4.0 V."""
+    if driven and not mcu_on:
+        pytest.skip("a dead MCU drives nothing")
+    if driven and brand == "dewalt_20v_60v":
+        pytest.skip("the firmware refuses a bleed at such a tap: testBleedLockoutOnAnyTapAboveItsCells in firmware/tests")
+    volts, contacts = CONTACTS[brand]
+    d = adapter(brand, f"Vpk a_pack_pos 0 DC {volts}", *(f"Vc{c} a_{c} 0 DC {volts}" for c in contacts), mcu_on=mcu_on)
+    board = d.boards["a_"].parts
+    outputs = {net for net in board["U1"]["p"].values() if net.endswith(("_TX", "_TXD")) or net.startswith("BLD_")}
+    r = d.add(*(f"Vo{net} {d.n('a_', net)} 0 DC {driven}" for net in outputs)).run(".op")
+    simulated = {net for net in board["U1"]["p"].values() if f"v({d.n('a_', net)})" in r.d}  # the dock bus has no parts on the adapter
+    pins = {net: float(r.v(d.n("a_", net))[-1]) for number, net in board["U1"]["p"].items() if net in simulated and number not in NOT_MCU_IO}
+    assert {net for net in board["U1"]["p"].values() if net.endswith(("_RX", "_RXD", "_SNS")) or net.startswith("ADC_C")} <= pins.keys()
+    assert max(pins.values()) < 4.0 and min(pins.values()) > -0.3, pins
+    assert r.v("a_adapt_3v3")[-1] < 4.0
+    watts = {
+        ref: float((r.v(d.n("a_", part["p"]["1"]), d.n("a_", part["p"]["2"]))[-1]) ** 2 / num(part["v"]) / RESISTOR_WATTS[part["f"]])
+        for ref, part in board.items() if ref.startswith("R")
+    }
+    assert max(watts.values()) < 0.8, watts
+
+
+@pytest.mark.parametrize("contact", ["t", "v", "ls", "ld"])
+def test_hikoki_contacts_idle_high_and_read_both_levels(contact):
+    """Thresholds of the STM32G031: 0.3 and 0.7 of its supply."""
+    r = adapter("hikoki_multivolt", "Vq1 a_hik_v_tx 0 DC 0", "Vq2 a_hik_ls_tx 0 DC 0").run(".op")
+    assert r.v(f"a_hik_{contact}_rx")[-1] > 0.7 * 3.3
+    r = adapter("hikoki_multivolt", "Vq1 a_hik_v_tx 0 DC 0", "Vq2 a_hik_ls_tx 0 DC 0", f"Rl a_hik_{contact} 0 100").run(".op")
+    assert r.v(f"a_hik_{contact}_rx")[-1] < 0.3 * 3.3
+
+
+def test_dyson_cell_wire_cannot_carry_the_discharge_current():
+    """The pack's own switch sits in B-; the wire to its cells must not become a way around it."""
+    parts = Deck("dyson_v6_v15", only_adapter=True).boards["a_"].parts
+    on_the_wire = [ref for ref, q in parts.items() if "DYS_CELL_NEG" in q["p"].values()]
+    assert sorted(on_the_wire) == ["F1", "J2"] and parts["F1"]["v"] == "50mA_60V"
 
 
 # --- plugging things in ----------------------------------------------------------------------------------------------
@@ -233,122 +300,46 @@ def test_wake_current_into_a_full_pack_is_trickle_only():
     assert 10 * wake(24, 20.5)[0] / 3600 < 1e-4, "charge delivered in one 10 s wake (Ah)"
 
 
-# --- adapter boost ---------------------------------------------------------------------------------------------------
-def gate_net(brand, vbus, vtn):
-    b = BOOST[brand]
-    r = Deck(brand, only_adapter=True, vtn=vtn).add("V3 a_adapt_3v3 0 DC 3.3", "Rs a_sgnd 0 0.01", f"Vb a_adapt_vbus 0 DC {vbus}", "Ven a_bst_en 0 DC 3.3").run(".op")
-    return (abs(r.i(f"va_{b['zener']}")[-1]) * r.v("a_adapt_vbus", "a_bst_pg")[-1], abs(r.i(f"va_{b['nfet']}d")[-1]) * r.v("a_bst_pgd", "a_sgnd")[-1])
-
-
-@pytest.mark.parametrize("brand", BOOST)
-def test_boost_gate_network_ok_at_12v(brand):
-    z, q = gate_net(brand, 12, 1.8)
-    assert z < 0.35 and q < 0.225
-
-
-@pytest.mark.parametrize("vtn", [1.0, 1.8, 2.5])
-@pytest.mark.parametrize("brand", BOOST)
-def test_boost_gate_network_survives_26v(brand, vtn):
-    z, q = gate_net(brand, 26, vtn)
-    assert z < 0.35 and q < 0.225, f"zener {z:.2f} W (0.35), 2N7002 {q:.2f} W (0.225)"
-
-
-def boost_switch_on(brand, volts, mutate=False):
-    """BST_EN on at 1 ms (converter not switching): coil peak, PFET peak, zener watts; mutate shorts the gate resistor"""
-    b = BOOST[brand]
-    d = Deck(brand, bias={k: 1.0 for k in BIAS}).rails().quiet("ADAPT_VBUS_EN", "ADAPT_3V3_EN")
-    d.gpio("ADAPT_VBUS_EN", "DC 3.3").gpio("ADAPT_3V3_EN", "DC 3.3").relay_k1()
-    d.add(f"Rl vin_bus 0 {volts**2 / 2.2:.1f}", "Ven ens 0 PWL(0 0 1m 0 1.001m 3.3 1 3.3)", "Ren ens a_bst_en 50", "Rbl a_hv_wake_out 0 100k")
-    if mutate:
-        d.add("Rmut a_bst_pg a_bst_pgd 0.01")
-    r = brick(d, volts).run(".tran 5u 60m 0 5u")
-    vz = r.v("a_adapt_vbus", "a_bst_pg")
-    return r.i("va_l1").max(), np.abs(r.i(f"va_{b['pfet']}d")).max(), (vz * np.abs(r.i(f"va_{b['zener']}"))).max()
-
-
-@pytest.mark.parametrize("brand", BOOST)
-@pytest.mark.parametrize("volts", [12, 26])
-def test_boost_input_switch_on_current(brand, volts):
-    coil, fet, zener = boost_switch_on(brand, volts)
-    assert coil < 3.3 and fet < 3.3 and zener < 0.1, (coil, fet, zener)
-
-
-@pytest.mark.parametrize("brand", BOOST)
-def test_mutation_shorted_gate_resistor_is_caught(brand):
-    coil, fet, zener = boost_switch_on(brand, 20, mutate=True)
-    assert zener > 0.35 and coil > 3.3, (coil, fet, zener)
-
-
-@pytest.mark.parametrize("brand", BOOST)
-def test_adapter_supply_step_does_not_turn_the_boost_switch_on(brand):
-    d = Deck(brand).rails().quiet("ADAPT_VBUS_EN").gpio("ADAPT_VBUS_EN", "PWL(0 0 100u 0 101u 3.3 1 3.3)").relay_k1()
-    r = brick(d.add("Rl vin_bus 0 260", "Rbl a_hv_wake_out 0 100k"), 24).run(".tran 5u 30m 0 5u")
-    assert r.v("a_adapt_vbus")[-1] > 22 and r.v("a_bst_vin").max() < 3.0
-
-
-@pytest.mark.parametrize("brand", BOOST)
-def test_boost_stops_at_once_when_bst_en_falls(brand):
-    """The PFET gate decays over ~100 ms; D4/D5 must already hold EN/UVLO below 1.45 V."""
-    d = Deck(brand, only_adapter=True).add("V3 a_adapt_3v3 0 DC 3.3", "Rs a_sgnd 0 0.01", "Vb a_adapt_vbus 0 DC 26", "Rbl a_hv_wake_out 0 100k",
-                                           "Ven ens 0 PWL(0 0 1m 0 1.001m 3.3 200m 3.3 200.001m 0 1 0)", "Ren ens a_bst_en 50")
-    r = d.run(".tran 20u 230m 0 20u")
-    assert r.at(r.v("a_bst_enuv"), 0.199) > 1.6 and r.at(r.v("a_bst_vin"), 0.202) > 20
-    assert r.win(r.v("a_bst_enuv"), 0.2001, 0.23).max() < 1.0
-
-
-@pytest.mark.parametrize("brand,volts,ilim", [("dewalt_20v_60v", 12, 1.63), ("dewalt_20v_60v", 20, 2.12), ("hikoki_multivolt", 12, 1.63), ("hikoki_multivolt", 20, 2.12)])
-def test_boost_switching_start_up_and_regulation(brand, volts, ilim):
-    b = BOOST[brand]
-    d = Deck(brand, boost=True, only_adapter=True).add("V3 a_adapt_3v3 0 DC 3.3", "Rs a_sgnd 0 0.01", "Rn a_pack_neg 0 0.02", f"Vb vb 0 DC {volts}", "Rb vb a_adapt_vbus 0.25",
-                                                       "Ven ens 0 PWL(0 0 20u 0 21u 3.3 1 3.3)", "Ren ens a_bst_en 50", "Vpk a_pack_pos 0 DC 18",
-                                                       f".ic v(a_bst_pg)={volts - 1.7}")   # skip the first ~10 ms of the gate ramp
-    if "hikoki" in brand:
-        d.add("Vcp a_hik_c_plus 0 DC 18")
-    r = d.run(".tran 50n 24m 0 50n", ilim=ilim, reltol=5e-3, opts="chgtol=1e-12 trtol=7")
-    out, t1 = r.v("a_hv_wake_out"), r.x[-1]
-    assert r.avg(out, t1 - 5e-4, t1) == pytest.approx(b["vout"], rel=0.03)
-    assert out.max() < 1.08 * b["vout"] and r.v("a_bst_sw").max() < 76.5
-    over, longest = 0.0, 0.0            # ns-long node-discharge spikes at turn-on are blanked in the IC
-    for hot, dt in zip(r.i("va_u3sw") > ilim + 0.15, np.diff(r.x, prepend=0)):
-        over = over + dt if hot else 0.0
-        longest = max(longest, over)
-    assert longest < 50e-9, f"switch over its current limit for {longest * 1e9:.0f} ns"
-    ohm = num(next(q["v"] for q in d.boards["a_"].parts.values() if q["v"].endswith("k 2W")))
-    assert 0.015 < r.avg(r.v("a_hv_wake_out", b["wake"]) / ohm, t1 - 5e-4, t1) < 0.035
-    assert (1.02 * b["vout"]) ** 2 / ohm < 2.0, "wake resistor survives a pack at 0 V"
-
-
 # --- data lines ------------------------------------------------------------------------------------------------------
-LINE = {"makita_lxt": ("a_mak_1w", "a_mak_1w_rx"), "hikoki_multivolt": ("a_hik_ld_data", "a_hik_ld_data_mcu"), "dyson_v6_v15": ("a_dys_data", "a_dys_data_mcu")}
+MAK_OFF = "Vtx a_mak_1w_tx 0 DC 0"
 
 
-@pytest.mark.parametrize("brand", LINE)
-def test_idle_data_line_reads_high(brand):
-    r = Deck(brand, z_n=8, only_adapter=True).add("V3 a_adapt_3v3 0 DC 3.3", "Rs a_sgnd 0 0.01", "Vb a_adapt_vbus 0 DC 0", *(["Vtx a_mak_1w_tx 0 DC 0"] if "makita" in brand else [])).run(".op")
-    assert r.v(LINE[brand][1])[-1] > 0.7 * 3.3 + 0.15
+def test_idle_data_line_reads_high():
+    r = adapter("makita_lxt", MAK_OFF).run(".op")
+    assert r.v("a_mak_1w_rx")[-1] > 0.7 * 3.3 + 0.15
 
 
-def test_milwaukee_line_levels_and_edges():
-    """J2 single-wire UART at 4800 baud (208 us bits) with 1 nF of pack + cable: clean levels both ways, edges << 1 bit."""
-    d = Deck("milwaukee_m18", only_adapter=True).add("V3 a_adapt_3v3 0 DC 3.3", "Rs a_sgnd 0 0.01", "Vb a_adapt_vbus 0 DC 12", "Vslp a_mil_slp_n 0 DC 3.3",
-                                                     "Cpack a_mil_j2_hvuart 0 1n", "Vtxd a_mil_txd 0 PULSE(3.3 0 100u 1u 1u 208u 416u)")
-    r = d.run(".tran 1u 1200u 0 1u")
-    bus, rx = r.v("a_mil_j2_hvuart"), r.v("a_mil_rxd")
-    lo, hi = r.at(bus, 290e-6), r.at(bus, 505e-6)
-    assert lo < 0.2 * 12 and hi > 0.8 * (12 - 1.0), (lo, hi)
-    assert r.at(rx, 290e-6) < 0.5 and r.at(rx, 505e-6) > 3.0
-    t_rx = r.x[(r.x > 308e-6) & (rx > 2.31)][0] - 308e-6
-    assert t_rx < 0.25 * 208e-6, f"receive edge {t_rx * 1e6:.0f} us late"
+def test_data_pin_shorted_to_pack_plus_does_not_lift_the_logic_supply_makita():
+    for logic_on in (0, 1):
+        d = Deck("makita_lxt").rails().quiet("ADAPT_3V3_EN").gpio("ADAPT_3V3_EN", f"DC {3.3 * logic_on}").relay_k1().pack(21)
+        r = d.add("Vvb vin_bus 0 DC 12", "Rmcu a_adapt_3v3 0 660", "Vf a_mak_1w 0 DC 21", MAK_OFF).run(".op")
+        assert r.v("a_adapt_3v3")[-1] < 3.6 and r.v("p3v3_main")[-1] < 3.6 and r.v("a_mak_1w_rx")[-1] < 5.5
 
 
-@pytest.mark.parametrize("brand", LINE)
-@pytest.mark.parametrize("logic_on", [0, 1])
-def test_data_pin_shorted_to_pack_plus_does_not_lift_the_logic_supply(brand, logic_on):
-    d = Deck(brand).rails().quiet("ADAPT_3V3_EN").gpio("ADAPT_3V3_EN", f"DC {3.3 * logic_on}").relay_k1().pack(21)
-    d.add("Vvb vin_bus 0 DC 12", "Rmcu a_adapt_3v3 0 660", f"Vf {LINE[brand][0]} 0 DC 21", *(["Vtx a_mak_1w_tx 0 DC 0"] if "makita" in brand else []))
-    r = d.run(".op")
-    assert r.v("a_adapt_3v3")[-1] < 3.6 and r.v("p3v3_main")[-1] < 3.6 and r.v(LINE[brand][1])[-1] < 5.5
+MIL_BIT = 208e-6  # 4800 baud
+
+
+@pytest.mark.parametrize("volts", [12.0, 21.0])
+def test_milwaukee_data_levels_and_edges(volts):
+    """4800 baud with 1 nF of pack and cable. J2 swings from B- to nearly B+; J1 comes back at the same level."""
+    d = adapter("milwaukee_m18", f"Vpk a_pack_pos 0 DC {volts}", "Cw2 a_mil_j2 0 1n", "Rp a_mil_j2 0 47k",
+                f"Vtxd a_mil_txd 0 PULSE(0 3.3 {MIL_BIT} 1u 1u {MIL_BIT} {2 * MIL_BIT})",
+                f"Vj1 j1s 0 PULSE({volts} 0 {MIL_BIT} 1u 1u {MIL_BIT} {2 * MIL_BIT})", "Rj1 j1s a_mil_j1 1k", "Cw1 a_mil_j1 0 1n")
+    r = d.run(f".tran 1u {4 * MIL_BIT} 0 1u")
+    j2, rx = r.v("a_mil_j2"), r.v("a_mil_rxd")
+    middle = lambda bit: (bit + 0.5) * MIL_BIT
+    assert r.at(j2, middle(1)) > 0.75 * volts and r.at(j2, middle(2)) < 0.3
+    assert r.at(rx, middle(1)) < 0.3 * 3.3 and r.at(rx, middle(2)) > 0.7 * 3.3
+    falling = r.x[(r.x > 2 * MIL_BIT) & (j2 < 0.1 * volts)][0] - 2 * MIL_BIT
+    assert falling < 0.25 * MIL_BIT, f"J2 falls in {falling * 1e6:.0f} us"
+
+
+def test_milwaukee_j2_is_low_with_a_blank_or_dead_mcu():
+    """J2 held high tells the pack that a charger is there."""
+    bootloader = "Rbl a_adapt_3v3 a_mil_txd 25k"  # weakest pull-up of the ROM bootloader on PA2
+    for d in (adapter("milwaukee_m18", "Vpk a_pack_pos 0 DC 21", bootloader), adapter("milwaukee_m18", "Vpk a_pack_pos 0 DC 21", mcu_on=False)):
+        assert d.run(".op").v("a_mil_j2")[-1] < 1.0
 
 
 def test_values_parse():
-    assert num("10mR_1%") == 0.01 and num("4.7uF_100V") == pytest.approx(4.7e-6) and num("49.9k") == 49900
+    assert num("10mR_1%") == 0.01 and num("10uF_50V") == pytest.approx(1e-5) and num("49.9k") == 49900

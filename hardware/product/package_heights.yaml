@@ -13,17 +13,16 @@ BarrelJack_Horizontal: { body_max: 11.00, source: "CUI PJ-002AH drawing (11.0)" 
 D_SMB: { body_max: 2.45, source: "DO-214AA outline (2.45 max)" }
 D_SMC: { body_max: 2.62, source: "DO-214AB outline (2.62 max)" }
 ESP32-S3-WROOM-1: { body_max: 3.35, source: "Espressif module datasheet (3.2 +/- 0.15)" }
+Fuse_1206_3216Metric: { body_max: 1.10, source: "JK-nSMD datasheet p. 1, JK-nSMD005 (1.10 max)" }
 Fuse_1812_4532Metric: { body_max: 1.70, source: "Littelfuse 1812L (1.70 max)" }
 Fuse_2512_6332Metric: { body_max: 2.70, source: "JDT JFC2410 (2.7 max)" }
 JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical: { body_max: 3.00, source: "24 AWG silicone wires (1.6 mm) soldered into the holes and bent flat, docs/assembly.md" }
-JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical: { body_max: 3.00, source: "as B2B" }
 JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical: { body_max: 3.00, source: "as B2B" }
 JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical: { body_max: 3.00, source: "as B2B" }
-JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical: { body_max: 3.00, source: "as B2B" }
+JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical: { body_max: 3.00, source: "as B2B" }
 LED_SK6805-EC20_2.0x2.0mm: { body_max: 0.85, source: "SK6805-EC20 (0.75 +/- 0.10)" }
 L_1008_2520Metric: { body_max: 1.20, source: "cjiang HEI252012A (1.2 max)" }
 L_1206_3216Metric: { body_max: 1.30, source: "Murata BLM31PG601 (1.1 +/- 0.2)" }
-L_SOREDE_SNR.1050_10x10x5mm: { body_max: 5.00, source: "YNR1050 datasheet p. 1 (5.0 max)" }
 L_Changjiang_FNR5040S: { body_max: 4.10, source: "cjiang FNR5040S (4.0 max) plus solder" }
 MSOP-10_3x3mm_P0.5mm: { body_max: 1.10, source: "JEDEC MO-187 (1.10 max)" }
 MountingHole_2.7mm_M2.5: { body_max: 0.00, source: "hole" }

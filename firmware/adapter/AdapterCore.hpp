@@ -16,22 +16,21 @@ constexpr uint8_t kMakitaLxt = 1U;
 constexpr uint8_t kMilwaukeeM18 = 2U;
 constexpr uint8_t kHikokiMultiVolt = 3U;
 constexpr uint8_t kDewaltFlexVolt = 4U;
-constexpr uint8_t kDysonV6V15 = 7U;
+constexpr uint8_t kDysonV6V8 = 7U;
 }  // namespace brand
 
+// Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.
 namespace cap {
 constexpr uint32_t kOneWire = 1U << 0U;
 constexpr uint32_t kHvUart = 1U << 1U;
-constexpr uint32_t kLocalHvBoost = 1U << 4U;
 constexpr uint32_t kExternalCellTap = 1U << 5U;
-constexpr uint32_t kFlexVoltSwitch = 1U << 6U;
 }  // namespace cap
 
 // Register map mirrors SmartAdapterProxy (firmware/include/cellbridge).
+// 0x20 switched the boost converter of hardware revision 1: do not use it again.
 namespace reg {
 constexpr uint8_t kIdentity = 0x00U;
 constexpr uint8_t kTelemetry = 0x10U;
-constexpr uint8_t kHvBoost = 0x20U;
 constexpr uint8_t kBalanceMask = 0x22U;
 constexpr uint8_t kServiceOp = 0x30U;
 }  // namespace reg
@@ -48,13 +47,10 @@ constexpr bool kEnableExperimentalWrites = false;
 
 constexpr uint32_t kI2cSilenceFailsafeMs = 500U;
 constexpr uint32_t kBleedMaxOnMs = 30000U;
-// Boost keep-alive: the base MUST refresh the boost command at <=1 s cadence
-// with a fresh base-measured VIN_BUS reading (adapter has no VBUS sense pad on
-// Rev B). LM51581 VIN abs-max 36 V (DS) -> hard refuse above 26.4 V (margin
-// 9.6 V; a 24 V brick must work).
-constexpr uint32_t kBoostRefreshTimeoutMs = 1000U;
-constexpr uint16_t kBoostMinInputMv = 10000U;   // > LM51581 3.6 V UVLO, dock contract
-constexpr uint16_t kBoostMaxInputMv = 26400U;   // LM51581 VIN operating 26.4 V
+// Per cell below the tap. More means a wrong pack state or a slipped wire, and the bleed resistor would overheat.
+constexpr uint32_t kBleedMaxCellMv = 5000U;
+// A Milwaukee pack counts J2 held high as a charge, and the line idles high. 100 ms carries 43 bytes at 4800 baud.
+constexpr uint32_t kVendorExchangeMaxMs = 100U;
 
 struct BrandConfig {
     uint8_t brand_code;
@@ -63,12 +59,17 @@ struct BrandConfig {
     uint32_t capabilities;
     uint16_t max_pack_mv;
     uint8_t cell_tap_count;   // external ADC cell taps (0 = none)
+    uint8_t bleed_count;      // taps with a bleed transistor (0 = measure only)
     uint16_t adc_num;         // cell_mv = adc_pin_mv * num/den
-    uint16_t adc_den;         // Dyson 200k/27k -> 227/27 ; DeWalt 200k/10k -> 21/1
-    uint16_t boost_target_mv; // 0 = no boost stage
-    bool boost_needs_interlock;
-    bool has_interlock;
+    uint16_t adc_den;         // DeWalt and Dyson: 200k/27k -> 227/27
     uint8_t vendor_line;      // 0 none, 1 onewire, 2 uart
+};
+
+enum class TempState : uint8_t { kAbsent = 0, kOk = 1, kOpen = 2, kShort = 3 };  // telemetry byte 18, bits 2-3
+
+struct Temperature {
+    TempState state{TempState::kAbsent};
+    int16_t deci_c{0};  // valid only with kOk
 };
 
 // Target-provided hardware hooks (implemented in target/stm32g031/ and in
@@ -77,13 +78,7 @@ class IAdapterHal {
 public:
     virtual ~IAdapterHal() = default;
     [[nodiscard]] virtual uint16_t readCellTapMv(uint8_t tap) = 0;  // raw pin mV
-    [[nodiscard]] virtual int16_t readTempDeciC() = 0;
-    // NTC sensor state: 0=absent 1=ok 2=open circuit 3=short circuit.
-    // Default reports absent — a target that cannot measure must say so,
-    // never invent a temperature.
-    [[nodiscard]] virtual uint8_t readTempState() { return 0U; }
-        [[nodiscard]] virtual bool interlockClosed() = 0;
-    virtual void setBoostEnable(bool on) = 0;
+    [[nodiscard]] virtual Temperature readTemperature() = 0;
     virtual void setBleedMask(uint8_t mask) = 0;
     virtual void setVendorLineDrive(uint8_t /*line*/, bool /*on*/) {}
     virtual void raiseFaultIrq() = 0;
@@ -103,13 +98,12 @@ public:
     [[nodiscard]] bool onWrite(const uint8_t* frame, std::size_t len) noexcept;
     [[nodiscard]] std::size_t onRead(uint8_t reg, uint8_t* out, std::size_t cap) noexcept;
 
-    // Call every scheduler tick (~1 ms): enforces silence failsafe, bleed /
-    // boost maximum on-times, interlock loss. Returns true while healthy.
+    // Call every scheduler tick (~1 ms): enforces the silence failsafe, the bleed limits and the
+    // length of a vendor exchange. Returns true while healthy.
     [[nodiscard]] bool tick() noexcept;
 
     [[nodiscard]] bool outputsAreSafe() const noexcept { return safe_; }
     [[nodiscard]] uint32_t crcErrors() const noexcept { return crc_errors_; }
-    [[nodiscard]] bool boostActive() const noexcept { return boost_on_; }
     [[nodiscard]] uint8_t bleedMask() const noexcept { return bleed_mask_; }
 
 private:
@@ -117,20 +111,21 @@ private:
     void noteActivity() noexcept;
     [[nodiscard]] std::size_t buildIdentity(uint8_t* out, std::size_t cap) const noexcept;
     [[nodiscard]] std::size_t buildTelemetry(uint8_t* out, std::size_t cap) noexcept;
-    [[nodiscard]] bool handleBoost(const uint8_t* p, std::size_t len) noexcept;
+    [[nodiscard]] uint32_t tapMv(uint8_t tap) noexcept;
+    [[nodiscard]] bool tapsAllowBleed() noexcept;
+    void stopBleed() noexcept;
+    void endVendorExchange() noexcept;
     [[nodiscard]] bool handleBalance(const uint8_t* p, std::size_t len) noexcept;
     [[nodiscard]] bool handleService(const uint8_t* p, std::size_t len) noexcept;
 
     const BrandConfig& cfg_;
     IAdapterHal& hal_;
     uint32_t last_i2c_ms_{0};
-    uint32_t boost_on_since_{0};
     uint32_t bleed_on_since_{0};
-    uint16_t boost_target_mv_{0};
+    uint32_t vendor_on_since_{0};
     uint8_t bleed_mask_{0};
     uint32_t crc_errors_{0};
     uint8_t lock_flags_{0};
-    bool boost_on_{false};
     bool safe_{true};
     bool vendor_busy_{false};
 };

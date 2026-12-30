@@ -3,13 +3,11 @@ display_name: "EGO 56V ARC Lithium (BA2800T-BA5600T)"
 nominal_voltage_v: 56.0
 max_voltage_v: 60.5
 series_cells: 14
-adapter_boost_required: true
 bus: one_wire_hv_clamped
 capabilities:
   digital_telemetry: true
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: true
-  flexvolt_interlock: false
   read_only_legal_guard: false
-notes: "Supported from Rev A via 0-75V power stage & local 24V->60V boost cartridge; HV pre-charge requires external 12-24V supply."
+notes: "Supported from Rev A via 0-75V power stage; HV pre-charge requires external 12-24V supply."

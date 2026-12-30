@@ -94,18 +94,18 @@ check(base_r["R54"].get("1") == "HV_DIV_TOP" and base_r["R61"].get("1") == "HV_D
 PAD = {  # TSSOP-20 pad -> (port, pin)  per DS12992 Table 12
     1: ("B", 7), 2: ("C", 14), 3: ("C", 15), 4: "VDD", 5: "VSS", 6: "NRST",
     7: ("A", 0), 8: ("A", 1), 9: ("A", 2), 10: ("A", 3), 11: ("A", 4),
-    12: ("A", 5), 13: ("A", 6), 14: ("A", 7), 15: ("A", 8), 16: ("A", 11),
+    12: ("A", 5), 13: ("A", 6), 14: ("A", 7), 15: ("B", 0), 16: ("A", 11),
     17: ("A", 12), 18: ("A", 13), 19: ("A", 14), 20: ("B", 6),
 }
 EXPECTED = {  # net -> U1 pad, r3 boards: pad10 (PA3) = pull-up only everywhere
     "makita_lxt":   {"MAK_TH_MCU": 7, "MAK_SPU_EN": 10},
-    "milwaukee_m18": {"MIL_TH_ID": 7, "MIL_RXD": 8, "MIL_TXD": 9},
-    "hikoki_multivolt": {"HIK_T_NTC": 7, "HIK_LD_DATA_MCU": 9, "BST_EN": 11},
-    "dewalt_20v_60v": {"ADC_C1": 7, "ADC_C2": 8, "ADC_C3": 9, "ADC_C4": 18,
+    "milwaukee_m18": {"MIL_RXD": 8, "MIL_TXD": 9},
+    "hikoki_multivolt": {"HIK_LD_RX": 7, "HIK_T_RX": 8, "HIK_V_TX": 9, "HIK_LS_TX": 11,
+                         "HIK_V_RX": 12, "HIK_LS_RX": 13},
+    "dewalt_20v_60v": {"ADC_C1": 7, "ADC_C2": 8, "ADC_C3": 9, "ADC_C4": 15,
                        "BLD_1": 11, "BLD_2": 12, "BLD_3": 13, "BLD_4": 14,
-                       "DW_FV_SW": 15, "DW_TH": 16, "BST_EN": 2, "DW_ID": 17},
-    "dyson_v6_v15": {"DYS_TH": 7, "DYS_DATA_MCU": 8,
-                     "DYS_C1_SNS": 9, "DYS_C2_SNS": 14, "DYS_C3_SNS": 11,
+                       "DW_TH_SNS": 16, "DW_BP_SNS": 17},
+    "dyson_v6_v15": {"DYS_C1_SNS": 9, "DYS_C2_SNS": 14, "DYS_C3_SNS": 11,
                      "DYS_C4_SNS": 12, "DYS_C5_SNS": 13},
 }
 PA3_NETS = {"PA3_PU", "MAK_SPU_EN"}  # pad10 must stay pull-up-only (AN2606 p.258)

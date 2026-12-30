@@ -199,7 +199,6 @@ bool Esp32PowerStage::isHardwareFaultLatched() const {
     return gpio_get_level(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio)) == 0 ||
            const_cast<Ina228&>(ina_).alertLatched();
 }
-bool Esp32PowerStage::isFlexVoltInterlockClosed() const { return true; } // adapter-local
 void Esp32PowerStage::setHvContactor(bool en) {
     gpio_set_level(static_cast<gpio_num_t>(pins::kHvWakeRelay.gpio), en);
 }

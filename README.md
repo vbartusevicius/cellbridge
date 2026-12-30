@@ -38,8 +38,8 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | Makita LXT | ![Makita LXT, top](docs/images/adapter_makita_lxt-top.png) | ![Makita LXT, bottom](docs/images/adapter_makita_lxt-bottom.png) |
 | Milwaukee M18 | ![Milwaukee M18, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
 | HiKOKI MultiVolt | ![HiKOKI MultiVolt, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI MultiVolt, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
-| DeWalt 20V / FlexVolt | ![DeWalt 20V / FlexVolt, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V / FlexVolt, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
-| Dyson V7 / V8 | ![Dyson V7 / V8, top](docs/images/adapter_dyson_v6_v15-top.png) | ![Dyson V7 / V8, bottom](docs/images/adapter_dyson_v6_v15-bottom.png) |
+| DeWalt 20V | ![DeWalt 20V, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
+| Dyson V6 / V7 / V8 | ![Dyson V6 / V7 / V8, top](docs/images/adapter_dyson_v6_v15-top.png) | ![Dyson V6 / V7 / V8, bottom](docs/images/adapter_dyson_v6_v15-bottom.png) |
 
 ---
 
@@ -52,8 +52,8 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | Capability | Typical Passive Dongles (`OBI` / `PowerDiag` / `Nabla`) | **CellBridge Rev B (Smart-Edge)** |
 |---|---|---|
 | **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `< 1.5 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
-| **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs — DeWalt 60 V FlexVolt, EGO 56 V, Makita XGT 40 V, HiKOKI 36 V) |
-| **Power & HV Boost** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) + **brand-local `42–50 V` boost inside HV cartridges** |
+| **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs) |
+| **Power** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) |
 | **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **Load pulse of about `0.5 A` (18 V pack) to `1.7 A` (63 V), hard-capped at ~`5.2 ms` by a `TLC555IDR` monostable, with the voltage drop read by an `INA228` as approximate pack resistance (not yet calibrated on hardware)** + `2N7002` `5 V` level-shifted trigger + `INA228 ALERT` hard reset |
 | **Li-Ion Fire Protection** | Software-only or blind reset | **Non-bypassable `SafetyHealthGate`** refuses cells `< 2.50 V` (copper-dendrite fire guard), shorted groups, or out-of-window temps (`5–45 °C`) |
 | **Anti-Brick EEPROM Vault** | Direct overwrite | **Mandatory CRC-32 `SnapshotVault`** (`MD25Q128SIG` `16 MB` NOR) + automatic rollback |
@@ -66,14 +66,14 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | Ecosystem | Voltage | Telemetry | External Balance | Soft-Lockout Reset | Honest Technical / Legal Notes |
 |---|---:|:---:|:---:|:---:|---|
 | **Makita LXT 18V** | 18 V (5S) | Full 1-Wire | Internal bleed only | **Yes** (HC908 / STM32 Star) | Full 6-pin `DC18RC` charger block; Renesas F0513 & blown pyro-fuses flagged **read-only** |
-| **Milwaukee M18** | 18 V (5S) | Full J1/J2 UART | Internal clip option | Read-only PF | Local `TJA1021T` J2 transceiver inside cartridge (`< 480 ms` avoids dumb-charge log) |
-| **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Full Serial | No | **Yes** (Verified) | Local `LM51581` `42.5 V` `C+` wake boost inside cartridge |
-| **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | Brand-encapsulated `C1–C4` sensing & `<= 50 mA` bleed inside DeWalt cartridge |
-| **DeWalt 60V FlexVolt** | 60 V (15S) | Analog + Interlock | **Yes** (Interlocked) | N/A | **Mechanical slide-switch boss + `SW1`** + `50.2 V` current-limited `B+` wake boost |
+| **Milwaukee M18** | 18 V (5S) | J1/J2 serial data | Internal clip option | Read-only | The cartridge drives J2 at the pack's own voltage and keeps it low when idle, so the pack logs no charge. The charge contact stays unwired |
+| **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Serial data (T, V, LS, LD) | No | Not proven on a pack | Press the pack's charge-level button first. The terminal part and the resistances of the contacts must be measured before ordering this cartridge |
+| **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4`, `TH` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | `C1–C4` sensing with `<= 10 mA` bleed inside the cartridge |
+| **DeWalt 60V FlexVolt** | read as 20 V (5S) | As 20V MAX | As 20V MAX | N/A | The pack switches to 60 V only inside a 60 V tool, so here it shows its 20 V state |
 | **Bosch 18V Pro / Classic** | 18 V (5S) | Analog `C1–C4` | **Yes** (Classic) | No (ProCORE RO) | Cartridge-local 5S balance/sense |
 | **Makita XGT 40V** | 36–40 V (10S) | 9600 8E1 UART | No | Read-only (unverified) | Cartridge-local HV-clamped `TR` front end |
-| **Dyson V7 / V8** | 21.6–25.2 V | Telemetry + Drift | **Yes** (6S Probe `J3`) | No (OEM locked) | Dedicated V7/V8 bayonet shoe (V10–V15 require separate lower shoe) |
-| **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Cartridge-local `60 V` wake boost |
+| **Dyson V6 / V7 / V8** | 21.6 V (6S) | None: these packs have no data contact | No | No (OEM locked) | Voltage, plus cell voltages of an opened pack through six wires. The pack keeps its output off until its own switch is pressed. The terminal part is not selected yet. V10 to V15 are not supported |
+| **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Future cartridge |
 | **Hilti Nuron B22** | 21.6 V (6S) | Future `STM32G0B1` CAN-FD/NFC | No | **NEVER (Legal Guard)** | Strictly read-only passive telemetry — zero Fleet lock bypass |
 
 ---

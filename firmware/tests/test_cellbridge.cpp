@@ -9,6 +9,7 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <string>
 #include <vector>
 
 namespace {
@@ -21,7 +22,6 @@ public:
     Milliamps pack_i{0};
     bool ext_24v{true};
     bool hw_fault{false};
-    bool flexvolt_closed{false};
     uint8_t last_balance_mask{0};
     bool hv_contactor{false};
     bool trickle{false};
@@ -42,7 +42,6 @@ public:
     Milliamps readPackCurrent() override { return pack_i; }
     bool isExternal24VPresent() const override { return ext_24v; }
     bool isHardwareFaultLatched() const override { return hw_fault; }
-    bool isFlexVoltInterlockClosed() const override { return flexvolt_closed; }
     void setHvContactor(bool enable) override { hv_contactor = enable; ++hv_contactor_calls; }
     void setWakeTrickleCurrent(bool en) override { trickle = en; ++trickle_calls; }
     void runLoadPulse(Milliamps, uint16_t) override { ++pulse_calls; }
@@ -55,7 +54,7 @@ public:
         // R_total = 50 + fixture(Dyson); I = V_pack / (37.5 + R_total + 0.066).
         // V_shunt = I * 10 mOhm (in µV) = I * 10000 µV/A.
         // dV_pack = I * R_total. dV_bus = dV_pack * 0.50826 (in µV).
-        const int32_t total_mohm = 50 + fixtureMilliohm(VendorId::DysonV6ToV15);
+        const int32_t total_mohm = 50 + fixtureMilliohm(VendorId::DysonV6ToV8);
         IPowerStageHal::PulseIrRaw r{};
         const int32_t v_pack_mv = pack_v.value;
         const int32_t bus_before_uv = static_cast<int32_t>(
@@ -111,17 +110,8 @@ public:
         return n;
     }
 
-    std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t* tx, std::size_t tx_len,
+    std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t,
                              uint8_t* rx, std::size_t rx_cap) override {
-        if (tx_len >= 2 && tx[0] == 0x5A && tx[1] == 0x10) {
-            const std::size_t n = std::min(rx_cap, eeprom_image.size());
-            std::memcpy(rx, eeprom_image.data(), n);
-            return n;
-        }
-        if (tx_len >= 2 && tx[0] == 0x5A && tx[1] == 0xEE) {
-            rx[0] = allow_reset_ack ? 0xAA : 0x00;
-            return 1;
-        }
         const std::size_t n = std::min(rx_cap, telemetry_frame.size());
         std::copy_n(telemetry_frame.begin(), n, rx);
         return n;
@@ -166,7 +156,11 @@ class FakeUiHal final : public IUiHal {
 public:
     RgbColor last_verdict{0, 0, 0};
 
-    void renderLines(std::string_view, std::string_view, std::string_view, std::string_view) override {}
+    std::array<std::string, 4> lines{};
+
+    void renderLines(std::string_view l1, std::string_view l2, std::string_view l3, std::string_view l4) override {
+        lines = {std::string(l1), std::string(l2), std::string(l3), std::string(l4)};
+    }
     void setStatusLeds(RgbColor, RgbColor, RgbColor verdict_led) override { last_verdict = verdict_led; }
 };
 
@@ -177,19 +171,32 @@ public:
     bool fail_read{false};
     uint8_t temp_state{1};
     int16_t temp_deci_c{210};   // 21.0 C
+    std::vector<uint16_t> taps{};
 
     bool discoverAndSync(SmartAdapterIdentity&) override { return true; }
     bool readTelemetry(NormalizedAdapterTelemetry& out) override {
         if (fail_read) { return false; }
         out.temp_state = temp_state;
         out.temp_deci_c = temp_deci_c;
-        out.interlock_closed = true;
+        out.tap_count = static_cast<uint8_t>(taps.size());
+        std::copy(taps.begin(), taps.end(), out.tap_mv);
         return true;
     }
-    bool commandLocalHvBoost(bool, uint16_t, uint16_t) override { return true; }
     bool commandBalanceMask(uint8_t) override { return true; }
     bool commandVendorServiceOp(uint8_t, uint8_t) override { return true; }
 };
+
+// What the base and the adapter measure on a pack with these cells: the tap voltages and the pack voltage.
+void connectCells(const std::vector<uint16_t>& cells, FakePowerHal& pwr, FakeAdapterBridge& bridge) {
+    bridge.taps.clear();
+    int32_t sum = 0;
+    for (const uint16_t mv : cells) {
+        sum += mv;
+        bridge.taps.push_back(static_cast<uint16_t>(sum));
+    }
+    bridge.taps.pop_back();
+    pwr.pack_v = Millivolts{sum};
+}
 
 // One plain status inspection so a later power op has a proven dV/dt pair.
 void primePackSample(CellBridgeService& svc, uint32_t now_ms) {
@@ -221,7 +228,7 @@ void testAllNineProtocolsRegistered() {
     assert(reg.find(VendorId::DewaltXrFlexVolt) != nullptr);
     assert(reg.find(VendorId::BoschPro18V) != nullptr);
     assert(reg.find(VendorId::MakitaXgt40V) != nullptr);
-    assert(reg.find(VendorId::DysonV6ToV15) != nullptr);
+    assert(reg.find(VendorId::DysonV6ToV8) != nullptr);
     assert(reg.find(VendorId::Ego56V) != nullptr);
     assert(reg.find(VendorId::HiltiNuronReadOnly) != nullptr);
 }
@@ -234,7 +241,7 @@ void testMakitaHealthyResetAndRollback() {
     FakeStorageHal storage{};
     FakeUiHal ui{};
 
-    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, false, false, 0x11223344ULL};
+    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, 0x11223344ULL};
     comms.telemetry_frame = makeFrame({3850, 3860, 3855, 3845, 3850}, 112, 0x01);  // healthy soft-locked pack
 
     CellBridgeService svc(pwr, comms, storage, ui, reg);
@@ -258,7 +265,7 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     FakeCommsHal comms{};
     FakeStorageHal storage{};
     FakeUiHal ui{};
-    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, false, false, 0x11223344ULL};
+    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, 0x11223344ULL};
 
     // 1. Cell 3 at 1.9V -> MUST hard-deny (copper dendrite fire risk).
     comms.telemetry_frame = makeFrame({3800, 3800, 1900, 3800, 3800}, 90, 0x01);
@@ -282,39 +289,126 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     assert(f0513.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
 }
 
-void testDewalt60vFlexVoltInterlockAndBalance() {
+// Four taps and the pack voltage give the five cells. The bleed at tap n loads cells 1 to n together.
+void testDewaltCellsAndBalanceComeFromTheTaps() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
-    pwr.pack_v = Millivolts{60000};
-    pwr.ext_24v = false;           // USB-only first -> must block HV!
-    pwr.flexvolt_closed = false;   // Slide-switch interlock OPEN -> must block!
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, true, false, 0xDEADBEEFULL};
-    comms.telemetry_frame = makeFrame({4050, 3910, 4040, 3900, 4030}, 45, 0x00);
+    comms.adapter = {VendorId::DewaltXrFlexVolt, 2, Millivolts{21000}, true, 0xDEADBEEFULL};
     FakeStorageHal storage{};
     FakeUiHal ui{};
-
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
     svc.setAdapterBridge(&bridge);
-    // Open FlexVolt interlock -> RED HAZARD block!
-    assert(svc.executeExternalBalanceStep(Millivolts{30}, 1000U).reason
-           == SafetyDenialReason::FlexVoltInterlockNotEngaged);
 
-    // Close interlock, still USB-only (no external 24V) -> MUST block HV backfeed!
-    pwr.flexvolt_closed = true;
-    assert(svc.executeExternalBalanceStep(Millivolts{30}, 2000U).reason
-           == SafetyDenialReason::ExternalPowerRequiredForHv);
+    connectCells({4050, 4040, 3910, 3900, 4030}, pwr, bridge);
+    PackTelemetry t{};
+    AdapterDescriptor a{};
+    assert(svc.inspectPack(t, a, 1000U).ok);
+    assert(t.cells_known && t.cell_count == 5U);
+    assert(t.cell_mv[0].value == 4050 && t.cell_mv[3].value == 3900 && t.cell_mv[4].value == 4030);
 
-    // Supply external 24V + interlock closed -> balances high cells (bits 0, 2, 4 = 0b10101 = 0x15)!
-    pwr.ext_24v = true;
-    const OperationResult bal = svc.executeExternalBalanceStep(Millivolts{30}, 3000U);
-    assert(bal.ok);
-    assert(pwr.last_balance_mask == 0x15U);
+    assert(svc.executeExternalBalanceStep(Millivolts{30}, 2000U).ok);
+    assert(pwr.last_balance_mask == 0x02U);       // tap 2 loads the high cells 1 and 2 only
+
+    connectCells({3900, 4050, 3900, 3900, 3900}, pwr, bridge);
+    primePackSample(svc, 3000U);
+    assert(svc.executeExternalBalanceStep(Millivolts{30}, 4000U).ok);
+    assert(pwr.last_balance_mask == 0U);          // every tap would load the low cell 1 too
+
+    // An open tap wire reads 0 V, and its cell seems to sit on top of the next one.
+    connectCells({4000, 4000, 4000, 4000, 4000}, pwr, bridge);
+    bridge.taps[1] = 0U;
+    primePackSample(svc, 5000U);
+    assert(svc.executeExternalBalanceStep(Millivolts{30}, 6000U).reason == SafetyDenialReason::CellVoltagesUnknown);
 }
 
-void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
+// These adapters carry no data exchange yet: only what is measured may be claimed, and nothing is sent to the pack.
+void testMeasuredPacksClaimNoData() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt, VendorId::DysonV6ToV8}) {
+        const ProtocolCapabilities caps = reg.find(vendor)->capabilities();
+        assert(!caps.supports_digital_telemetry && !caps.supports_external_balancing);
+        assert(!caps.supports_soft_lockout_reset && !caps.supports_hv_60v_plus);
+
+        FakePowerHal pwr{};
+        FakeCommsHal comms{};
+        comms.adapter = {vendor, 2, Millivolts{43000}, true, 1ULL};
+        FakeStorageHal storage{};
+        FakeUiHal ui{};
+        CellBridgeService svc(pwr, comms, storage, ui, reg);
+        FakeAdapterBridge bridge{};
+        bridge.temp_state = 0U;
+        svc.setAdapterBridge(&bridge);
+        PackTelemetry t{};
+        AdapterDescriptor a{};
+        assert(svc.inspectPack(t, a, 1000U).ok);
+        assert(t.pack_voltage.value == 19500 && !t.cells_known && !t.temp_known && !t.soft_locked);
+        assert(ui.lines[2] == "Cells: not measured" && ui.lines[3] == "YLW: VOLTAGE ONLY");
+        for (const PowerOp op : {PowerOp::kSoftLockoutReset, PowerOp::kExternalBalance,
+                                 PowerOp::kPulseIr, PowerOp::kWakePrecharge}) {
+            assert(svc.requestPowerOp(op, 2000U));
+            assert(!svc.confirmPowerOp(2100U).ok);
+        }
+        assert(!pwr.hv_contactor && !pwr.trickle && pwr.pulse_calls == 0 && pwr.last_balance_mask == 0U);
+    }
+    assert(!reg.find(VendorId::DewaltXrFlexVolt)->capabilities().supports_hv_60v_plus);
+}
+
+// The pack switches its own output. A current from outside would charge the cells past that switch.
+void testDysonOutputOffAndWakeRefused() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DysonV6ToV8, 2, Millivolts{30000}, true, 1ULL};
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+
+    // Even with everything measured on the cell probe of an opened pack
+    connectCells({3700, 3700, 3700, 3700, 3700, 3700}, pwr, bridge);
+    primePackSample(svc, 1000U);
+    assert(svc.executeWakePrecharge(2000U).reason == SafetyDenialReason::WakeBypassesPackProtection);
+    assert(!pwr.hv_contactor && !pwr.trickle && !svc.wakeActive());
+
+    bridge.taps.assign(5U, 0U);
+    pwr.pack_v = Millivolts{40};
+    PackTelemetry t{};
+    AdapterDescriptor a{};
+    const OperationResult off = svc.inspectPack(t, a, 3000U);
+    assert(off.ok && t.output_off);
+    assert(off.summary.find("output off") != std::string_view::npos);
+    assert(ui.lines[3] == "YLW: PACK OUTPUT OFF");
+    pwr.pack_v = Millivolts{-1};                  // not measured is not the same as off
+    assert(svc.inspectPack(t, a, 4000U).ok && !t.output_off);
+}
+
+void testWakeNeedsTheExternalSupply() {
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    FakePowerHal pwr{};
+    pwr.ext_24v = false;
+    FakeCommsHal comms{};
+    comms.adapter = {VendorId::DewaltXrFlexVolt, 2, Millivolts{21000}, true, 1ULL};
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+    FakeAdapterBridge bridge{};
+    svc.setAdapterBridge(&bridge);
+    connectCells({3700, 3700, 3700, 3700, 3700}, pwr, bridge);
+    primePackSample(svc, 1000U);
+    assert(svc.executeWakePrecharge(2000U).reason == SafetyDenialReason::ExternalPowerRequiredForHv);
+    assert(!pwr.hv_contactor && !pwr.trickle);
+    pwr.ext_24v = true;
+    assert(svc.executeWakePrecharge(3000U).ok);
+}
+
+void testExternalBalanceAndHiltiNuronReadOnlyGuard() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
@@ -323,8 +417,8 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     FakeStorageHal storage{};
     FakeUiHal ui{};
 
-    // Dyson V10 6S pack with classic 300 mV cell drift -> external balance probe engages!
-    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    // 6S pack with a classic 300 mV cell drift
+    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
@@ -334,7 +428,7 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     assert(pwr.last_balance_mask == 0x3EU);  // cells 1..5 bleed down toward cell 0
 
     // Hilti Nuron B22 -> passive CAN-FD read-only telemetry works, unlock ALWAYS legally blocked!
-    comms.adapter = {VendorId::HiltiNuronReadOnly, 1, Millivolts{30000}, false, false, false, 0x41171000ULL};
+    comms.adapter = {VendorId::HiltiNuronReadOnly, 1, Millivolts{30000}, false, 0x41171000ULL};
     PackTelemetry nuron_t{};
     AdapterDescriptor nuron_a{};
     assert(svc.inspectPack(nuron_t, nuron_a, 3000U).ok);
@@ -364,8 +458,8 @@ void testDyson6sBalanceAndHiltiNuronReadOnlyGuard() {
     t.cells_known = true;
     t.temp_known = true;
     t.temp = DeciCelsius{220};
-    AdapterDescriptor a{VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, true, true, 0xAAAAULL};
-    ProtocolCapabilities c{false, true, false, false, true, false};
+    AdapterDescriptor a{VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, 0xAAAAULL};
+    ProtocolCapabilities c{false, true, false, false, false};
     assert(!gate.evaluateWakeOrBalance(t, a, c, true, false, 400, true).allowed);  // 400 mV/s > 250 mV/s -> BLOCKED!
 
     SnapshotVault vault(storage);
@@ -399,7 +493,7 @@ void testOnePinAdcButtonLadderAndDebounce() {
 }
 
 struct FakeSmartAdapterI2cBus final : public II2cBus {
-    uint8_t eeprom_brand{0x04U};  // DeWalt 20V/60V FlexVolt
+    uint8_t eeprom_brand{0x04U};  // DeWalt
     bool mcu_blank{true};
     bool reset_low{false};
     bool boot0_high{false};
@@ -412,9 +506,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
     uint32_t optr{0xFFFFFEAAU};  // factory value, RM0444 table 17
     bool pa3_low{false};  // AN2606 p.258: PA3 low wedges BL in USART2 detect
     uint16_t live_fw_ver{0x0102U};
-    uint32_t live_caps{adapter_cap::kExternalCellTap | adapter_cap::kFlexVoltSwitch | adapter_cap::kLocalHvBoost};
-    bool last_boost_en{false};
-    uint16_t last_boost_mv{0U};
+    uint32_t live_caps{adapter_cap::kExternalCellTap};
     uint8_t last_bal_mask{0U};
 
     uint8_t memRead(uint32_t a) const {
@@ -503,11 +595,6 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
         }
         if (addr7 == SmartAdapterProxy::kAdapterMcuAddr && !in_rom_boot && !mcu_blank) {
             if (len < 2U || SmartAdapterProxy::crc8(data, len - 1U) != data[len - 1U]) return false;
-            if (data[0] == SmartAdapterProxy::kRegHvBoost && len == 7U) {
-                last_boost_en = (data[1] != 0U);
-                last_boost_mv = static_cast<uint16_t>(data[2]) | static_cast<uint16_t>(data[3] << 8U);
-                return true;
-            }
             if (data[0] == SmartAdapterProxy::kRegBalanceMask && len == 3U) {
                 last_bal_mask = data[1];
                 return true;
@@ -570,24 +657,24 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
                 rx[5] = static_cast<uint8_t>((live_caps >> 8U) & 0xFFU);
                 rx[6] = static_cast<uint8_t>((live_caps >> 16U) & 0xFFU);
                 rx[7] = static_cast<uint8_t>((live_caps >> 24U) & 0xFFU);
-                rx[8] = static_cast<uint8_t>(63000U & 0xFFU);
-                rx[9] = static_cast<uint8_t>((63000U >> 8U) & 0xFFU);
+                rx[8] = static_cast<uint8_t>(21000U & 0xFFU);
+                rx[9] = static_cast<uint8_t>((21000U >> 8U) & 0xFFU);
                 rx[10] = SmartAdapterProxy::crc8(rx, 10U);
                 return true;
             }
             if (tx[0] == SmartAdapterProxy::kRegTelemetry && rx_len == 20U) {
-                rx[0] = 5U;  // 5S DeWalt cells
-                const uint16_t cells[6] = {3910U, 3920U, 3915U, 3930U, 3925U, 0U};
+                rx[0] = 4U;  // DeWalt taps C1 to C4
+                const uint16_t taps[6] = {3910U, 7830U, 11745U, 15675U, 0U, 0U};
                 for (int i = 0; i < 6; ++i) {
-                    rx[1 + i * 2] = static_cast<uint8_t>(cells[i] & 0xFFU);
-                    rx[2 + i * 2] = static_cast<uint8_t>((cells[i] >> 8U) & 0xFFU);
+                    rx[1 + i * 2] = static_cast<uint8_t>(taps[i] & 0xFFU);
+                    rx[2 + i * 2] = static_cast<uint8_t>((taps[i] >> 8U) & 0xFFU);
                 }
                 rx[13] = static_cast<uint8_t>(245U & 0xFFU);
                 rx[14] = 0U;
                 rx[15] = 42U;
                 rx[16] = 0U;
                 rx[17] = 0U;
-                rx[18] = 0x01U;  // interlock closed, no fault
+                rx[18] = 0x04U;  // thermistor ok, no fault
                 rx[19] = SmartAdapterProxy::crc8(rx, 19U);
                 return true;
             }
@@ -626,7 +713,7 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
     assert(id.brand_code == 0x04U);
     assert(id.fw_version == 0x0102U);
     assert((id.capabilities & adapter_cap::kExternalCellTap) != 0U);
-    assert((id.capabilities & adapter_cap::kFlexVoltSwitch) != 0U);
+    assert(id.hw_rev == 2U);
 
     // Verify full 300-byte multi-chunk image landed intact in simulated STM32G031 flash!
     for (std::size_t i = 0; i < store.dewalt_img.size(); ++i) {
@@ -636,9 +723,7 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
     // 2. Normalized telemetry & CRC-8 framed commands work brand-agnostically
     NormalizedAdapterTelemetry tel{};
     assert(proxy.readTelemetry(tel));
-    assert(tel.cell_count == 5U && tel.cell_mv[0] == 3910U && tel.interlock_closed && !tel.adapter_fault);
-    assert(proxy.commandLocalHvBoost(true, 50000U, 18000U));
-    assert(bus.last_boost_en && bus.last_boost_mv == 50000U);
+    assert(tel.tap_count == 4U && tel.tap_mv[3] == 15675U && tel.temp_state == 1U && !tel.adapter_fault);
     assert(proxy.commandBalanceMask(0x15U));
     assert(bus.last_bal_mask == 0x15U);
 
@@ -657,26 +742,24 @@ void testPulseIrHealthGateAndCooldown() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
-    pwr.pack_v = Millivolts{18000};  // 18 V pack: ESP ADC and INA228 cross-check agree
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
-    comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
+    comms.adapter = {VendorId::DewaltXrFlexVolt, 1, Millivolts{21000}, true, 0xD7500001ULL};
     FakeStorageHal storage{};
     FakeUiHal ui{};
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
     svc.setAdapterBridge(&bridge);
+    connectCells({3500, 3600, 3650, 3600, 3650}, pwr, bridge);  // 18 V: ESP ADC and INA228 cross-check agree
     primePackSample(svc, 500U);
 
     // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse.
-    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 119 mOhm).
-    // R_total = 50 + 119 = 169 mOhm. I = 18/37.735 = 0.4770 A. V_shunt = 4770 µV.
-    // dV_pack = 0.4770*0.169 = 80.61 mV = 80613 µV.
-    // dV_bus = 80613*0.50826 = 40972 µV. bus_during = 9148680-40972 = 9107708.
+    // Simulate a 50 mOhm DeWalt pack at 18 V (fixture = 125 mOhm).
+    // R_total = 50 + 125 = 175 mOhm. I = 18/37.741 = 0.4769 A. V_shunt = 4769 µV.
+    // dV_pack = 0.4769*0.175 = 83.46 mV. dV_bus = 83463*0.50826 = 42421 µV.
     pwr.pulse_raw_set = true;
     pwr.pulse_raw.bus_before_uv = 9148680;
-    pwr.pulse_raw.bus_during_uv = 9107708;
-    pwr.pulse_raw.shunt_during_uv = 4770;
+    pwr.pulse_raw.bus_during_uv = 9106259;
+    pwr.pulse_raw.shunt_during_uv = 4769;
     pwr.pulse_raw.rail_drift_mv = 2;
     pwr.pulse_raw.alert_tripped = false;
     pwr.pulse_raw.read_ok = true;
@@ -693,7 +776,7 @@ void testPulseIrHealthGateAndCooldown() {
     assert(svc.executePulseIrTest(1000U + SafetyHealthGate::kMinPulseIntervalMs).ok);
 
     // Dendrite-undervoltage pack -> health gate refuses before any load is applied
-    comms.telemetry_frame = makeFrame({3650, 3960, 1200, 3955, 3945, 3950}, 210, 0x01);
+    connectCells({3650, 3960, 1200, 3955, 3945}, pwr, bridge);
     const OperationResult blocked = svc.executePulseIrTest(60000U);
     assert(!blocked.ok && blocked.reason == SafetyDenialReason::CellUndervoltageDendriteHazard);
 }
@@ -843,7 +926,7 @@ void testConfirmedPowerOpsAndNoGateBypass() {
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -903,7 +986,7 @@ void testMissingTelemetryInputsDenied() {
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -1010,9 +1093,9 @@ void testWakeSupervisor() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
-    pwr.pack_v = Millivolts{22200};  // 6S Dyson @ 3.7 V avg -> below 4.10 V/cell
+    pwr.pack_v = Millivolts{22200};  // 6S @ 3.7 V avg -> below 4.10 V/cell
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DysonV6ToV15, 1, Millivolts{30000}, false, true, false, 0xD7500001ULL};
+    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3700, 3700, 3700, 3700, 3700, 3700}, 90, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -1061,7 +1144,7 @@ void testWakeSupervisor() {
     pwr.hw_fault = false;
 
     // 5. Stops when pack voltage reaches the stop voltage (4.10 V/cell target).
-    //    6S Dyson: stop = 4100 * 6 = 24600 mV. Pack at 22200 -> runs.
+    //    6S: stop = 4100 * 6 = 24600 mV. Pack at 22200 -> runs.
     //    Raise pwr.pack_v to 24600 -> stop.
     assert(svc.executeWakePrecharge(90000U).ok);
     pwr.pack_v = Millivolts{24600};  // == stop voltage -> stop
@@ -1167,8 +1250,11 @@ int main() {
     testAllNineProtocolsRegistered();
     testMakitaHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
-    testDewalt60vFlexVoltInterlockAndBalance();
-    testDyson6sBalanceAndHiltiNuronReadOnlyGuard();
+    testDewaltCellsAndBalanceComeFromTheTaps();
+    testMeasuredPacksClaimNoData();
+    testDysonOutputOffAndWakeRefused();
+    testWakeNeedsTheExternalSupply();
+    testExternalBalanceAndHiltiNuronReadOnlyGuard();
     testOnePinAdcButtonLadderAndDebounce();
     testSmartAdapterAutoFlashAn4221AndBrandIsolation();
     testPulseIrHealthGateAndCooldown();
@@ -1180,6 +1266,6 @@ int main() {
     testPulseIrMathInvalidCases();
     testPulseIrMathRounding();
     testPulseIrMathPerCartridgeFixture();
-    std::cout << "ALL 14 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder + INA228 Pulse-IR verified)\n";
+    std::cout << "ALL C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder + INA228 Pulse-IR verified)\n";
     return 0;
 }

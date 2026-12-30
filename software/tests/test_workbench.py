@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "software"))
 sys.path.insert(0, str(ROOT / "software" / "webui"))
 
+import pytest
 from cellbridge.hil_simulator import MultiVendorHilBench
 from cellbridge.workbench import PackSnapshot, Verdict, evaluate_pack, load_vendor_packs
 from pack_web_assets import pack_assets
@@ -30,11 +31,18 @@ def test_all_ten_yaml_vendor_packs_loaded_and_valid() -> None:
         "hilti_nuron_ro",
     }
     assert set(packs.keys()) == expected
-    assert packs["dewalt_60v_flexvolt"].capabilities.hv_60v_plus is True
-    assert packs["dewalt_60v_flexvolt"].capabilities.flexvolt_interlock is True
-    assert packs["dyson_v6_v15"].capabilities.external_balancing is True
+    assert packs["dewalt_60v_flexvolt"].capabilities.hv_60v_plus is False
+    assert packs["dewalt_60v_flexvolt"].series_cells == 5
     assert packs["hilti_nuron_ro"].capabilities.read_only_legal_guard is True
     assert packs["hilti_nuron_ro"].capabilities.soft_lockout_reset is False
+
+
+@pytest.mark.parametrize("vendor_id", ["milwaukee_m18", "hikoki_multivolt", "dyson_v6_v15"])
+def test_voltage_only_adapters_claim_no_data_balance_or_reset(vendor_id: str) -> None:
+    capabilities = load_vendor_packs()[vendor_id].capabilities
+    assert not capabilities.digital_telemetry
+    assert not capabilities.external_balancing
+    assert not capabilities.soft_lockout_reset
 
 
 def test_hil_bench_multi_vendor_safety_and_balancing() -> None:
@@ -53,23 +61,21 @@ def test_hil_bench_multi_vendor_safety_and_balancing() -> None:
     assert res_fire.report.verdict == Verdict.RED_HAZARD
     assert res_fire.reset_executed is False
 
-    # 3. DeWalt 60V FlexVolt open slide-switch interlock -> RED BLOCK
-    fv_open = evaluate_pack(
+    # 3. A FlexVolt pack in its 60 V state does not belong on the 20 V adapter -> RED BLOCK
+    fv_60v = evaluate_pack(
         bench.vendors["dewalt_60v_flexvolt"],
-        PackSnapshot(
-            "dewalt_60v_flexvolt", "DW-60V", tuple([4000] * 15), 24.0, 35.0, 40, flexvolt_interlock_ok=False
-        ),
+        PackSnapshot("dewalt_60v_flexvolt", "DW-60V", tuple([4000] * 15), 24.0, 35.0, 40),
     )
-    assert fv_open.verdict == Verdict.RED_HAZARD
-    assert fv_open.balance_allowed is False
+    assert fv_60v.verdict == Verdict.RED_HAZARD
+    assert fv_60v.balance_allowed is False
 
-    # 4. Dyson V10 6S 300mV drift -> external 6S balance reduces spread cleanly
-    res_dyson = bench.simulate_scenario(
-        PackSnapshot("dyson_v6_v15", "DY-01", (3650, 3960, 3955, 3950, 3945, 3960), 22.0, 42.0, 210),
+    # 4. DeWalt 5S 300mV drift -> external balance reduces the spread
+    res_dewalt = bench.simulate_scenario(
+        PackSnapshot("dewalt_20v_xr", "DW-01", (3650, 3960, 3955, 3950, 3945), 22.0, 42.0, 210),
         balance_steps=15,
     )
-    assert res_dyson.report.balance_allowed is True
-    assert res_dyson.post_balance_spread_mv < 200
+    assert res_dewalt.report.balance_allowed is True
+    assert res_dewalt.post_balance_spread_mv < 200
 
     # 5. Hilti Nuron -> strictly read-only legal guard
     res_hilti = bench.simulate_scenario(

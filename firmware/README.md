@@ -77,27 +77,46 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   sticks BL V5.2 in USART2 detection; I2C 0x56 stays silent. FW: every flash
   attempt is a full ADAPT_3V3 POR; `kNoBootloaderAck` after 3 attempts
   surfaces the PA3 hint on the LCD (`SyncReport::hint`). The adapter board
-  must pull PA3 to ADAPT_3V3 (4k7-10k) — HW fix, not an FW pin. Final r3
-  adapter boards are pull-up-only on pad 10: Milwaukee MIL_RXD moved to
-  PA1 (pad 8), DeWalt ADC_C4 to PA13/ADC_IN17 (pad 18), Dyson DYS_C2_SNS to
-  PA7/ADC_IN7 (pad 14); `scripts/check_adapter_pads.py` re-verifies all five
+  must pull PA3 to ADAPT_3V3 (4k7-10k) — HW fix, not an FW pin. Every
+  adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all five
   boards against `pins.h`/`main.cpp` and FAILs if PA3 is touched. Sim:
   `pa3_low` still models the wedge for no-ACK retry coverage.
 - **Milwaukee RX on PA1 (DS12992):** PA1 has no USART2_RX/LPUART1_RX
   alternate function — MIL_RXD is received via TIM2_CH2 input capture and a
   software-UART decoder (1 MHz CNT shared with the 1 kHz tick; TX stays on
-  PA2/USART2). Vendor framing is EXPERIMENTAL — bench-verify vs a real M18.
+  PA2/USART2, 4800 baud 8N2). PA2 high puts J2 at pack voltage, and a pack
+  counts J2 held high as a charge: PA2 is a UART output only during an
+  exchange (100 ms at most) and a GPIO driven low at all other times.
 - **BL V5.1 on TSSOP20:** V5.1 supports 48/32-pin packages only; TSSOP20
   needs >=V5.2 and cannot be told apart over I2C (GetVersion returns the
   protocol version, not the BL version — detection is the device date
   code/marking per AN2606 Table 106). A V5.1 TSSOP20 part recovers only via
   SWD: PA13=SWDIO pad 18, PA14=SWCLK pad 19 (shared with BOOT0). Released
   adapters expose no dedicated SWD pads — probe U1 pads 18/19 directly or
-  add pads next adapter rev (HW item). **DeWalt exception:** pad 18 is
-  consumed by ADC_C4 (configured analog only after start-up), so SWD debug
-  is unavailable on the DeWalt cartridge — field recovery/re-flash uses the
-  ROM I2C bootloader (BOOT0+NRST, nBOOT_SEL=0 is already programmed); only a
-  device that wedged the option bytes needs rework to free pad 18.
+  add pads next adapter rev (HW item). No adapter uses pad 18 for
+  anything else.
+
+## Adapter hardware revision 2 (Milwaukee, HiKOKI, DeWalt, Dyson)
+
+| Brand | Measures | Drives |
+| --- | --- | --- |
+| Milwaukee M18 | pack voltage | J2 through PA2, low outside an exchange; no request is sent yet |
+| HiKOKI | pack voltage | nothing: the V and LS transistors stay off |
+| DeWalt 20 V MAX | cells (C1-C4 and the pack voltage), thermistor | four bleed transistors |
+| Dyson V6/V7/V8 | pack voltage, cells with the optional probe | nothing |
+
+- No adapter has a boost converter or a FlexVolt switch. Mailbox register
+  `0x20`, capability bits 4 and 6 and telemetry flag bit 0 are reserved.
+- DeWalt: a FlexVolt pack stays in its 20 V state. The thermistor hangs on B+,
+  so its value comes from the ratio of two equal dividers (`packSideNtc`).
+- DeWalt bleed is refused and stopped while tap C1 reads above 5000 mV. The
+  bleed at tap n loads cells 1 to n together, so the base picks a tap only
+  while all cells below it are high.
+- HiKOKI: before any code turns on V or LS, all four sense inputs must read
+  below the clamp level (about 3.4 V): more means a foreign voltage.
+- Dyson: the pack holds its output off until its switch is operated, which the
+  screen shows as `PACK OUTPUT OFF`. The base never wakes such a pack: the
+  current would charge the cells past the pack's own protection.
 
 ## Proven-input rule (LEAD ADDENDUM)
 
@@ -110,8 +129,9 @@ bits2-3), `AdapterTelemetryStale` (NTC older than 2 s; a fresh cached value
 is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
 the first op after boot is refused). Pack temperature is read ONLY from the
 adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
-pads (pins.h): Makita P7/MAK_TH_MCU, Milwaukee P7/MIL_TH_ID (combined TH/ID line
-— bench-verify), HiKOKI P7/HIK_T_NTC, DeWalt P16/DW_TH, Dyson P7/DYS_TH.
+pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
+Milwaukee, HiKOKI and Dyson report the temperature as absent, so the gate
+refuses every power op on them.
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.
 
@@ -136,13 +156,15 @@ A denied wake/balance drops its outputs immediately (running op stops).
   (verify readable on the real panel; generic LCD not verified).
 - SK6805 LEDs via RMT (GPIO48): implemented, not bench-verified. The buzzer
   (GPIO47/LEDC) was removed; GPIO47 is unused.
-- UART vendor-line framing on adapters: EXPERIMENTAL, writes disabled.
-- Boost keep-alive contract (Rev B, no adapter VIN sense pad): the base puts
-  its measured VIN_BUS into every boost command; adapter refuses <10 V or
-  >26.4 V (LM51581, 60 V input) and drops boost after
-  1 s without a refresh. Base refreshes only while `commandLocalHvBoost` is
-  re-issued — call cadence <=1 s or the stage self-disables.
 - Vendor line UART/1-Wire framing on adapters: EXPERIMENTAL, writes disabled.
+  Nothing reads the received bytes yet, and the PA1 decoder loses the byte
+  after one whose top bit is 1.
+- **Balance, wake and pulse are refused on a real base for every brand**:
+  `Esp32CommsBus::readAdapterIdEeprom` never sets `has_cell_balance_taps`.
+  `Esp32PowerStage::setBalanceBleedMask` is empty too, so no bleed command
+  reaches the adapter, which also needs one at least every 500 ms.
+- The DeWalt taps are not calibrated: 1 % divider resistors put more error on a
+  cell than the balance threshold allows.
 - **No vendor pack protocol has been verified against a real battery pack**;
   telemetry/reset paths are sim-tested only — the Web UI states this.
 - Pack temperature now comes ONLY from the adapter NTC mailbox (see

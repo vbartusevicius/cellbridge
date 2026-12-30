@@ -44,14 +44,13 @@ public:
 // ============================================================================
 // Adapter Capabilities Bitmask (Extensible for Future Hilti CAN-FD / NFC / etc.)
 // ============================================================================
+// Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.
 namespace adapter_cap {
 constexpr uint32_t kOneWire        = 1U << 0U;
 constexpr uint32_t kHvUart         = 1U << 1U;
 constexpr uint32_t kCanFd          = 1U << 2U;  // Future Hilti Nuron / Bosch / EGO
 constexpr uint32_t kNfcTag         = 1U << 3U;  // Future Hilti Nuron NFC
-constexpr uint32_t kLocalHvBoost   = 1U << 4U;  // HiKOKI 42V / DeWalt 50V
-constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4 / Dyson 6S probe
-constexpr uint32_t kFlexVoltSwitch = 1U << 6U;  // DeWalt 60V interlock
+constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4 / Dyson cell probe
 }  // namespace adapter_cap
 
 // Reads the brand from the adapter's ID EEPROM: header 'C','B',brand,crc8 at the first strap address that holds a valid one.
@@ -69,13 +68,12 @@ struct SmartAdapterIdentity {
 };
 
 struct NormalizedAdapterTelemetry {
-    uint16_t cell_mv[6]{};
-    uint8_t cell_count{0};
+    uint16_t tap_mv[6]{};     // from B- to the tap: tap n carries cells 1 to n
+    uint8_t tap_count{0};
     int16_t temp_deci_c{0};   // valid ONLY when temp_state == kTempOk
     uint8_t temp_state{0};    // 0=absent 1=ok 2=open 3=short (mailbox byte18 bits2-3)
     uint16_t cycle_count{0};
     uint8_t lock_flags{0};
-    bool interlock_closed{false};  // unproven = open (fail-safe default)
     bool adapter_fault{false};
 };
 
@@ -241,7 +239,6 @@ public:
     virtual ~IAdapterBridge() = default;
     [[nodiscard]] virtual bool discoverAndSync(SmartAdapterIdentity& out_id) = 0;
     [[nodiscard]] virtual bool readTelemetry(NormalizedAdapterTelemetry& out_tel) = 0;
-    [[nodiscard]] virtual bool commandLocalHvBoost(bool enable, uint16_t target_mv, uint16_t vin_mv) = 0;
     [[nodiscard]] virtual bool commandBalanceMask(uint8_t cell_mask) = 0;
     [[nodiscard]] virtual bool commandVendorServiceOp(uint8_t op_code, uint8_t arg) = 0;
 };
@@ -253,7 +250,6 @@ public:
 
     static constexpr uint8_t kRegIdentity = 0x00U;
     static constexpr uint8_t kRegTelemetry = 0x10U;
-    static constexpr uint8_t kRegHvBoost = 0x20U;
     static constexpr uint8_t kRegBalanceMask = 0x22U;
     static constexpr uint8_t kRegServiceOp = 0x30U;
 
@@ -273,7 +269,6 @@ public:
     // strapped address after a blank EEPROM got a user-confirmed brand.
     [[nodiscard]] bool programIdEeprom(uint8_t addr7, uint8_t brand_code);
     [[nodiscard]] bool readTelemetry(NormalizedAdapterTelemetry& out_tel) override;
-    [[nodiscard]] bool commandLocalHvBoost(bool enable, uint16_t target_mv, uint16_t vin_mv) override;
     [[nodiscard]] bool commandBalanceMask(uint8_t cell_mask) override;
     [[nodiscard]] bool commandVendorServiceOp(uint8_t op_code, uint8_t arg) override;
 

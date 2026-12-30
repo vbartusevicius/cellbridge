@@ -4,6 +4,28 @@
 
 namespace cellbridge {
 
+namespace {
+
+// The pack voltage closes the top cell, so n taps give n + 1 cells. The voltage of an open tap wire goes to the cell
+// above it: such a reading leaves the cells unknown, and the gate refuses.
+void mergeCellTaps(const NormalizedAdapterTelemetry& adapter, PackTelemetry& t) noexcept {
+    constexpr int32_t kMaxPlausibleCellMv = 5000;
+    if (t.cells_known || adapter.tap_count == 0U || !t.pack_voltage_known) { return; }
+    std::array<Millivolts, PackTelemetry::kMaxCells> cells{};
+    int32_t below_mv = 0;
+    for (uint8_t i = 0; i <= adapter.tap_count; ++i) {
+        const int32_t top_mv = i < adapter.tap_count ? adapter.tap_mv[i] : t.pack_voltage.value;
+        cells[i] = Millivolts{top_mv - below_mv};
+        if (cells[i].value <= 0 || cells[i].value > kMaxPlausibleCellMv) { return; }
+        below_mv = top_mv;
+    }
+    t.cell_mv = cells;
+    t.cell_count = static_cast<uint8_t>(adapter.tap_count + 1U);
+    t.cells_known = true;
+}
+
+}  // namespace
+
 CellBridgeService::CellBridgeService(IPowerStageHal& power,
                                      ICommsBusHal& comms,
                                      ISnapshotStorageHal& storage,
@@ -27,6 +49,7 @@ OperationResult CellBridgeService::mergeAdapterTelemetry(PackTelemetry& t, uint3
         last_adapter_tel_ms_ = now_ms;
         last_temp_state_ = at.temp_state;
         last_temp_deci_c_ = at.temp_deci_c;
+        mergeCellTaps(at, t);
     }
     const uint32_t age = adapter_tel_ever_read_ ? (now_ms - last_adapter_tel_ms_)
                                                 : kMaxAdapterTelemetryAgeMs + 1U;
@@ -79,7 +102,6 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
     if (!comms_.readAdapterIdEeprom(out_adapter)) {
         return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, "No keyed adapter detected"};
     }
-    out_adapter.flexvolt_interlock_engaged = power_.isFlexVoltInterlockClosed();
 
     const IBatteryProtocol* proto = registry_.find(out_adapter.vendor);
     if (proto == nullptr) {
@@ -105,6 +127,9 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
         prev_pack_ms_ = last_pack_ms_;
         last_pack_mv_ = out_telemetry.pack_voltage.value;
         last_pack_ms_ = now_ms;
+    }
+    if (out_telemetry.output_off) {
+        return {true, gate.reason, 0, "Pack output off: operate its switch (V7/V8 also need the magnet)"};
     }
     return {true, gate.reason, 0, gate.message};
 }
@@ -164,7 +189,10 @@ OperationResult CellBridgeService::executeExternalBalanceStep(Millivolts spread_
 
     const uint8_t mask = proto->computeBalanceMask(telemetry, spread_threshold_mv);
     power_.setBalanceBleedMask(mask);
-    return {true, SafetyDenialReason::Allowed, 0, mask != 0 ? "Active balance bleed engaged" : "Cells already balanced"};
+    if (mask != 0U) { return {true, SafetyDenialReason::Allowed, 0, "Active balance bleed engaged"}; }
+    return {true, SafetyDenialReason::Allowed, 0,
+            telemetry.cellSpread() > spread_threshold_mv ? "Bleed would load low cells too: not started"
+                                                         : "Cells already balanced"};
 }
 
 OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
@@ -255,11 +283,21 @@ OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
+    if (proto->capabilities().wake_bypasses_protection) {
+        stopWake(now_ms);
+        return {false, SafetyDenialReason::WakeBypassesPackProtection, 0,
+                "Wake refused: it would charge past the pack's protection"};
+    }
     const SafetyGateDecision gate = evalWakeBalance(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {
         stopWake(now_ms);
         return {false, gate.reason, 0, gate.message};
+    }
+    // K1 feeds the pack from the 12-24 V input: USB alone cannot.
+    if (!power_.isExternal24VPresent()) {
+        stopWake(now_ms);
+        return {false, SafetyDenialReason::ExternalPowerRequiredForHv, 0, "Wake needs the external 12-24V supply"};
     }
     // Refuse on a pack already at >= 4.10 V/cell average: wake not needed.
     if (telemetry.cells_known && telemetry.cell_count > 0) {

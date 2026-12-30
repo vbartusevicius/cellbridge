@@ -91,7 +91,7 @@ power_rails:
   P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, TLC555 pulse guard, RGB LEDs)"
   P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, MD25Q128, INA228, 2.4in IPS LCD, switched ADAPT_3V3)"
   PACK_POS: "0-70 V battery pack positive rail (2A 250V JFC2410-1200TS fuse + SMCJ70CA 113V-clamp TVS + 150V HV FETs + pulse-IR load of 0.5 A at 18 V to 1.9 A at 70 V, capped at 5.2 ms by the TLC555)"
-  ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V switched aux supply exported on 18P Pin 12 for adapter-local HV boost/UART"
+  ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V switched aux supply exported on 18P Pin 12 for future adapters; none of the first five uses it"
   ADAPT_3V3: "Switched 3.3V logic rail exported on 18P Pin 13 for adapter STM32G031 MCU & M24C02 ID EEPROM"
 
 critical_bom:
@@ -225,19 +225,10 @@ derived:
       PACK:
       - PACK_POS
       - PACK_NEG
-      HV:
-      - HV_WAKE_OUT
-      - HIK_WAKE_R
-      - HIK_C_PLUS
-      - BST_SW
     adapter_dewalt_20v_60v:
       PACK:
       - PACK_POS
       - PACK_NEG
-      HV:
-      - HV_WAKE_OUT
-      - DW_WAKE_R
-      - BST_SW
     adapter_dyson_v6_v15:
       PACK:
       - PACK_POS

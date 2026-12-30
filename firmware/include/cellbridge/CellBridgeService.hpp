@@ -42,7 +42,7 @@ public:
                       IUiHal& ui,
                       const ProtocolRegistry& registry) noexcept;
 
-    // Adapter mailbox bridge (NTC temp + interlock). Must be wired before
+    // Adapter mailbox bridge (NTC temp + cell taps). Must be wired before
     // any power op can pass the gate — without it temp stays UNKNOWN.
     void setAdapterBridge(IAdapterBridge* bridge) noexcept { adapter_bridge_ = bridge; }
 

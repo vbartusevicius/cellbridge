@@ -175,6 +175,35 @@ def npn_mmbt5551(ref: str, *, base: NetLike, emitter: NetLike, collector: NetLik
     return connect(part, {"1": base, "2": emitter, "3": collector})
 
 
+def pnp_mmbt5401(ref: str, *, base: NetLike, emitter: NetLike, collector: NetLike) -> Part:
+    part = make_part(
+        "MMBT5401",
+        ref,
+        "MMBT5401",
+        "Package_TO_SOT_SMD:SOT-23",
+        [("1", "B"), ("2", "E"), ("3", "C")],
+        mpn="MMBT5401(RANGE:200-300)",
+        lcsc="C8326",
+        mfr="CJ",
+    )
+    return connect(part, {"1": base, "2": emitter, "3": collector})
+
+
+def polyfuse_50ma(ref: str, a: NetLike, b: NetLike) -> Part:
+    """Resettable fuse, 50 mA hold, 60 V."""
+    part = make_part(
+        "POLYFUSE",
+        ref,
+        "50mA_60V",
+        "Fuse:Fuse_1206_3216Metric",
+        [("1", "1"), ("2", "2")],
+        mpn="JK-nSMD005-60",
+        lcsc="C2830235",
+        mfr="Jinrui",
+    )
+    return connect(part, {"1": a, "2": b})
+
+
 def zener_12v(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
     return diode(ref, "BZT52C12", anode=anode, cathode=cathode, lcsc="C19077410", mfr="")
 

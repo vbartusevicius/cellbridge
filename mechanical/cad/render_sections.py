@@ -10,7 +10,7 @@ import cadquery as cq
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, build_adapter_parts, build_flexvolt_push_rod, build_flexvolt_spring_cap
+from adapters import ADAPTER_SPECS, build_adapter_parts
 from enclosure import build_base_parts
 from render_3d import RenderItem, render_shaded_3d
 
@@ -75,29 +75,6 @@ def render_dock_section() -> Path:
     return out
 
 
-def render_dewalt_opened() -> Path:
-    """DeWalt adapter opened showing the D2F interlock bracket and push rod."""
-    dewalt = next(s for s in ADAPTER_SPECS if s.slug == "adapter_dewalt_20v_60v")
-    _, lo = build_adapter_parts(dewalt)
-    rod = build_flexvolt_push_rod()
-    import adapters as ad
-    import cadquery as cq
-    switch = cq.Workplane("XY").workplane(offset=ad.FV_FACE_Z).center(ad.FV_X + ad.FV_BODY_DX, 0).box(*ad.FV_BODY, centered=(True, True, False))
-    half = cq.Workplane("XY").box(120, 60, 80, centered=(True, False, True)).translate((0, 0, -15))   # cut away +Y: section at Y=0
-    items = [
-        RenderItem(lo.cut(half), (150, 160, 130), spec=0.4),
-        RenderItem(switch, (40, 40, 44), spec=0.6),
-        RenderItem(rod, (200, 50, 50), spec=0.9),
-        RenderItem(build_flexvolt_spring_cap(), (40, 110, 210), spec=0.9),
-    ]
-    img = render_shaded_3d(items, 800, 600, azim_deg=90.0, elev_deg=12.0, bg_rgb=(248, 250, 252))
-    out = OUT / "render_dewalt_opened.png"
-    img.save(out)
-    print(f"Rendered DeWalt opened to {out}")
-    return out
-
-
 if __name__ == "__main__":
     render_base_lid_off()
     render_dock_section()
-    render_dewalt_opened()

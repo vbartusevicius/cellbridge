@@ -6,7 +6,6 @@ namespace {
 
 SafetyGateDecision checkCommonElectricalBounds(const PackTelemetry& telemetry,
                                                const AdapterDescriptor& adapter,
-                                               const ProtocolCapabilities& caps,
                                                bool hw_fault_latched) noexcept {
     if (hw_fault_latched) {
         return {false, SafetyDenialReason::HardwareComparatorTripped, "HW fault comparator latched"};
@@ -20,9 +19,6 @@ SafetyGateDecision checkCommonElectricalBounds(const PackTelemetry& telemetry,
     if (telemetry.pack_voltage > SafetyHealthGate::kMaxRevAPackVoltage ||
         telemetry.pack_voltage > adapter.max_voltage) {
         return {false, SafetyDenialReason::PackOvervoltageEnvelope, "Pack voltage exceeds 75V/adapter envelope"};
-    }
-    if (caps.requires_flexvolt_interlock && !adapter.flexvolt_interlock_engaged) {
-        return {false, SafetyDenialReason::FlexVoltInterlockNotEngaged, "FlexVolt slide-switch interlock open"};
     }
     // Proven-input rule: a gate input that was never MEASURED must refuse,
     // never pass on a default/sentinel value.
@@ -63,7 +59,7 @@ SafetyGateDecision SafetyHealthGate::evaluateReset(const PackTelemetry& telemetr
     if (caps.read_only_legal_guard || !caps.supports_soft_lockout_reset || telemetry.read_only_mcu_revision) {
         return {false, SafetyDenialReason::ProtocolReadOnlyOrLegalBlock, "Read-only MCU or legal block"};
     }
-    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, hw_fault_latched);
+    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, hw_fault_latched);
     if (!base.allowed) {
         return base;
     }
@@ -80,7 +76,7 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
                                                            bool ina228_alert_latched,
                                                            int32_t dv_dt_mv_per_sec,
                                                            bool dv_dt_known) const noexcept {
-    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, caps, ina228_alert_latched);
+    const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, ina228_alert_latched);
     if (!base.allowed) {
         return base;
     }
@@ -91,8 +87,7 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
         return {false, SafetyDenialReason::CellUndervoltageDendriteHazard, "Abnormal dV/dt: shorted cell abort"};
     }
     // USB-C 5V NEVER back-feeds battery packs; >24V or HV wake requires external 12-24V supply!
-    // Contract: caller asserts `external_24v_present` only when ADC_VIN_BUS >= kMinBoostInputMv
-    // (10 V) — XL6019 Dmax=90% cannot boost 5 V -> 50.2 V. Base hardware refuses below 10 V.
+    // The caller asserts `external_24v_present` only when ADC_VIN_BUS reads at least 10 V.
     if ((telemetry.pack_voltage.value > 24000 || caps.supports_hv_60v_plus) && !external_24v_present) {
         return {false, SafetyDenialReason::ExternalPowerRequiredForHv, "External 12-24V supply required for HV"};
     }

@@ -456,33 +456,16 @@ bool SmartAdapterProxy::readTelemetry(NormalizedAdapterTelemetry& out_tel) {
     if (crc8(buf, 19U) != buf[19]) {
         return false;
     }
-    out_tel.cell_count = std::min<uint8_t>(buf[0], 6U);
+    out_tel.tap_count = std::min<uint8_t>(buf[0], 6U);
     for (uint8_t i = 0; i < 6U; ++i) {
-        out_tel.cell_mv[i] = readLe16(&buf[1U + i * 2U]);
+        out_tel.tap_mv[i] = readLe16(&buf[1U + i * 2U]);
     }
     out_tel.temp_deci_c = static_cast<int16_t>(readLe16(&buf[13]));
     out_tel.cycle_count = readLe16(&buf[15]);
     out_tel.lock_flags = buf[17];
-    out_tel.interlock_closed = (buf[18] & 0x01U) != 0U;
     out_tel.adapter_fault = (buf[18] & 0x02U) != 0U;
     out_tel.temp_state = static_cast<uint8_t>((buf[18] >> 2U) & 0x03U);
     return true;
-}
-
-bool SmartAdapterProxy::commandLocalHvBoost(bool enable, uint16_t target_mv,
-                                            uint16_t vin_mv) {
-    // Frame: reg|on|target_le16|vin_le16|crc — vin_mv is the base's measured
-    // VIN_BUS (adapter Rev B has no VBUS sense pad); adapter re-validates and
-    // drops boost after 1 s without a refresh.
-    uint8_t frame[7]{};
-    frame[0] = kRegHvBoost;
-    frame[1] = enable ? 1U : 0U;
-    frame[2] = static_cast<uint8_t>(target_mv & 0xFFU);
-    frame[3] = static_cast<uint8_t>((target_mv >> 8U) & 0xFFU);
-    frame[4] = static_cast<uint8_t>(vin_mv & 0xFFU);
-    frame[5] = static_cast<uint8_t>((vin_mv >> 8U) & 0xFFU);
-    frame[6] = crc8(frame, 6U);
-    return bus_.write(kAdapterMcuAddr, frame, sizeof(frame));
 }
 
 bool SmartAdapterProxy::commandBalanceMask(uint8_t cell_mask) {

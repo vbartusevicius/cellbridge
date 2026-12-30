@@ -76,7 +76,7 @@ def test_docking_pushes_the_hooks_aside(carrier) -> None:
     lever = latch.lever()
     for distance in (3.4, 3.0, 2.6, 2.2):  # the tongue slides along the slope of the hook
         lowered = down(carrier, distance)
-        needed = next(a / 100 for a in range(0, 14) if overlap(lowered, latch.swing(lever, a / 100).val()) < 1e-3)
+        needed = next(a / 100 for a in range(14) if overlap(lowered, latch.swing(lever, a / 100).val()) < 1e-3)
         assert needed <= latch.RELEASE_ANGLE
     faces = [f.normalAt() for f in lever.val().Faces()]
     assert any(n.y < -0.5 and n.z < -0.5 for n in faces), "the hook needs its slope towards the adapter"

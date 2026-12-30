@@ -17,23 +17,22 @@
 - item: HiKOKI / Hitachi 18V BSL & 36V MultiVolt
   qty: 1
   part: '339383'
-  description: "5-Blade Tool/Charger-Side BSL/MV Terminal Block (w/ C+ Wake Blade)\
-    \ \u2014 Clamped in 2-Piece Shell"
+  description: "7-Contact Charger-Side BSL/MV Terminal Block \u2014 Clamped in 2-Piece\
+    \ Shell"
   source: HiKOKI OEM Spare Parts (hikoki-powertools.eu); AliExpress / eBay 'Hitachi
     HiKOKI 18V 36V battery terminal block'
 - item: DeWalt 20V MAX XR & 60V FlexVolt
   qty: 1
   part: N438683
-  description: "8-Contact Tool/Charger Terminal Block + Mechanical FlexVolt Slide\
-    \ Boss \u2014 Clamped in 2-Piece Shell"
+  description: "8-Contact 20 V Tool/Charger Terminal Block \u2014 Clamped in 2-Piece\
+    \ Shell"
   source: DeWalt ServiceNet (servicenet.dewalt.com); Amazon / eBay 'DeWalt N438683
-    FlexVolt terminal block'
-- item: "Dyson V7 / V8 (Dedicated Bayonet \u2014 V10/V11/V15 Require Separate Lower\
-    \ Shoe)"
+    terminal block'
+- item: Dyson V6 / V7 / V8
   qty: 1
-  part: 967834-02
-  description: 4-Contact V7/V8 Pistol-Grip Bayonet Terminal Block + Optional 7-Wire
-    Internal 6S Probe
+  part: NOT-SELECTED
+  description: "2-Contact V6/V7/V8 Tool-Side Terminals \u2014 Clamped in 2-Piece Shell;\
+    \ 6 wires to the cells of an opened pack"
   source: AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'; eBay 'Dyson
     V7 V8 replacement battery dock connector'
 - item: Screws and wires of one adapter

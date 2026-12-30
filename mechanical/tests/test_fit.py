@@ -486,50 +486,6 @@ def test_display_module_clears_base_parts(envelopes, base_parts) -> None:
     assert not clashes, "Display module clashes with base parts:\n" + "\n".join(clashes)
 
 
-# =========================================================================
-# DeWalt FlexVolt interlock (Omron D2F-01F data sheet: pin plunger dimensions and operating characteristics)
-# =========================================================================
-
-def test_flexvolt_interlock_switch_fits_and_operates(envelopes, adapter_parts) -> None:
-    import adapters as ad
-
-    up, lo = (wp.val() for wp in adapter_parts["adapter_dewalt_20v_60v"])
-    rod, cap = ad.build_flexvolt_push_rod().val(), ad.build_flexvolt_spring_cap().val()
-
-    def box(dx, dy, z0, z1, cx):
-        return cq.Workplane("XY").box(dx, dy, z1 - z0, centered=(True, True, False)).translate((cx, 0, z0)).val()
-
-    cx = ad.FV_X + ad.FV_BODY_DX
-    switch = box(12.95, 5.95, -18.25, -11.75, cx)                       # body at its upper tolerance
-    leads = box(11.0, 1.0, -11.75, -8.25, cx)
-    boards = [_adapter_part_box(p) for p in envelopes["boards"]["dewalt_20v_60v"]["parts"]]
-    for name, body in (("switch", switch), ("leads", leads), ("rod", rod), ("cap", cap)):
-        for shell in (up, lo, *boards):
-            inter = shell.intersect(body)
-            assert (inter.Volume() if inter is not None else 0.0) < 0.05, f"{name} clashes"
-    assert min(b.distance(leads) for b in boards) > 1.0
-    for dx in ad.FV_HOLES_DX:                                           # both M2 pins pass both cradle walls
-        for y in (-4.3, 4.3):
-            assert not lo.isInside(cq.Vector(ad.FV_X + dx, y, -13.25)) and lo.isInside(cq.Vector(ad.FV_X + dx, y, -14.8))
-    # rod and cap can't fall out, slide freely, and are loaded from the switch side
-    assert lo.intersect(rod.translate(cq.Vector(0, 0, -0.3))).Volume() > 0.5
-    for body in (rod, cap):
-        for dz in (1, 5, 9):
-            inter = lo.intersect(body.translate(cq.Vector(0, 0, dz)))
-            assert (inter.Volume() if inter is not None else 0.0) < 0.05
-    # function, both ends of the OP tolerance, spring rate +/-40 %
-    axis, rest_top = -13.25, cap.BoundingBox().zmax
-    assert rest_top < axis - 5.8 - 0.5, "switch must be free without a pack"
-    turns, wire, d_mean = 4.0, 0.4, 3.6
-    rate = 70000 * wire**4 / (8 * d_mean**3 * turns)                    # N/mm, stainless
-    solid = (turns + 2) * wire
-    for op in (5.2, 5.8):
-        gap = (axis - op) - rest_top
-        for tol in (0.6, 1.0):
-            assert (ad.FV_REACH - gap) * rate * tol > 0.74, "spring must force the plunger past OP"
-        assert ad.FV_SPRING_L - (ad.FV_REACH - gap) > solid, "spring bottoms: the pack would crush the switch"
-
-
 def test_lid_goes_on_and_display_goes_in(base_parts) -> None:
     """Display board and glass travel straight up into the lid; the lid then travels straight down onto the tray."""
     tray, lid = (base_parts[f"cellbridge_base_{n}"].val() for n in ("tray", "lid"))

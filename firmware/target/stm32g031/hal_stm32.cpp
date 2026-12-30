@@ -4,10 +4,6 @@
 #include "hal_stm32.h"
 #include "stm32g031xx.h"
 
-#ifndef ADAPTER_BRAND
-#define ADAPTER_BRAND 0
-#endif
-
 #include <cstddef>
 
 volatile uint32_t g_ms;
@@ -27,12 +23,6 @@ void gpioOutputLow(const apins::GpioRef& g) {   // open-drain-safe: write 0 firs
     GPIO_TypeDef* p = portOf(g.port);
     p->BRR = 1U << g.pin;                       // drive low BEFORE enabling
     p->MODER = (p->MODER & ~(3UL << (g.pin * 2U))) | (1UL << (g.pin * 2U));
-}
-void gpioInput(const apins::GpioRef& g, bool pullup) {
-    GPIO_TypeDef* p = portOf(g.port);
-    p->MODER &= ~(3UL << (g.pin * 2U));
-    p->PUPDR = (p->PUPDR & ~(3UL << (g.pin * 2U))) |
-               (static_cast<uint32_t>(pullup ? 1U : 0U) << (g.pin * 2U));
 }
 void gpioAnalog(const apins::GpioRef& g) {
     GPIO_TypeDef* p = portOf(g.port);
@@ -184,20 +174,32 @@ extern "C" void Tim2_Irq() {
 }
 
 // ---------------------------------------------------------------------------
-// USART2 TX (PA2, AF1) — vendor line for Milwaukee/HiKOKI. PA3 can no longer
-// be RX (it is pull-up-only for ROM-boot safety, AN2606 p.258); Milwaukee RX
-// is the PA1 TIM2_CH2 capture software UART above. Vendor ops EXPERIMENTAL.
+// USART2 TX (PA2, AF1), 8N2 — Milwaukee J2. PA3 can never be RX (it is
+// pull-up-only for ROM-boot safety, AN2606 p.258); the receive side is the PA1
+// TIM2_CH2 capture software UART above. Vendor ops EXPERIMENTAL.
 // ---------------------------------------------------------------------------
-void usart2Init(uint32_t baud) {
+namespace {
+constexpr uint32_t kMilwaukeeBaud = 4800U;
+
+void usart2Start(uint32_t baud) {
     RCC->APBENR1 |= RCC_APBENR1_USART2EN;
-    GPIOA->MODER = (GPIOA->MODER & ~(3UL << 4U)) | (2UL << 4U);   // PA2 AF
-    GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFUL << 8U)) | (1UL << 8U);
     USART2->BRR = 16000000U / baud;
+    USART2->CR2 = USART_CR2_STOP_1;            // two stop bits
     USART2->CR1 = USART_CR1_UE | USART_CR1_TE;
-#if ADAPTER_BRAND == 1
-    uartRxCaptureInit(apins::P8, baud);        // MIL_RXD = pad8 = PA1
-#endif
+    GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFUL << 8U)) | (1UL << 8U);
+    GPIOA->MODER = (GPIOA->MODER & ~(3UL << 4U)) | (2UL << 4U);   // PA2 AF: the line idles high from here
 }
+
+// The pins become plain outputs again: an idle UART would hold J2 of a Milwaukee pack high.
+void releaseDataLines(const cellbridge::adapter::BrandIo& io) {
+    for (uint8_t i = 0; i < io.driver_count; ++i) { gpioOutputLow(io.drivers[i]); }
+    if (io.uart_rx.port != 0xFF) {
+        TIM2->DIER &= ~TIM_DIER_CC2IE;
+        USART2->CR1 = 0;
+    }
+}
+}  // namespace
+
 extern "C" void Usart2_Irq() {
     if ((USART2->ISR & USART_ISR_RXNE_RXFNE) != 0U) { (void)USART2->RDR; }
 }
@@ -238,10 +240,9 @@ uint16_t adcReadMv(uint8_t ch) {
     return static_cast<uint16_t>((ADC1->DR * 3300U) / 4095U);  // reading DR clears EOC
 }
 
-// NTC 10k/Beta=3950 to 3.3 V pull-up: R = Rpu * mv/(3300-mv); LUT interp.
-int16_t ntcDeciC(uint16_t mv) {
-    if (mv == 0U || mv >= 3300U) { return -400; }
-    const uint32_t r_ohm = (10000U * mv) / (3300U - mv);
+namespace {
+// NTC 10k at 25 C, Beta 3950
+int16_t ntcDeciC(uint32_t r_ohm) {
     static const uint32_t kLut[] = {
         // R (ohm) @ -20,-10,0,10,20,25,30,40,50,60,70,80 C
         97000, 55300, 33000, 19900, 12490, 10000, 8057, 5330, 3605, 2490, 1753, 1258,
@@ -258,70 +259,72 @@ int16_t ntcDeciC(uint16_t mv) {
     }
     return kTemp[11];
 }
+}  // namespace
 
 namespace cellbridge::adapter {
 
+Temperature pulledUpNtc(uint16_t pin_mv) {
+    constexpr uint32_t kPullUpOhm = 10000U, kRailMv = 3300U;
+    constexpr uint16_t kOpenMv = 3220U, kShortMv = 80U;
+    if (pin_mv >= kOpenMv) { return {TempState::kOpen, 0}; }
+    if (pin_mv <= kShortMv) { return {TempState::kShort, 0}; }
+    return {TempState::kOk, ntcDeciC((kPullUpOhm * pin_mv) / (kRailMv - pin_mv))};
+}
+
+Temperature packSideNtc(uint16_t pack_pin_mv, uint16_t contact_pin_mv) {
+    constexpr int32_t kDividerOhm = 27000 + 2200;
+    constexpr int32_t kPackSeriesOhm = 100;     // inside the pack, in series with the thermistor
+    constexpr int32_t kShortOhm = 500;          // the thermistor has more up to 110 C
+    constexpr uint16_t kPackPresentMv = 340U;   // 4.5 V at B+
+    constexpr uint16_t kOpenMv = 10U;
+    if (pack_pin_mv < kPackPresentMv) { return {}; }
+    if (contact_pin_mv <= kOpenMv) { return {TempState::kOpen, 0}; }
+    const int32_t drop_mv = static_cast<int32_t>(pack_pin_mv) - contact_pin_mv;
+    const int32_t ntc_ohm = kDividerOhm * drop_mv / contact_pin_mv - kPackSeriesOhm;
+    if (ntc_ohm < kShortOhm) { return {TempState::kShort, 0}; }
+    return {TempState::kOk, ntcDeciC(static_cast<uint32_t>(ntc_ohm))};
+}
+
 void Stm32AdapterHal::init() {
     allOutputsOff();
-    if (bst_.port != 0xFF) { gpioOutputLow(bst_); }
-    if (tx_gate_.port != 0xFF) { gpioOutputLow(tx_gate_); }
-    for (uint8_t i = 0; i < bleed_count_; ++i) { gpioOutputLow(bleed_[i]); }
-    for (uint8_t i = 0; i < tap_count_; ++i) {
-        // PA13 = SWDIO: stay in reset state until lateAnalogInit() (post
-        // start-up) so SWD remains attachable early in boot.
-        if (taps_[i].port == 0U && taps_[i].pin == 13U) { continue; }
-        gpioAnalog(taps_[i]);
-    }
-    if (th_.port != 0xFF) { gpioAnalog(th_); }
-    if (vin_.port != 0xFF) { gpioAnalog(vin_); }
-    if (ilock_.port != 0xFF) { gpioInput(ilock_, true); }
+    for (uint8_t i = 0; i < io_.bleed_count; ++i) { gpioOutputLow(io_.bleed[i]); }
+    for (uint8_t i = 0; i < io_.tap_count; ++i) { gpioAnalog(io_.taps[i]); }
+    if (io_.th_ntc.port != 0xFF) { gpioAnalog(io_.th_ntc); }
+    if (io_.pack_sense.port != 0xFF) { gpioAnalog(io_.pack_sense); }
     // ADAPT_INT_N (PC15): open-drain, released high = no fault at boot
     GPIOC->OTYPER |= 1U << 15;
     GPIOC->BSRR = 1U << 15;
     GPIOC->MODER = (GPIOC->MODER & ~(3UL << 30U)) | (1UL << 30U);
 }
 
-void Stm32AdapterHal::lateAnalogInit() {
-    for (uint8_t i = 0; i < tap_count_; ++i) {
-        if (taps_[i].port == 0U && taps_[i].pin == 13U) { gpioAnalog(taps_[i]); }
-    }
-}
-
 uint16_t Stm32AdapterHal::readCellTapMv(uint8_t tap) {
-    if (tap >= tap_count_) { return 0; }
-    return adcReadMv(taps_[tap].adc_ch);
+    if (tap >= io_.tap_count) { return 0; }
+    return adcReadMv(io_.taps[tap].adc_ch);
 }
-int16_t Stm32AdapterHal::readTempDeciC() { return ntcDeciC(adcReadMv(th_.adc_ch)); }
-uint8_t Stm32AdapterHal::readTempState() {
-    if (th_.adc_ch == 0xFFU) { return 0U; }            // brand has no NTC pad
-    const uint16_t mv = adcReadMv(th_.adc_ch);
-    if (mv >= 3220U) { return 2U; }                    // near pull-up rail: open
-    if (mv <= 80U) { return 3U; }                      // near GND: short circuit
-    return 1U;
-}
-bool Stm32AdapterHal::interlockClosed() {
-    if (ilock_.port == 0xFF) { return true; }
-    return !gpioGet(ilock_);                   // switch closed = to GND
-}
-void Stm32AdapterHal::setBoostEnable(bool on) {
-    if (bst_.port != 0xFF) { gpioSet(bst_, on); }
+Temperature Stm32AdapterHal::readTemperature() {
+    if (io_.th_ntc.port == 0xFF) { return {}; }
+    const uint16_t contact_mv = adcReadMv(io_.th_ntc.adc_ch);
+    return io_.pack_sense.port == 0xFF ? pulledUpNtc(contact_mv)
+                                       : packSideNtc(adcReadMv(io_.pack_sense.adc_ch), contact_mv);
 }
 void Stm32AdapterHal::setBleedMask(uint8_t mask) {
-    for (uint8_t i = 0; i < bleed_count_; ++i) {
-        gpioSet(bleed_[i], (mask & (1U << i)) != 0U);
+    for (uint8_t i = 0; i < io_.bleed_count; ++i) {
+        gpioSet(io_.bleed[i], (mask & (1U << i)) != 0U);
     }
 }
 void Stm32AdapterHal::setVendorLineDrive(uint8_t line, bool on) {
-    if (line == 2U && !usart_on_) {
-        usart2Init(on ? 9600U : 4800U);
-        usart_on_ = on;
+    if (line != 2U) { return; }                // the 1-Wire drive is not written yet
+    if (on) {
+        usart2Start(kMilwaukeeBaud);
+        uartRxCaptureInit(io_.uart_rx, kMilwaukeeBaud);
+    } else {
+        releaseDataLines(io_);
     }
-    // 1-Wire bitbang drive arrives with the vendor-line task (experimental)
 }
 void Stm32AdapterHal::raiseFaultIrq() { GPIOC->BRR = 1U << 15; }
 void Stm32AdapterHal::allOutputsOff() {
-    if (bst_.port != 0xFF) { gpioSet(bst_, false); }
-    for (uint8_t i = 0; i < bleed_count_; ++i) { gpioSet(bleed_[i], false); }
+    releaseDataLines(io_);
+    for (uint8_t i = 0; i < io_.bleed_count; ++i) { gpioSet(io_.bleed[i], false); }
     GPIOC->BSRR = 1U << 15;
 }
 uint32_t Stm32AdapterHal::millis() const { return g_ms; }

@@ -18,7 +18,6 @@ public:
     // HV-sense ADC cannot measure (channel fault) — never a fake 0/25 V.
     [[nodiscard]] virtual bool isExternal24VPresent() const = 0;
     [[nodiscard]] virtual bool isHardwareFaultLatched() const = 0;
-    [[nodiscard]] virtual bool isFlexVoltInterlockClosed() const = 0;
     virtual void setHvContactor(bool enable) = 0;
     virtual void setWakeTrickleCurrent(bool enable) = 0;
     virtual void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) = 0;

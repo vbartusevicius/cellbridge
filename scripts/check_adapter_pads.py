@@ -22,33 +22,32 @@ EXPECTED = {
     },
     "milwaukee_m18": {
         1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
-        6: "ADAPT_NRST", 7: "MIL_TH_ID", 8: "MIL_RXD", 9: "MIL_TXD",
-        10: "PA3_PU", 11: "MIL_SLP_N", 12: "MIL_J1_WAKE",
+        6: "ADAPT_NRST", 8: "MIL_RXD", 9: "MIL_TXD", 10: "PA3_PU",
         19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
     "hikoki_multivolt": {
         1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
-        6: "ADAPT_NRST", 7: "HIK_T_NTC", 9: "HIK_LD_DATA_MCU",
-        10: "PA3_PU", 11: "BST_EN", 19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
+        6: "ADAPT_NRST", 7: "HIK_LD_RX", 8: "HIK_T_RX", 9: "HIK_V_TX",
+        10: "PA3_PU", 11: "HIK_LS_TX", 12: "HIK_V_RX", 13: "HIK_LS_RX",
+        19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
     "dewalt_20v_60v": {
-        1: "I2C_DOCK_SDA", 2: "BST_EN", 3: "ADAPT_INT_N", 4: "ADAPT_3V3",
+        1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3",
         5: "SGND", 6: "ADAPT_NRST", 7: "ADC_C1", 8: "ADC_C2", 9: "ADC_C3",
         10: "PA3_PU", 11: "BLD_1", 12: "BLD_2", 13: "BLD_3", 14: "BLD_4",
-        15: "DW_FV_SW", 16: "DW_TH", 17: "DW_ID", 18: "ADC_C4",
+        15: "ADC_C4", 16: "DW_TH_SNS", 17: "DW_BP_SNS",
         19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
     "dyson_v6_v15": {
         1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
-        6: "ADAPT_NRST", 7: "DYS_TH", 8: "DYS_DATA_MCU", 9: "DYS_C1_SNS",
+        6: "ADAPT_NRST", 9: "DYS_C1_SNS",
         10: "PA3_PU", 11: "DYS_C3_SNS", 12: "DYS_C4_SNS", 13: "DYS_C5_SNS",
         14: "DYS_C2_SNS", 19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
 }
 
 # Firmware pads used per brand: all P<pad> refs in main.cpp's per-brand kIo
-# row + referenced kTaps*/kBleed* arrays.
-BRAND_ORDER = ["makita", "milwaukee", "hikoki", "dewalt", "dyson"]
+# row + referenced kTaps*/kBleed*/kDrivers* arrays.
 
 
 def board_pads(pcb: Path) -> dict:
@@ -78,15 +77,9 @@ def firmware_pads(main_cpp: Path) -> dict:
     rows = re.findall(r"/\*(\w+)\*/\s*\{([^}]+)\}", s)
     for brand, row in rows:
         pads = {int(p) for p in re.findall(r"apins::P(\d+)", row)}
-        for var in re.findall(r"\b(kTaps\w+|kBleed\w+)\b", row):
+        for var in re.findall(r"\b(kTaps\w+|kBleed\w+|kDrivers\w+)\b", row):
             pads |= arrays.get(var, set())
         out[brand] = pads
-    # hal_stm32.cpp: pads used inside `#if ADAPTER_BRAND == N` blocks
-    hal = (main_cpp.parent / "hal_stm32.cpp").read_text()
-    for m in re.finditer(r"#if\s+ADAPTER_BRAND\s*==\s*(\d+)(.*?)#endif", hal, re.DOTALL):
-        brand = BRAND_ORDER[int(m.group(1))]
-        out.setdefault(brand, set()).update(
-            int(p) for p in re.findall(r"apins::P(\d+)", m.group(2)))
     return out
 
 

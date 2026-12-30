@@ -13,7 +13,6 @@ and the block with a caliper before printing.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,6 +36,7 @@ BAFFLE_L = 2.0
 BOARD_TOP_Z = -2.9
 BOARD_T = 1.6
 BOARD_BAY = (67.0, 44.5)
+BOARD_HOLES = (26.2, 15.2)          # half the pitch of the screw holes
 BOARD_CUT = 2.5                      # cut corner of the board, KiCad top right
 
 TERMINAL_CLAMP_T = 3.0
@@ -44,20 +44,6 @@ TERMINAL_CLAMP_Y = 52.0
 TERMINAL_SHOULDER = 4.0              # height of the block's shoulder above its seat: measure the real block
 TERMINAL_SEAT_MIN = 4.0              # a lower shoulder gets feet on the clamp, a higher one a deeper seat
 
-
-# DeWalt FlexVolt interlock: Omron D2F-01F, plunger down, two M2 pins through its 2 mm holes (Omron D2F data sheet, pin
-# plunger model D2F-01F: OP 5.5 +/-0.3, face 5.0 from the hole axis, PT <= 0.5, OT >= 0.25, OF <= 0.74 N, plunger 1.3 from one hole).
-# Pack -> rod -> 0.4 x 4.0 x 5 mm steel spring -> cap -> plunger: the spring takes up the pack travel the switch can't.
-FV_X = 4.0
-FV_BODY = (12.8, 5.8, 6.5)
-FV_BODY_DX = 1.95                  # body centre from the plunger axis
-FV_HOLES_DX = (-1.3, 5.2)
-FV_AXIS = 5.0                      # plunger face to hole axis
-FV_FACE_Z = -18.25                 # switch face on the cradle floor
-FV_BOSS_Z = -31.0                  # lower end of the boss on the shoe
-FV_LIP_Z = -28.8                   # retaining lip in the boss
-FV_HEAD, FV_SPRING_L, FV_CAP = 2.0, 5.0, 2.0
-FV_REACH = 2.5                     # stem beyond the boss = rod travel when the pack is on
 
 
 @dataclass(frozen=True)
@@ -78,8 +64,6 @@ class AdapterSpec:
     n_blades: int = 5      # Full vendor charger/tool blade count (all pins passed through to Base PCB!)
     pocket_x_mm: float = -18.0  # X center of clamped OEM terminal pocket (0.0 for centered Dyson bayonet)
     has_rear_stop: bool = True
-    has_flexvolt_interlock: bool = False
-    board_corner_cut: bool = False   # only boards laid out after 2026-12-30 have it
 
 
 ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
@@ -98,7 +82,6 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_l_mm=14.0,
         blade_span_mm=31.0,
         n_blades=6,  # Full Makita charger-side: B+, Yellow/Star, 1-Wire DATA, TH, CHG_EN, B-
-        board_corner_cut=True,
     ),
     AdapterSpec(
         slug="adapter_milwaukee_m18",
@@ -114,7 +97,7 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_w_mm=39.0,
         pocket_l_mm=14.5,
         blade_span_mm=34.0,
-        n_blades=5,  # Full M18: B+, J1, J2, TH/ID, B-
+        n_blades=5,  # B+, J1, C (unwired), J2, B-
     ),
     AdapterSpec(
         slug="adapter_hikoki_multivolt",
@@ -130,7 +113,7 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_w_mm=37.5,
         pocket_l_mm=14.5,
         blade_span_mm=32.5,
-        n_blades=5,  # Full HiKOKI: B+, C+ (42V Wake), T, LD/DATA, B-
+        n_blades=7,  # C+ (unwired), B+, T, V, LS, B-, LD
         has_rear_stop=False,  # Open-ended for tall BSL36B18 8.0Ah overhang
     ),
     AdapterSpec(
@@ -147,8 +130,7 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_w_mm=38.0,
         pocket_l_mm=15.0,
         blade_span_mm=33.6,
-        n_blades=8,  # Full DeWalt XR/FlexVolt: B+, C1, C2, C3, C4, ID, TH, B-
-        has_flexvolt_interlock=True,
+        n_blades=8,  # B+, C1, C2, C3, C4, ID (unwired), TH, B-
     ),
     AdapterSpec(
         slug="adapter_dyson_v6_v15",
@@ -164,7 +146,7 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_w_mm=26.0,
         pocket_l_mm=14.0,
         blade_span_mm=18.0,
-        n_blades=4,  # Full Dyson V7/V8: B+, DATA/CHG, TH/TRIG, B-
+        n_blades=2,  # B+, B-
         pocket_x_mm=0.0,  # Centered inside 33x36 mm Dyson V7/V8 bayonet bore!
     ),
 )
@@ -182,12 +164,6 @@ def _clamp_x(spec: AdapterSpec) -> tuple[float, float]:
 
 def _slab(x0: float, x1: float, width_y: float, z0: float, z1: float) -> cq.Workplane:
     return cq.Workplane("XY").box(x1 - x0, width_y, z1 - z0, centered=(False, True, False)).translate((x0, 0.0, z0))
-
-
-def _board_holes(spec: AdapterSpec) -> tuple[float, float]:
-    """Half the pitch of the board's screw holes: 60 x 38 or 64 x 42 mm boards."""
-    boards = json.loads((ROOT / "mechanical" / "cad" / "board_envelopes.json").read_text())["boards"]
-    return (28.2, 17.2) if boards[spec.slug.replace("adapter_", "")]["outline"]["width"] >= 63.0 else (26.2, 15.2)
 
 
 def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
@@ -216,7 +192,7 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
     body = body.cut(board_bay).cut(parts_room).union(dock.posts(-2.6).cut(board_bay)).cut(socket_port)
 
     # Bosses for M2.5x6 thread-forming screws, from the board to the top of the neck
-    bx_pitch, by_pitch = _board_holes(spec)
+    bx_pitch, by_pitch = BOARD_HOLES
     for sx in (-bx_pitch, bx_pitch):
         for sy in (-by_pitch, by_pitch):
             boss = (
@@ -235,19 +211,18 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
             )
             body = body.union(boss.cut(dock.stops(z_top, 9.0, grow=dock.STOP_GAP))).cut(bore)
 
-    if spec.board_corner_cut:
-        # A board turned by 180 degrees hits this filler with its uncut corner
-        edge_x, edge_y = bx_pitch + 3.8, by_pitch + 3.8
-        corner = BOARD_BAY[0] / 2 + 0.5, BOARD_BAY[1] / 2 + 0.5
-        reach = BOARD_CUT - 0.5 * 2**0.5
-        filler = (
-            cq.Workplane("XY")
-            .workplane(offset=z_split)
-            .polyline([(edge_x - reach, corner[1]), (edge_x - reach, edge_y), (edge_x, edge_y - reach), (corner[0], edge_y - reach), corner])
-            .close()
-            .extrude(-2.6 - z_split + 0.2)
-        )
-        body = body.union(filler)
+    # A board turned by 180 degrees hits this filler with its uncut corner
+    edge_x, edge_y = bx_pitch + 3.8, by_pitch + 3.8
+    corner = BOARD_BAY[0] / 2 + 0.5, BOARD_BAY[1] / 2 + 0.5
+    reach = BOARD_CUT - 0.5 * 2**0.5
+    filler = (
+        cq.Workplane("XY")
+        .workplane(offset=z_split)
+        .polyline([(edge_x - reach, corner[1]), (edge_x - reach, edge_y), (edge_x, edge_y - reach), (corner[0], edge_y - reach), corner])
+        .close()
+        .extrude(-2.6 - z_split + 0.2)
+    )
+    body = body.union(filler)
 
     for bx, by in CLAMP_BOLTS:
         at = cq.Workplane("XY").center(bx, by)
@@ -396,7 +371,7 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
             .center(rail_len / 2.0 - 2.0, 0.0)
             .box(4.0, spec.rail_outer_mm + 2.0 * wall_t, drop_h + 0.5, centered=(True, True, False))
         )
-        # Center relief in rear stop so DeWalt terminals / FlexVolt switch never bind
+        # Relief in the rear stop for the terminals
         stop_relief = (
             cq.Workplane("XY")
             .workplane(offset=z_bot - drop_h - 0.5)
@@ -444,34 +419,6 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
             )
             shoe = shoe.union(rear_stop)
 
-    # DeWalt 60V FlexVolt Downward Mechanical Interlock Boss (depresses pack slide-switch BEFORE C1-C3 mate!)
-    if spec.has_flexvolt_interlock:
-        fv_boss = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 8.5)
-            .center(4.0, 0.0)
-            .box(8.0, 6.0, 9.0, centered=(True, True, False))
-        )
-        cradle = (
-            cq.Workplane("XY")
-            .workplane(offset=FV_FACE_Z - 0.5)
-            .center(FV_X + FV_BODY_DX, 0.0)
-            .box(FV_BODY[0] + 4.4, FV_BODY[1] + 4.4, FV_BODY[2] + 0.5, centered=(True, True, False))
-        )
-        seat = (
-            cq.Workplane("XY")
-            .workplane(offset=FV_FACE_Z)
-            .center(FV_X + FV_BODY_DX, 0.0)
-            .box(FV_BODY[0] + 0.4, FV_BODY[1] + 0.4, 12.0, centered=(True, True, False))
-        )
-        shoe = shoe.union(fv_boss).union(cradle).cut(seat)
-        for z0, z1, r in ((FV_LIP_Z, FV_FACE_Z + 0.1, 2.2), (FV_BOSS_Z - 0.5, FV_LIP_Z + 0.1, 1.7)):
-            shoe = shoe.cut(cq.Workplane("XY").workplane(offset=z0).center(FV_X, 0.0).circle(r).extrude(z1 - z0))
-        for hole_dx in FV_HOLES_DX:
-            shoe = shoe.cut(
-                cq.Workplane("XZ").workplane(offset=-10.0).center(FV_X + hole_dx, FV_FACE_Z + FV_AXIS).circle(1.05).extrude(20.0)
-            )
-
     for bx, by in CLAMP_BOLTS:
         shoe = shoe.cut(cq.Workplane("XY").workplane(offset=z_top - INSERT_LEN - 1.0).center(bx, by).circle(INSERT_R).extrude(20.0))
 
@@ -517,21 +464,6 @@ def build_reference_battery_pack() -> cq.Workplane:
     return pack.union(deck)
 
 
-def build_flexvolt_push_rod() -> cq.Workplane:
-    """Push rod at rest: dia 4 head on the boss lip, dia 3 stem FV_REACH proud of the boss.
-
-    FV_REACH is an estimate: check it on a real 60 V and a real 20 V pack and reprint the rod if needed.
-    """
-    stem = cq.Workplane("XY").workplane(offset=FV_BOSS_Z - FV_REACH).center(FV_X, 0.0).circle(1.5).extrude(FV_LIP_Z - FV_BOSS_Z + FV_REACH)
-    head = cq.Workplane("XY").workplane(offset=FV_LIP_Z).center(FV_X, 0.0).circle(2.0).extrude(FV_HEAD)
-    return stem.union(head)
-
-
-def build_flexvolt_spring_cap() -> cq.Workplane:
-    """Disc between the spring and the switch plunger, at rest."""
-    return cq.Workplane("XY").workplane(offset=FV_LIP_Z + FV_HEAD + FV_SPRING_L).center(FV_X, 0.0).circle(2.0).extrude(FV_CAP)
-
-
 def export_all_adapters() -> list[Path]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     REL_DIR.mkdir(parents=True, exist_ok=True)
@@ -545,11 +477,6 @@ def export_all_adapters() -> list[Path]:
             cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}{suffix}.step"))
             cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}{suffix}.stl"))
             written.append(step_p)
-    for name, wp in (("dewalt_flexvolt_push_rod", build_flexvolt_push_rod()), ("dewalt_flexvolt_spring_cap", build_flexvolt_spring_cap())):
-        for ext in (".step", ".stl"):
-            cq.exporters.export(wp, str(OUT_DIR / f"{name}{ext}"))
-            cq.exporters.export(wp, str(REL_DIR / f"{name}{ext}"))
-        written.append(OUT_DIR / f"{name}.step")
     print(f"Exported {len(ADAPTER_SPECS)} brand adapters ({len(written)} STEPs) to {OUT_DIR}")
     return written
 

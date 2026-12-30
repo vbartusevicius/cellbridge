@@ -12,7 +12,7 @@ import cadquery as cq
 FOLDER = Path(__file__).resolve().parent
 BOARD_THICKNESS = 1.6
 WIRE_PITCH = 2.5
-WIRE_COUNTS = (2, 3, 4, 6, 7)
+WIRE_COUNTS = (2, 4, 5, 6)
 
 Part = tuple[cq.Workplane, cq.Color]
 
@@ -70,13 +70,6 @@ def fuse_2410() -> list[Part]:
     return [(block(length - 2 * cap, side - 0.1, side - 0.1), IVORY), (merged(caps), SILVER)]
 
 
-def inductor_ynr1050() -> list[Part]:
-    """YNR1050 datasheet p. 1: 10 x 10 x 5.0 max."""
-    body = block(10.0, 10.0, 4.6, (0, 0, 0.4)).edges("|Z").chamfer(1.5)
-    contacts = [block(1.6, 5.0, 0.4, (sign * 4.1, 0, 0)) for sign in (-1, 1)]
-    return [(body, CHARCOAL), (merged(contacts), SILVER)]
-
-
 def led_sk6805_ec20() -> list[Part]:
     """2.0 x 2.0 x 0.75; the dot is on pad 1 (KiCad -0.65, +0.6)."""
     dot = cq.Workplane("XY").circle(0.15).extrude(0.02).translate((-0.75, -0.75, 0.75))
@@ -106,7 +99,6 @@ def main() -> None:
     models = {
         "Fuse_1812": fuse_1812(),
         "Fuse_JFC2410": fuse_2410(),
-        "Inductor_YNR1050": inductor_ynr1050(),
         "LED_SK6805-EC20": led_sk6805_ec20(),
         "Button_TS-1187A": button_ts1187a(),
         "USB_C_TYPE-C-31-M-12": usb_c_type_c_31_m_12(),

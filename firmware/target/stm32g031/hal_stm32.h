@@ -10,37 +10,41 @@ extern cellbridge::adapter::I2cMailbox* g_mailbox;
 void i2cInit(uint8_t addr7);
 void tim2Init();
 void adcInit();
-void usart2Init(uint32_t baud);
 // DS12992: PA1 has no USART2_RX/LPUART1_RX alternate function — Milwaukee's
 // MIL_RXD (pad8) is received via TIM2_CH2 input capture + software UART.
 void uartRxCaptureInit(const apins::GpioRef& rx, uint32_t baud);
 uint16_t adcReadMv(uint8_t ch);
-int16_t ntcDeciC(uint16_t mv);
 
 namespace cellbridge::adapter {
 
+constexpr apins::GpioRef kUnused{0xFF, 0, 0xFF};
+
+// The brand's own pads. Order of the fields = order of the rows in main.cpp.
+struct BrandIo {
+    const apins::GpioRef* taps{nullptr};
+    uint8_t tap_count{0};
+    const apins::GpioRef* bleed{nullptr};
+    uint8_t bleed_count{0};
+    const apins::GpioRef* drivers{nullptr};  // transistors on the pack's data contacts, off = low
+    uint8_t driver_count{0};
+    apins::GpioRef th_ntc{kUnused};
+    apins::GpioRef pack_sense{kUnused};      // divider on B+, only where the thermistor hangs on B+
+    apins::GpioRef uart_rx{kUnused};
+};
+
+// Thermistor from the pin to ground, 10 kOhm pull-up to 3.3 V.
+[[nodiscard]] Temperature pulledUpNtc(uint16_t pin_mv);
+// Thermistor between B+ and the contact, both seen through equal 27 kOhm / 2.2 kOhm dividers.
+[[nodiscard]] Temperature packSideNtc(uint16_t pack_pin_mv, uint16_t contact_pin_mv);
+
 class Stm32AdapterHal final : public IAdapterHal {
 public:
-    Stm32AdapterHal(const BrandConfig& /*cfg*/,
-                    const apins::GpioRef* taps, uint8_t tap_count,
-                    apins::GpioRef th_ntc, apins::GpioRef interlock,
-                    apins::GpioRef boost_en, apins::GpioRef vin_sns,
-                    const apins::GpioRef* bleed, uint8_t bleed_count,
-                    apins::GpioRef tx_gate) noexcept
-        : taps_(taps), tap_count_(tap_count), th_(th_ntc),
-          ilock_(interlock), bst_(boost_en), vin_(vin_sns),
-          bleed_(bleed), bleed_count_(bleed_count), tx_gate_(tx_gate) {}
+    explicit Stm32AdapterHal(const BrandIo& io) noexcept : io_(io) {}
 
     void init();
-    // Configure deferred analog inputs (PA13/SWDIO pads) — call only after
-    // start-up so SWD stays attachable during early boot on non-DeWalt brands.
-    void lateAnalogInit();
 
     uint16_t readCellTapMv(uint8_t tap) override;
-    int16_t readTempDeciC() override;
-    uint8_t readTempState() override;
-    bool interlockClosed() override;
-    void setBoostEnable(bool on) override;
+    Temperature readTemperature() override;
     void setBleedMask(uint8_t mask) override;
     void setVendorLineDrive(uint8_t line, bool on) override;
     void raiseFaultIrq() override;
@@ -48,16 +52,7 @@ public:
     uint32_t millis() const override;
 
 private:
-    const apins::GpioRef* taps_;
-    uint8_t tap_count_;
-    apins::GpioRef th_;
-    apins::GpioRef ilock_;
-    apins::GpioRef bst_;
-    apins::GpioRef vin_;
-    const apins::GpioRef* bleed_;
-    uint8_t bleed_count_;
-    apins::GpioRef tx_gate_;
-    bool usart_on_{false};
+    const BrandIo io_;
 };
 
 }  // namespace cellbridge::adapter

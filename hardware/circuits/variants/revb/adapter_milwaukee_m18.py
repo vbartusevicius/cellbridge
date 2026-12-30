@@ -1,62 +1,41 @@
-"""Milwaukee M18 adapter: LIN-style single-wire UART (TJA1021), wake contact and thermistor / ID."""
+"""Milwaukee M18 adapter: serial data at pack voltage. J2 carries data into the pack, J1 out of it.
+
+Sources: github.com/mnh-jansson/m18-protocol, github.com/fred314159265/m18-usb-interface.
+"""
 
 from blocks.adapter_core import adapter_core
-from parts import cap, connect, diode, make_part, res
+from blocks.pack_contact import sense_contact
+from parts import diode, fet_2n7002, pnp_mmbt5401, res
+
+
+def _j2_driver() -> None:
+    """Off is low: a pack counts J2 held high as a charge by a charger without data."""
+    fet_2n7002("Q1", gate="MIL_TXD", source="SGND", drain="MIL_DRV")
+    # Stronger than the pull-up that the ROM bootloader puts on PA2 (AN2606), so a blank MCU leaves J2 low
+    res("R3", "10k", "MIL_TXD", "SGND")
+    res("R4", "10k", "PACK_POS", "MIL_DRV_B")
+    res("R5", "22k", "MIL_DRV_B", "MIL_DRV")
+    pnp_mmbt5401("Q2", base="MIL_DRV_B", emitter="PACK_POS", collector="MIL_J2_HIGH")
+    # Two resistors share the 0.2 W of a J2 shorted to B-
+    res("R6", "4.7k", "MIL_J2_HIGH", "MIL_J2")
+    res("R7", "4.7k", "MIL_J2_HIGH", "MIL_J2")
+    res("R8", "10k", "MIL_J2", "SGND")
+    diode("D1", "SMF24A", anode="SGND", cathode="MIL_J2", lcsc="C19077514", mfr="")
 
 
 def build() -> None:
     adapter_core(
         brand_code=2,
-        mcu_nets={
-            "7": "MIL_TH_ID",
-            "8": "MIL_RXD",  # not PA3: RXD latches low after a LIN wake and would block the ROM bootloader
-            "9": "MIL_TXD",
-            "10": "PA3_PU",
-            "11": "MIL_SLP_N",
-            "12": "MIL_J1_WAKE",
-        },
-        signals=("MIL_J1_WAKE", "MIL_J2_HVUART", "MIL_TH_ID"),
+        mcu_nets={"8": "MIL_RXD", "9": "MIL_TXD", "10": "PA3_PU"},
+        # The fifth contact of the pack is for charging and can carry its voltage: it stays unwired
+        signals=("MIL_J1", "MIL_J2"),
         terminal="Milwaukee 4931465347",
     )
-    res("R4", "10k", "ADAPT_3V3", "PA3_PU")
-    transceiver = make_part(
-        "TJA1021",
-        "U3",
-        "TJA1021",
-        "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-        [
-            ("1", "RXD"),
-            ("2", "SLP_N"),
-            ("3", "WAKE_N"),
-            ("4", "TXD"),
-            ("5", "GND"),
-            ("6", "LIN"),
-            ("7", "VBAT"),
-            ("8", "INH"),
-        ],
-        mpn="TJA1021T/20/CM,118",
-        lcsc="C128810",
-        mfr="NXP",
-    )
-    connect(
-        transceiver,
-        {
-            "1": "MIL_RXD",
-            "2": "MIL_SLP_N",
-            "3": "MIL_TJ_VBAT",
-            "4": "MIL_TXD",
-            "5": "SGND",
-            "6": "MIL_J2_HVUART",
-            "7": "MIL_TJ_VBAT",
-        },
-    )
-    # Hot plugging the 24 V supply reaches about 42 V at ADAPT_VBUS; the transceiver takes 40 V at most
-    res("R3", "22R", "ADAPT_VBUS", "MIL_TJ_VBAT")
-    diode("D2", "SMBJ30A", anode="SGND", cathode="MIL_TJ_VBAT", lcsc="C113998", mfr="", footprint="Diode_SMD:D_SMB")
-    cap("C4", "100nF", "MIL_TJ_VBAT", "SGND")
-    res("R1", "4.7k", "ADAPT_3V3", "MIL_RXD")
-    res("R2", "10k", "ADAPT_3V3", "MIL_TH_ID")
-    diode("D1", "SMF24A", anode="SGND", cathode="MIL_J2_HVUART", lcsc="C19077514", mfr="")
+    res("R1", "10k", "ADAPT_3V3", "PA3_PU")
+    sense_contact("MIL_J1", "MIL_RXD", series="R2", clamp="D2")
+    # Takes the current that an idle J1 at pack voltage puts through the clamp while the MCU is off
+    res("R9", "4.7k", "ADAPT_3V3", "SGND")
+    _j2_driver()
 
 
 NET_CLASSES = {"PACK": ["PACK_POS", "PACK_NEG"]}
