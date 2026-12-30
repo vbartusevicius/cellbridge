@@ -1287,7 +1287,7 @@
 				)
 			)
 		)
-		(property "Value" "1N4148W"
+		(property "Value" "BAT46W"
 			(at 0 2.1 180)
 			(layer "F.Fab")
 			(hide yes)
@@ -3374,7 +3374,7 @@
 				)
 			)
 		)
-		(property "Value" "1N4148W"
+		(property "Value" "BAT46W"
 			(at 0 2.1 270)
 			(layer "F.Fab")
 			(hide yes)
@@ -4219,7 +4219,7 @@
 				)
 			)
 		)
-		(property "Value" "1N4148W"
+		(property "Value" "BAT46W"
 			(at 0 2.1 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -5870,7 +5870,7 @@
 				)
 			)
 		)
-		(property "Value" "1N4148W"
+		(property "Value" "BAT46W"
 			(at 0 2.1 90)
 			(layer "F.Fab")
 			(hide yes)

@@ -227,6 +227,10 @@ def diode_1n4148w(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
     return diode(ref, "1N4148W", anode=anode, cathode=cathode, lcsc="C81598", mfr="")
 
 
+def diode_bat46w(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
+    return diode(ref, "BAT46W", anode=anode, cathode=cathode, lcsc="C83152", mfr="Diodes Incorporated")
+
+
 def diode_us1m(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
     return diode(ref, "US1M", anode=anode, cathode=cathode, lcsc="C412437", mfr="", footprint="Diode_SMD:D_SMA")
 

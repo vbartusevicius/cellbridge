@@ -69,7 +69,7 @@ class AdapterSpec:
 ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
     AdapterSpec(
         slug="adapter_makita_lxt",
-        vendor="Makita 18V LXT (Full Charger-Side)",
+        vendor="Makita 18V LXT",
         oem_mpn="643832-8 / DC18RC",
         deck_len_mm=94.0,
         deck_width_mm=70.0,

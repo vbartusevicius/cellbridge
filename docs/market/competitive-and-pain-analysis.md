@@ -1,5 +1,7 @@
 # CellBridge — Competitive, OBI Ecosystem & User-Pain Analysis
 
+> This document describes the goal. What each adapter can do, and what works today, is in the [README](../../README.md#supported-batteries).
+
 *Compiled 2026-12-21 from public reverse-engineering repositories, repair forums (EEVblog, Garage Journal, DIY Solar Forum, Festool Owners Group, MyPower.cz, Badcaps, Candle Power Forums), and live retail listings.*
 
 ## 1. Software-Lock Severity Across Major Cordless Battery Brands
@@ -31,4 +33,4 @@
    - Hardware-gated `<= 85 mA` `K1` safe pre-charge wake replaces dangerous wire-jumping between live packs.
    - Cartridge-encapsulated external `5S/6S` cell-tap balancing (DeWalt 20V) + Universal Internal Balance Harness for opened Milwaukee M18 HO / Festool / Metabo packs.
 3. **Standalone Garage Verdict + Zero-App Browser Workbench:** Flush-lensed **`2.4"` SPI IPS LCD (`240×320`)** + 3× hidden through-plastic RGB LEDs + 3× C-shaped living-hinge buttons works without a phone/PC; joining the `ESP32-S3-N16R2` Wi-Fi AP or plugging USB-C opens the full live dashboard and printable **Battery Health Certificate (PDF/JSON)** for used-battery sales, fleet culling, and warranty disputes.
-4. **Hardware Safety Interlock + `16 MB` Onboard Snapshot Vault:** Mandatory CRC-32 pre-write EEPROM backup (`W25Q128`) + non-bypassable cell health gate (`>= 2.50 V/cell`, `ΔV` & temp verified) prevents garage fires and accidental BMS bricking.
+4. **Hardware Safety Interlock + `16 MB` Onboard Snapshot Vault:** Mandatory CRC-32 pre-write EEPROM backup (`MD25Q128SIG`) + non-bypassable cell health gate (`>= 2.50 V/cell`, `ΔV` & temp verified) prevents garage fires and accidental BMS bricking.

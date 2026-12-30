@@ -1,110 +1,156 @@
-# CellBridge Rev B — Universal 0–70 V Battery Diagnostic, Safe-Wake & BMS Service Instrument
+# CellBridge
 
-> **One compact `105 × 66 × 30 mm` Smart-Edge Base Console + keyed `STM32G031` swappable brand cartridges** for diagnosing, health-gated soft-lockout resetting, `<= 25 ms` hardware-guarded load-pulse resistance check, and brand-encapsulated cell balancing across **12 V, 18 V/20 V, 36 V/40 V, and 56 V/60 V FlexVolt (up to 70 V DC)** cordless battery ecosystems.
+**One tester for the cordless tool batteries of several brands.** A base with a display sits on top of the pack. A small adapter in between fits the pack's rails and contacts, and you change only the adapter for another brand.
 
-## Quickstart (Docker-First — Zero Host Tool Dependencies)
+[Supported batteries](#supported-batteries) · [How it works](#how-it-works) · [Safety](#safety) · [Boards](#boards) · [Quickstart](#quickstart-build-one) · [Development](#development) · [License](#license)
+
+![Exploded and assembled view: base, brand adapter and battery pack](docs/assets/cellbridge_stack_assembly.png)
+
+> [!IMPORTANT]
+> **This is a prototype design. No unit has been built yet.** The boards are ready for a first order, but nothing has been measured on a real battery. The firmware shows the pack's voltage only. It cannot talk to any pack yet, and it refuses the load, wake, balance and reset functions.
+
+## What it is for
+
+- **See why a pack is refused:** cell voltages, temperature, charge count and fault data, as far as the brand's pack gives them.
+- **Compare packs:** a short load pulse shows how far the voltage drops. This finds clearly weak packs; it is not a laboratory measurement.
+- **Wake a pack that is too empty for its charger**, with at most 85 mA and only while its cells are safe.
+- **Level the cells** of packs that have contacts for it (DeWalt).
+- **Work without a phone or computer:** display, three buttons and three lights. A Wi-Fi page and USB-C are there too.
+
+## Supported batteries
+
+What the hardware of each adapter is made for:
+
+| Battery | Voltage | Cell voltages | Temperature | Charge count, faults | Level the cells | Clear a lockout |
+|---|---|:---:|:---:|:---:|:---:|:---:|
+| **Makita LXT** | 18 V | over data link | sensor contact | over data link | – | some packs ¹ |
+| **Makita XGT** | 36–40 V | over data link | over data link | over data link | – | no ² |
+| **Milwaukee M18** | 18 V | over data link | over data link | over data link | – | – |
+| **HiKOKI / Hitachi MultiVolt, BSL** | 18 / 36 V | over data link ³ | over data link | over data link | – | some packs ⁴ |
+| **DeWalt 20V MAX / XR** | 20 V | **direct contacts** | sensor contact | the pack has no data | **yes** | not needed |
+| **DeWalt FlexVolt** | read as 20 V ⁵ | **direct contacts** | sensor contact | the pack has no data | **yes** | not needed |
+
+¹ Packs with an HC908 or STM32 chip. Packs with a Renesas F0513 chip or a blown fuse can only be read.<br>
+² The published reset also erases the pack's history and can ruin it, so it is left out.<br>
+³ At 36 V only five of the ten cells one by one; the other five as one voltage.<br>
+⁴ [Another project](https://github.com/TheRepairforge/PocketOBI-BSL) has cleared lockouts on about ten packs. Not written for CellBridge yet.<br>
+⁵ A FlexVolt pack gives 60 V only inside a 60 V tool.
+
+How far each one is:
+
+| Battery | Adapter board | Case of the adapter | Data link in the firmware |
+|---|---|---|---|
+| **Makita LXT** | ready to order | measure a pack and the terminal block first | next to be written |
+| **Makita XGT** | ready for prototypes | measure first, sizes are estimates | not written |
+| **Milwaukee M18** | ready for prototypes | measure first | not written |
+| **HiKOKI** | ready for prototypes | on hold, terminal part not confirmed | not written; wires stay off until then |
+| **DeWalt 20V and FlexVolt** | ready for prototypes | measure first | not needed; reading the cells is written, not tested on a pack |
+
+**Not supported:**
+
+| Battery | Why |
+|---|---|
+| Bosch 18V | its contacts give only pack voltage, temperature and two coding resistors |
+| Dyson | no useful data: no cell voltages on any model |
+| Hilti | nobody has published how its packs talk; CellBridge will never unlock fleet or stolen packs |
+| EGO 56V, Festool, Metabo, Parkside, Ryobi | no adapter yet; the base is made for up to 70 V |
+
+The contacts, sources and reasons are in the [architecture document](docs/architecture/system-architecture.md#4-brand-encapsulated-cartridge-hardware-first-revision--future).
+
+## How it works
+
+```mermaid
+flowchart LR
+  PACK["Battery pack"] -->|"rails and<br/>terminal block"| ADAPTER["Brand adapter<br/>own small chip, knows<br/>this brand's contacts"]
+  ADAPTER -->|"18-pin dock"| BASE["Base<br/>measures, checks safety,<br/>stores backups"]
+  BASE --> UI["Display, buttons, lights<br/>Wi-Fi page, USB-C"]
+```
+
+1. Slide the adapter onto the pack and put the base on top. It fits one way round only, and two latches hold it.
+2. The base reads which brand the adapter is for. A new adapter gets its firmware from the base, no programmer needed.
+3. The base measures the pack and shows the result.
+4. Anything that sends current into or out of the pack must be confirmed on the device itself or over USB, also when it was asked for over Wi-Fi.
+
+The base runs from USB-C, or from a 12–24 V supply.
+
+## Safety
+
+Lithium packs burn when they are treated badly. These limits are part of the design:
+
+- **No action without data:** if a cell voltage or the temperature is unknown, the base refuses.
+- **No action on a damaged pack:** it refuses below 2.50 V per cell, with a shorted cell group, or outside 5–45 °C.
+- **The load pulse ends by itself** after about 5 ms. A separate timer circuit does this, so a crashed processor cannot keep it on.
+- **Backup first:** a pack's memory is saved before anything is written to it.
+- **Fused at 2 A** and protected for up to 70 V on the pack side.
+
+What CellBridge will not do is written down too: [legal limits](docs/compliance/legal-risk-register.md).
+
+## Boards
+
+All pictures are rendered from the released order files, in one scale.
+
+| | Top | Bottom |
+|---|---|---|
+| **Base** | ![Base board, top](docs/images/cellbridge_base-top.png) | ![Base board, bottom](docs/images/cellbridge_base-bottom.png) |
+
+<details>
+<summary><strong>The five adapter boards</strong></summary>
+
+| | Top | Bottom |
+|---|---|---|
+| **Makita LXT** | ![Makita LXT adapter, top](docs/images/adapter_makita_lxt-top.png) | ![Makita LXT adapter, bottom](docs/images/adapter_makita_lxt-bottom.png) |
+| **Makita XGT** | ![Makita XGT adapter, top](docs/images/adapter_makita_xgt-top.png) | ![Makita XGT adapter, bottom](docs/images/adapter_makita_xgt-bottom.png) |
+| **Milwaukee M18** | ![Milwaukee M18 adapter, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18 adapter, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
+| **HiKOKI** | ![HiKOKI adapter, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI adapter, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
+| **DeWalt** | ![DeWalt adapter, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt adapter, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
+
+</details>
+
+<details>
+<summary><strong>The case of the base and the adapters</strong></summary>
+
+![Case of the base: lid, underside, bumper and assembled](docs/assets/cellbridge_enclosure_sheet.png)
+![The five adapters from the battery side, and their dock side](docs/assets/cellbridge_adapters_sheet.png)
+
+</details>
+
+## Quickstart: build one
+
+1. **Order the boards.** Every folder in [`hardware/releases/evt-reva`](hardware/releases/evt-reva) holds the Gerbers, the parts list and the placement file for JLCPCB. For the base, choose **1 oz inner copper**.
+2. **Order the other parts:** [`order_elsewhere.csv`](hardware/releases/evt-reva/order_elsewhere.csv) has terminal blocks, display, sockets and screws.
+3. **Print the case** from [`enclosure`](hardware/releases/evt-reva/enclosure). The tray needs nylon powder printing (MJF or SLS) because of its latches. Do not print the shoe and the clamp of an adapter before you have measured a real pack and terminal block.
+4. **Follow [Assembly and first power-up](docs/assembly.md)** step by step. The first tests run without a battery.
+
+> [!WARNING]
+> The contacts of a terminal block carry the full pack voltage. A tool across them is a short circuit that burns and sprays metal.
+
+## Development
+
+Everything runs in Docker. Nothing else has to be installed.
 
 ```bash
-# 1. Rebuild & verify Rev B Base PCB + all Smart-Edge Adapter PCBs (KiCad 10 + FastRoute + ngspice)
+# Circuits, order files and board tests
 docker compose run --rm -T -e JLC_LIVE=0 eda "board circuits && board release && python3 -m pytest hardware/tests -q"
-
-# 2. Rebuild & verify Compact IP54-Hardened Base + 5 Bolted Adapter Enclosures (CadQuery)
+# Case
 docker compose run --rm -T cad "python3 -m pytest mechanical/tests -q"
-
-# 3. Build & run C++17 Firmware ASan/UBSan test suite in the shared firmware image
-docker compose run --rm -T fw "bash scripts/fw_build.sh host"
-
-# 4. Run Companion Workbench + Multi-Vendor HIL Simulator tests & lint
-docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker compose run --rm lint check .
+# Firmware: tests on the computer, adapter images, base image
+docker compose run --rm -T fw "bash scripts/fw_build.sh"
+# Companion software and style
+docker compose run --rm -T eda "python3 -m pytest software/tests -q"
+docker compose run --rm lint check .
 ```
 
----
-
-## Visual Hardware & Vertical-Stack CAD
-
-### 1. Vertical-Stack Architecture (`Top: Base Console -> Mid: Keyed STM32G031 Cartridge -> Bottom: Battery Pack`)
-![Vertical Stack Assembly](docs/assets/cellbridge_stack_assembly.svg)
-
-### 2. Compact Console Face (2.4" 320×240 IPS LCD + 3× Hidden 0.40 mm Skin LEDs + 3× Spring-Lever Buttons)
-![2.4-inch IPS LCD Console Face](docs/assets/cellbridge_lcd_2_8in_ui.svg)
-![Base Console Enclosure Engineering Sheet](docs/assets/cellbridge_enclosure_sheet.svg)
-![Swappable Vertical-Stack Brand Cartridges](docs/assets/cellbridge_adapters_sheet.svg)
-
-### 3. Boards (Raytraced From the Released Layouts, One Scale)
-
-| Board | Top | Bottom |
-|---|---|---|
-| Base, 4 layers | ![Base, 4 layers, top](docs/images/cellbridge_base-top.png) | ![Base, 4 layers, bottom](docs/images/cellbridge_base-bottom.png) |
-| Makita LXT | ![Makita LXT, top](docs/images/adapter_makita_lxt-top.png) | ![Makita LXT, bottom](docs/images/adapter_makita_lxt-bottom.png) |
-| Milwaukee M18 | ![Milwaukee M18, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
-| HiKOKI MultiVolt | ![HiKOKI MultiVolt, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI MultiVolt, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
-| DeWalt 20V | ![DeWalt 20V, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
-| Makita XGT | ![Makita XGT, top](docs/images/adapter_makita_xgt-top.png) | ![Makita XGT, bottom](docs/images/adapter_makita_xgt-bottom.png) |
-
----
-
-**Building one?** Follow [Assembly and first power-up](docs/assembly.md).
-
----
-
-## Why CellBridge Rev B Exists (Smart-Edge Brand Isolation)
-
-| Capability | Typical Passive Dongles (`OBI` / `PowerDiag` / `Nabla`) | **CellBridge Rev B (Smart-Edge)** |
-|---|---|---|
-| **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `about 2 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
-| **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs) |
-| **Power** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) |
-| **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **Load pulse of about `0.5 A` (18 V pack) to `1.7 A` (63 V), hard-capped at ~`5.2 ms` by a `TLC555IDR` monostable, with the voltage drop read by an `INA228` as approximate pack resistance (not yet calibrated on hardware)** + `2N7002` `5 V` level-shifted trigger + `INA228 ALERT` hard reset |
-| **Li-Ion Fire Protection** | Software-only or blind reset | **Non-bypassable `SafetyHealthGate`** refuses cells `< 2.50 V` (copper-dendrite fire guard), shorted groups, or out-of-window temps (`5–45 °C`) |
-| **Anti-Brick EEPROM Vault** | Direct overwrite | **Mandatory CRC-32 `SnapshotVault`** (`MD25Q128SIG` `16 MB` NOR) + automatic rollback |
-| **Garage Console + WebUI** | Laptop + USB drivers | **Standalone `2.4"` SPI IPS LCD (`GMT024-08`) + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs + offline `ESP32-S3` Wi-Fi WebUI + IP54 workshop sealing kit** |
-
----
-
-## Supported Ecosystems (7 Declarative Vendor Packs)
-
-> The table shows what each cartridge is designed for. The firmware of the base cannot exchange data with any pack yet, and it refuses wake, pulse and balance on real hardware. See [what is missing](firmware/README.md).
-
-| Ecosystem | Voltage | Telemetry | External Balance | Soft-Lockout Reset | Honest Technical / Legal Notes |
-|---|---:|:---:|:---:|:---:|---|
-| **Makita LXT 18V** | 18 V (5S) | Full 1-Wire | Internal bleed only | **Yes** (HC908 / STM32 Star) | Full 6-pin `DC18RC` charger block; Renesas F0513 & blown pyro-fuses flagged **read-only** |
-| **Milwaukee M18** | 18 V (5S) | J1/J2 serial data | Internal clip option | Read-only | The cartridge drives J2 at the pack's own voltage and keeps it low when idle, so the pack logs no charge. The charge contact stays unwired |
-| **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Serial data (T, V, LS, LD) | No | Not proven on a pack | Press the pack's charge-level button first. The terminal part and the resistances of the contacts must be measured before ordering this cartridge |
-| **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4`, `TH` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | `C1–C4` sensing with `<= 10 mA` bleed inside the cartridge |
-| **DeWalt 60V FlexVolt** | read as 20 V (5S) | As 20V MAX | As 20V MAX | N/A | The pack switches to 60 V only inside a 60 V tool, so here it shows its 20 V state |
-| **Makita XGT 40V** | 36–40 V (10S) | Serial data on `TR` (9600 baud, 8E1) | No | Not planned before tests on a pack | Published testers read model, charge count, capacity, two temperatures and all ten cell voltages. The size of the terminal block must be measured before the case parts of this cartridge are printed |
-| **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Future cartridge |
-
-**Not supported:** Bosch and Dyson, because their packs give too little to read, and Hilti, because no published source describes how its packs talk. See [why](docs/architecture/system-architecture.md#bosch-dyson-and-hilti).
-
----
-
-## Digital Verification Status
-
-> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 5 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
-
-## Repository Structure
-
-```text
-├── hardware/
-│   ├── product/spec.yaml                # Rev B 0-70V Electrical + Mechanical SSOT
-│   ├── circuits/                        # SKiDL circuits of the base and the 5 adapters
-│   ├── layout/revb/                     # Finished KiCad boards
-│   ├── scripts/                         # Routing, silkscreen and the export for the enclosure
-│   ├── releases/evt-reva/               # Order files per board, enclosure, parts lists
-│   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC = 0 and JLCPCB pin-for-pin tests
-├── mechanical/
-│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
-│   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
-│   └── tests/                           # Fit, docking, screws, buttons, drawings
-├── firmware/
-│   ├── include/cellbridge/              # PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadder
-│   └── tests/                           # Native C++17 ASan/UBSan suite (built in Docker /tmp/fw-build)
-├── software/                            # 10 YAML brand packs, Companion Workbench, HIL Simulator & WebUI
-├── product/                             # state.yaml, economics.yaml, dated gate-review & sealing audits
-└── compose.yaml                         # Shared images from hardware-toolchains, pinned by digest
-```
+| Folder | Contents |
+|---|---|
+| [`hardware/`](hardware) | circuits, layouts, simulations and order files of the base and five adapters |
+| [`mechanical/`](mechanical) | the case as parametric CAD, with fit tests |
+| [`firmware/`](firmware) | base (ESP32-S3) and adapters (STM32G031); [commands and open points](firmware/README.md) |
+| [`software/`](software) | battery descriptions, simulator and the Wi-Fi page |
+| [`docs/`](docs) | [assembly](docs/assembly.md), [architecture](docs/architecture/system-architecture.md), [market](docs/market/competitive-and-pain-analysis.md), [legal limits](docs/compliance/legal-risk-register.md) |
+| [`product/`](product) | project status, costs and reviews |
 
 ## License
 
-Dual-licensed per `LICENSE.md`: Hardware under **CERN-OHL-S v2**; Firmware & Software under **GPL-3.0-or-later**; Documentation under **CC-BY-SA-4.0**.
+Hardware: **CERN-OHL-S v2**. Firmware and software: **GPL-3.0-or-later**. Documents: **CC-BY-SA-4.0**. Details are in [LICENSE.md](LICENSE.md).
+
+Brand names belong to their owners and only say which batteries an adapter fits.

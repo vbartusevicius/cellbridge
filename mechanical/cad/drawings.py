@@ -360,10 +360,6 @@ def generate_drawings() -> list[Path]:
     generate_stack_assembly_sheet()
     generate_adapters_sheet()
     generate_enclosure_sheet()
-    # Keep 2.4" LCD UI mockup synced in release folder too
-    ui_src = DOCS_ASSETS / "cellbridge_lcd_2_8in_ui.svg"
-    if ui_src.is_file():
-        shutil.copy2(ui_src, REL_ENC_DIR / "cellbridge_lcd_2_8in_ui.svg")
     return [
         DRAWINGS_DIR / "cellbridge_stack_assembly.svg",
         DRAWINGS_DIR / "cellbridge_adapters_sheet.svg",

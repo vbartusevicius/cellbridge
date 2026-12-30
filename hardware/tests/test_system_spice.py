@@ -209,6 +209,12 @@ def test_hikoki_contacts_idle_high_and_read_both_levels(contact):
     assert r.v(f"a_hik_{contact}_rx")[-1] < 0.3 * 3.3
 
 
+def test_hikoki_t_reads_high_with_the_pack_load_that_the_published_reader_accepts():
+    """PocketOBI-BSL reads real packs with 4.7k to 3.3 V, which stays above 0.7 VDD down to about 14k in the pack."""
+    r = adapter("hikoki_multivolt", "Vq1 a_hik_v_tx 0 DC 0", "Vq2 a_hik_ls_tx 0 DC 0", "Rpack a_hik_t 0 15k").run(".op")
+    assert r.v("a_hik_t_rx")[-1] > 0.7 * 3.3
+
+
 # --- plugging things in ----------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("volts", [12, 25.2])
 @pytest.mark.parametrize("lead_h", [0.5e-6, 3e-6])

@@ -37,6 +37,7 @@ MODELS = """
 .model D_SS56 D(Is=2e-6 N=1.05 Rs=28m Cjo=300p BV=66 IBV=1m)
 .model D_US1M D(Is=3e-9 N=1.9 Rs=60m Cjo=15p BV=1050 IBV=1m)
 .model D_B5819 D(Is=3e-6 N=1.05 Rs=120m Cjo=110p BV=44 IBV=1m)
+.model D_BAT46 D(Is=1.5e-8 N=1.1 Rs=7 Cjo=20p BV=100 IBV=100u)
 .model D_4148 D(Is=4e-9 N=1.9 Rs=0.6 Cjo=2p BV=110 IBV=10u)
 .model D_BAT54 D(Is=2e-7 N=1.05 Rs=2 Cjo=10p BV=33 IBV=10u)
 .model D_Z12 D(Is=1e-11 N=1.6 Rs=8 Cjo=80p BV=11.85 IBV=5m)
@@ -195,7 +196,7 @@ def num(v: str) -> float:
 
 
 NMOS3 = {"2N7002": "M_2N7002", "AOD2544": "M_AOD2544"}
-D2 = {"SS56": "D_SS56", "US1M": "D_US1M", "US1M_1000V": "D_US1M", "B5819W": "D_B5819", "1N4148W": "D_4148",
+D2 = {"SS56": "D_SS56", "US1M": "D_US1M", "US1M_1000V": "D_US1M", "B5819W": "D_B5819", "1N4148W": "D_4148", "BAT46W": "D_BAT46",
       "BZT52C12": "D_Z12", "BZT52C5V1": "D_Z5V1", "SMBJ5.0A": "D_TVS5", "SMF24A": "D_TVS24"}
 PASSIVE_SKIP = re.compile(r"^(MH|TP|LED|SW|J[2-9]|P[12]$|U1$|U2$|U4$|BZ|U6$|U8$|K1$)")
 

@@ -2674,7 +2674,7 @@
         },
         {
           "ref": "D2",
-          "value": "1N4148W",
+          "value": "BAT46W",
           "footprint": "D_SOD-123",
           "side": "top",
           "x0": 17.472,
@@ -2782,7 +2782,7 @@
         },
         {
           "ref": "D3",
-          "value": "1N4148W",
+          "value": "BAT46W",
           "footprint": "D_SOD-123",
           "side": "top",
           "x0": -10.011,
@@ -2818,7 +2818,7 @@
         },
         {
           "ref": "D4",
-          "value": "1N4148W",
+          "value": "BAT46W",
           "footprint": "D_SOD-123",
           "side": "top",
           "x0": -16.87,
@@ -2890,7 +2890,7 @@
         },
         {
           "ref": "D1",
-          "value": "1N4148W",
+          "value": "BAT46W",
           "footprint": "D_SOD-123",
           "side": "top",
           "x0": 8.656,

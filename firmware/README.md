@@ -112,6 +112,8 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 - DeWalt bleed is refused and stopped while any tap n reads above n x 5000 mV.
   The bleed at tap n loads cells 1 to n together, so the base picks a tap only
   while all cells below it are high.
+- HiKOKI: a pack expects LS low and V high when idle (PocketOBI-BSL, 9600 8N1). With both transistors off
+  LS is high, which a pack can take for a start bit: the data link must hold LS low between messages.
 - HiKOKI: before any code turns on V or LS, all four sense inputs must read
   below the clamp level (about 3.4 V): more means a foreign voltage.
 

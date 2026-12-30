@@ -67,7 +67,7 @@ vendor_connectors:
     mpn_status: "UNCONFIRMED: no source shows this number with the seven contacts; do not buy before a pack and block are measured"
     alt_mpns: []
     pins: 7
-    pinout: ["P1 (14AWG): + (18V/36V)", "J2.1: T", "J2.2: V", "J2.3: LS", "J2.4: LD", "C+: leave unwired", "P2 (14AWG): - (0V)"]
+    pinout: ["P1 (14AWG): + (18V/36V)", "J2.1: T", "J2.2: V", "J2.3: LS", "J2.4: LD, leave unwired", "C+: leave unwired", "P2 (14AWG): - (0V)"]
     voltage_rating_v: 45
     current_rating_a: 30
     blade_pitch_mm: "7-contact HiKOKI slide block, positions not measured"

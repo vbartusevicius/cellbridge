@@ -6,12 +6,13 @@ US20190259985 and US20200127339, reader github.com/TheRepairforge/PocketOBI-BSL.
 
 from blocks.adapter_core import adapter_core
 from blocks.pack_contact import sense_contact
-from parts import diode_1n4148w, fet_2n7002, res
+from parts import diode_bat46w, fet_2n7002, res
 
 
 def _pull_up(contact: str, value: str, resistor: str, diode: str) -> None:
-    """The diode keeps a pack voltage on the contact away from the 3.3 V supply."""
-    diode_1n4148w(diode, anode="ADAPT_3V3", cathode=f"{contact}_PU")
+    """The diode keeps a pack voltage on the contact away from the 3.3 V supply. Its low drop keeps the high level
+    near that of PocketOBI-BSL, which reads real packs with the same pull-up on T."""
+    diode_bat46w(diode, anode="ADAPT_3V3", cathode=f"{contact}_PU")
     res(resistor, value, f"{contact}_PU", contact)
 
 
@@ -19,7 +20,7 @@ def _driven_contact(name: str, fet: str, gate_resistor: str, pull_up: str, diode
     """Open-drain output. 42 V on the contact puts 1.2 W into the 2 W series resistor while the
     transistor is on: firmware that uses it must end every pulse by itself."""
     fet_2n7002(fet, gate=f"{name}_TX", source="SGND", drain=f"{name}_DRV")
-    # Stronger than the pull-up that the ROM bootloader puts on PA2 (AN2606)
+    # Keeps the transistor off while the MCU's pin is open
     res(gate_resistor, "10k", f"{name}_TX", "SGND")
     _pull_up(f"{name}_DRV", "470R", pull_up, diode)
     res(series, "1.5k 2W", f"{name}_DRV", name, pkg="2512")

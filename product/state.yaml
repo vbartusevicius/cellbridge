@@ -49,9 +49,9 @@ stage_exit_criteria:
     status: "CONDITIONAL-PASS"
     evidence: "mechanical/tests/ (62 PASS, real part envelopes of the released boards), cad_audit.py PASS; printed fit unproven"
   - id: "S1-3"
-    description: "Modular SOLID/OOP C++17 Firmware (auto-generated ESP32-S3 PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadderDecoder + 9 vendor protocols) + Companion Workbench + HIL Simulator passing ASan/UBSan (/tmp/fw-build), pytest & ruff"
+    description: "Modular SOLID/OOP C++17 Firmware (auto-generated ESP32-S3 PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadderDecoder + 6 vendor protocols) + Companion Workbench + HIL Simulator passing ASan/UBSan (/tmp/fw-build), pytest & ruff"
     status: "PASS"
-    evidence: "Docker fw /tmp/fw-build/cellbridge_tests (7/7 ASan/UBSan PASS), software/tests/ (3/3 PASS), ruff clean, README 98/100 A"
+    evidence: "Docker fw /tmp/fw-build/cellbridge_tests (7/7 ASan/UBSan PASS), software/tests/ (6/6 PASS), ruff clean, README audited with readme_audit.py"
   - id: "S1-4"
     description: "Independent pre-EVT multi-agent adversarial gate review (/hardware-product-os:gate-review + audit-waterproofing + docker-env) on Rev B"
     status: "CONDITIONAL-PASS"
@@ -60,11 +60,11 @@ stage_exit_criteria:
 open_blockers:
   - "Firmware images exist (build/firmware) but have never run on hardware; in-dock flashing is unproven"
   - "No board has been built: every bench gate in product/reviews/gate-EVT-2026-12-26.md is open"
-  - "Terminal blocks: DeWalt and Milwaukee shoes unproven on real packs; HiKOKI part number unconfirmed"
-  - "HiKOKI: LS and T resistance, LD polarity and idle voltages must be measured on a pack (10 MOhm meter to B- first, then through 47k) before docking"
-  - "Supply snapshot 2026-12-27 (rev C boards): product/orders/stock-2026-12-27-revc.csv, every line >=10 sets in stock at JLC"
+  - "Terminal blocks and rails: no adapter case may be printed before its pack and block are measured; HiKOKI part number unconfirmed"
+  - "HiKOKI: board GO for a prototype order (independent review 2026-12-30); T, V and LS must be measured on a pack and the firmware must hold LS low before its wires are soldered"
+  - "Supply snapshot 2026-12-30 (base and five adapters): product/orders/stock-2026-12-30.csv, every line in stock at JLC for more than 100 sets"
   - "INA228 kill behavior unproven on bench"
-next_action: "Order base board + Makita adapter (5 each); bring up without a battery; then calibrate the resistance reading"
+next_action: "Check part rotations of all six boards in JLCPCB's preview, then order base and adapter boards; bring up without a battery"
 
 manufacturing_finish:
   environment: "Garage & tool repair workshop (dusty, drop-prone, 0..+50 C, 0..70 V DC continuous packs, target IP54 w/ elastomer kit)"

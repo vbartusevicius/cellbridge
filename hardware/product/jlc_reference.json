@@ -3652,6 +3652,35 @@
       },
       "has_board_cutout": false
     },
+    "C83152": {
+      "record": {
+        "componentModelEn": "BAT46W-7-F",
+        "componentBrandEn": "Diodes Incorporated",
+        "componentSpecificationEn": "SOD-123",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_1811111406_Diodes-Incorporated-BAT46W-7-F_C83152.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": []
+      },
+      "footprint": "SOD-123_L2.8-W1.8-LS3.7-RD",
+      "pads": [
+        [
+          "2",
+          1.6924020000000028,
+          -0.0
+        ],
+        [
+          "1",
+          -1.6924020000000028,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
+      },
+      "has_board_cutout": false
+    },
     "C8326": {
       "record": {
         "componentModelEn": "MMBT5401(RANGE:200-300)",

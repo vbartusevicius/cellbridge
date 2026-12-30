@@ -68,7 +68,8 @@ C7420333,10,BAT54S,BAT54S,SOT-23,adapter_hikoki_multivolt:D5 adapter_hikoki_mult
 C7420376,2,SRV05-4,SRV05-4,SOT-23-6,cellbridge_base:U6 cellbridge_base:U8
 C7562,5,M24C02-WMN6TP,M24C02_0x04,SOIC-8_3.9x4.9mm_P1.27mm,adapter_dewalt_20v_60v:U2 adapter_hikoki_multivolt:U2 adapter_makita_lxt:U2 adapter_makita_xgt:U2 adapter_milwaukee_m18:U2
 C78988,1,SY8089AAAC,SY8089AAAC,SOT-23-5_HandSoldering,cellbridge_base:U3
-C81598,6,1N4148W,1N4148W,D_SOD-123,adapter_hikoki_multivolt:D1 adapter_hikoki_multivolt:D2 adapter_hikoki_multivolt:D3 adapter_hikoki_multivolt:D4 adapter_makita_xgt:D1 cellbridge_base:D9
+C81598,2,1N4148W,1N4148W,D_SOD-123,adapter_makita_xgt:D1 cellbridge_base:D9
+C83152,4,BAT46W,BAT46W,D_SOD-123,adapter_hikoki_multivolt:D1 adapter_hikoki_multivolt:D2 adapter_hikoki_multivolt:D3 adapter_hikoki_multivolt:D4
 C8326,1,MMBT5401(RANGE:200-300),MMBT5401,SOT-23,adapter_milwaukee_m18:Q2
 C8545,14,2N7002,2N7002,SOT-23,adapter_dewalt_20v_60v:Q1 adapter_dewalt_20v_60v:Q2 adapter_dewalt_20v_60v:Q3 adapter_dewalt_20v_60v:Q4 adapter_hikoki_multivolt:Q1 adapter_hikoki_multivolt:Q2 adapter_makita_lxt:Q1 adapter_makita_xgt:Q1 adapter_milwaukee_m18:Q1 cellbridge_base:Q10 cellbridge_base:Q13 cellbridge_base:Q18 cellbridge_base:Q19 cellbridge_base:Q9
 C8598,1,B5819W,B5819W,D_SOD-123,adapter_makita_lxt:D2
