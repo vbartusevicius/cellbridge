@@ -648,7 +648,7 @@ def _pack_front_end() -> None:
     )
     diode("D4", "SMCJ70CA", anode="GND", cathode="PACK_POS", lcsc="C438223", mfr="Shandong Jingdao", footprint="Diode_SMD:D_SMC")
     res("R39", "10m 1%", "PACK_NEG", "GND", pkg="2512")
-    # Beside R39.2: without its own line U7 would also read the drop in the ground plane, 7 % of the shunt's
+    # Own line from R39.2 on the board: tapped from the ground plane, U7 also reads the plane's drop, 5 to 7 % of the shunt's
     res("R72", "0R", "GND", "SHUNT_SENSE_P")
 
     # U7 — INA228 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)

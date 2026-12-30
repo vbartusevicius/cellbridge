@@ -160,8 +160,6 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
     assert p2n[("Q2", "2")] == "LOAD_SW_NODE"
     # INA228 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
     assert p2n[("U7", "10")] == "SHUNT_SENSE_P" and {p2n[("R72", "1")], p2n[("R72", "2")]} == {"GND", "SHUNT_SENSE_P"}
-    taps = [next(p for p in fps[ref].Pads() if p.GetNetname() == "GND").GetPosition() for ref in ("R39", "R72")]
-    assert pcbnew.ToMM((taps[0] - taps[1]).EuclideanNorm()) < 4.0, "the sense line must start at the shunt"
     assert p2n[("U7", "9")] == "PACK_NEG", f"INA228 IN- must be PACK_NEG, got {p2n[('U7', '9')]}"
     assert p2n[("U7", "8")] == "HV_DIV_MID" and fps["U7"].GetValue() == "INA228AIDGSR"  # 85 V bus input on the pack divider
     # R39 Kelvin shunt spans PACK_NEG <-> GND
@@ -383,6 +381,34 @@ def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
                 continue
             assert p in fp_pads, f"SILENT PIN DROP on {ref} ({fp.GetFPIDAsString()}): pin '{p}' missing from footprint!"
             assert fp_pads[p] == expected_net, f"Copper net mismatch on {ref}.{p}: expected {expected_net}, got {fp_pads[p]}"
+
+
+def test_ina228_reads_ground_at_the_shunt_pad() -> None:
+    """From R39.2 to R72.1 no other ground copper may touch the line: the plane's drop would add to the shunt's."""
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    tap = next(p for p in board.FindFootprintByReference("R72").Pads() if p.GetNetname() == "GND")
+    shunt = next(p for p in board.FindFootprintByReference("R39").Pads() if p.GetNetname() == "GND")
+    layers = list(board.GetEnabledLayers().CuStack())
+    ground: list[pcbnew.BOARD_CONNECTED_ITEM] = [t for t in board.GetTracks() if t.GetNetname() == "GND"]
+    ground += [p for fp in board.Footprints() for p in fp.Pads() if p.GetNetname() == "GND"]
+
+    def touch(a: pcbnew.BOARD_CONNECTED_ITEM, b: pcbnew.BOARD_CONNECTED_ITEM) -> bool:
+        shared = [layer for layer in layers if a.IsOnLayer(layer) and b.IsOnLayer(layer)]
+        return any(a.GetEffectiveShape(layer).Collide(b.GetEffectiveShape(layer), 0) for layer in shared)
+
+    line, reached_shunt = [tap], False
+    for item in line:
+        for other in ground:
+            if other.m_Uuid == shunt.m_Uuid:
+                reached_shunt |= touch(item, other)
+            elif all(other.m_Uuid != known.m_Uuid for known in line) and touch(item, other):
+                line.append(other)
+    pads = [item.GetParentFootprint().GetReference() for item in line if isinstance(item, pcbnew.PAD)]
+    assert reached_shunt and pads == ["R72"], f"the line also meets {pads[1:]}"
+    pours = [z for z in board.Zones() if not z.GetIsRuleArea()]
+    for item, zone, layer in itertools.product(line, pours, layers):
+        if item.IsOnLayer(layer) and zone.IsOnLayer(layer):
+            assert not zone.GetFilledPolysList(layer).Collide(item.GetEffectiveShape(layer), 0), board.GetLayerName(layer)
 
 
 def test_no_copper_around_the_antenna() -> None:

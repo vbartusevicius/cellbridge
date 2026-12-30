@@ -14,9 +14,11 @@ from pathlib import Path
 
 import numpy as np
 import pcbnew
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 REL = ROOT / "hardware/releases/evt-reva"
+STACKUP = yaml.safe_load((ROOT / "hardware/product/spec.yaml").read_text(encoding="utf-8"))["mechanical"]["pcb_mm"]
 BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
 
 # Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
@@ -68,9 +70,15 @@ def load(slug: str | None) -> Board:
         for f in b.GetFootprints()})
 
 
-def copper_r(slug: str | None, net: str, src: tuple[str, set[str]], dst: tuple[str, set[str]], oz_ohm_sq: float = 5.0e-4,
+def sheet_ohm(layer: int) -> float:
+    ounces = STACKUP["copper_outer_oz" if layer in (pcbnew.F_Cu, pcbnew.B_Cu) else "copper_inner_oz"]
+    return 5.0e-4 / ounces
+
+
+def copper_r(slug: str | None, net: str, src: tuple[str, set[str]], dst: tuple[str, set[str]],
              probe: tuple[str, str] | None = None) -> float:
     """DC resistance between two pads (or pad groups) over the routed tracks, vias and filled zones of one net.
+    A filled zone counts as 0 ohm, so this cannot judge a path through the ground plane.
     dst refs may be a comma list ("R35,R36").  With probe: resistance seen between src and that no-current pad."""
     b = pcbnew.LoadBoard(str(released(slug)))
     mm = pcbnew.ToMM
@@ -130,7 +138,7 @@ def copper_r(slug: str | None, net: str, src: tuple[str, set[str]], dst: tuple[s
                 on.append((u, q))
         on.sort()
         for (u0, q0), (u1, q1) in pairwise(on):
-            edges.append(((la, *q0), (la, *q1), max(oz_ohm_sq * (u1 - u0) * mm(int(ln)) / mm(t.GetWidth()), 1e-7)))
+            edges.append(((la, *q0), (la, *q1), max(sheet_ohm(la) * (u1 - u0) * mm(int(ln)) / mm(t.GetWidth()), 1e-7)))
     s, d = ({("pad", ref, n) for ref in g[0].split(",") for n in g[1]} for g in (src, dst))
     for grp in (s, d):
         first = next(iter(grp))
