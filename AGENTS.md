@@ -23,9 +23,9 @@ This repository is governed by `hardware-product-os`. All core laws in the plugi
 - **Hardware Spec (Rev B SSOT):** `hardware/product/spec.yaml` & `hardware/product/vendor_connectors_bom.yaml`
 - **Product Ledgers & Gate Reviews:** `product/state.yaml`, `product/economics.yaml`, `product/reviews/`
 - **Boards:** circuits `hardware/circuits/`, finished layouts `hardware/layout/revb/<board>/`, routing and silkscreen `hardware/scripts/`, tests `hardware/tests/`, order files `hardware/releases/evt-reva/<board>/`
-- **Mechanical CAD (Base + 18P Blanking Plug + 5 Bolted Adapters):** `mechanical/cad/`, `mechanical/tests/`, `mechanical/drawings/`
+- **Mechanical CAD (Base + 18P Blanking Plug + 4 Bolted Adapters):** `mechanical/cad/`, `mechanical/tests/`, `mechanical/drawings/`
 - **Embedded Firmware:** `firmware/` (C++17 core + generated `PinMap.hpp`, `SmartAdapterProtocol.hpp`, `ButtonLadderDecoder.hpp`)
-- **Companion Workbench, HIL Battery Simulator & 10 Vendor Packs:** `software/`
+- **Companion Workbench, HIL Battery Simulator & 8 Vendor Packs:** `software/`
 
 ---
 

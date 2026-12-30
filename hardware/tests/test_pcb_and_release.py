@@ -79,7 +79,7 @@ def test_release_pack_is_complete() -> None:
             assert (board / f"{board.name}{suffix}").stat().st_size > 100, f"{board.name}{suffix} is empty"
 
 
-def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1(tmp_path: Path) -> None:
+def test_base_and_all_smart_edge_adapters_18p_dock_mate_1to1(tmp_path: Path) -> None:
     """Mathematical proof: EVERY pin 1..18 of Base B.Cu J1 matches Adapter F.Cu J1 to <0.05 mm at (0,0)!"""
     base_b = pcbnew.LoadBoard(str(PCB_PATH))
     base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1")
@@ -90,7 +90,7 @@ def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1(tmp_path: Path) -
     assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1 centroid off-center: ({cx:.3f}, {cy:.3f})"
 
     adp_pcbs = sorted(RELEASE.glob("adapter_*/adapter_*.kicad_pcb"))
-    assert len(adp_pcbs) == 5, f"Expected 5 adapter PCBs, found {len(adp_pcbs)}"
+    assert [pcb.stem for pcb in adp_pcbs] == sorted(f"adapter_{slug}" for slug in ADAPTERS)
     for apcb in adp_pcbs:
         ab = pcbnew.LoadBoard(str(apcb))
         adp_j = next(fp for fp in ab.Footprints() if fp.GetReference() == "J1")

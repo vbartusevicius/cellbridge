@@ -23,6 +23,8 @@ placement:
     - { name: notch, x0: -30.0, y0: 16.8, x1: -27.0, y1: 19.0, side: front }
     - { name: notch, x0: 27.2, y0: -4.6, x1: 30.0, y1: 4.6, side: front }
   close:
+    - { part: C1, to: U1, max: 6.0 }
+    - { part: C2, to: U2, max: 6.0 }
     - { part: R14, to: U1, max: 15.0 }
     - { part: R16, to: U1, max: 20.0 }
 
