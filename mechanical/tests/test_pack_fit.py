@@ -1,6 +1,7 @@
 """A pack slides into the finished shoe, latches, and its contact slots meet the tabs.
 
-DeWalt's numbers are those of a published model of a DCB183 pack. The other packs are 0.3 mm smaller than published
+DeWalt's rails are those of a published model of a DCB183 pack, its contacts come from photos and from a printed
+connector that reaches all of them. The other packs are 0.3 mm smaller than published
 adapters that hold them. No pack has been measured for this project: docs/pack-measurements.md.
 d = distance from the stop towards the open end, y as seen from the base with the open end on the right.
 """
@@ -31,6 +32,7 @@ class Slot:
     y: float
     d0: float  # where its metal starts and ends
     d1: float
+    reach: tuple[float, float] = (6.8, 7.3)  # how deep below the top of the pack the tab may end
 
 
 @dataclass(frozen=True)
@@ -61,10 +63,19 @@ PACKS = {
         {"B-": Slot(-15.4, 2.0, 12.0), "LS": Slot(-9.4, 2.0, 12.0), "V": Slot(-3.4, 2.0, 12.0), "T": Slot(2.5, 2.0, 12.0), "B+": Slot(16.4, 2.0, 12.0)},
     ),
     "dewalt_20v_60v": Pack(
-        ((0.0, 10.5, 17.45), (10.5, 22.0, 22.0), (22.0, 67.3, 25.0)), 4.5, 17.45, 8.8, (57.5, 59.6, 11.8, -4.9, 0.0),
-        {"B-": Slot(-11.15, 0.5, 10.1), "B+": Slot(11.15, 0.5, 10.1)},
+        ((0.0, 10.5, 17.45), (10.5, 22.0, 22.0), (22.0, 67.3, 25.0)), 4.75, 17.45, 10.8, (57.5, 59.6, 11.8, -4.9, 0.0),
+        {
+            "B-": Slot(-11.15, 0.5, 10.1), "C3": Slot(-5.05, 1.3, 10.1, (2.7, 3.0)), "C1": Slot(0.0, 1.3, 10.1, (2.7, 3.0)),
+            "TH": Slot(5.05, 1.3, 10.1, (2.7, 3.0)), "B+": Slot(11.15, 0.5, 10.1),
+        },
     ),
 }  # fmt: skip
+
+DEWALT = SPECS["dewalt_20v_60v"]
+# In the middle slots of DeWalt a bar of plastic lies between the upper contact and the window of the lower one
+DEWALT_BAR = (3.8, 5.7)
+DEWALT_TIP = 6.3
+DEWALT_WINDOWS = {"C4": -5.05, "C2": 0.0, "ID": 5.05}
 
 
 def box(d0: float, d1: float, half_y: float, depth0: float, depth1: float) -> cq.Shape:
@@ -92,8 +103,12 @@ def pack_body(name: str) -> cq.Shape:
         body = body.cut(moved(box(-1.0, 30.0, 12.6, -1.0, 20.0), y=-3.45))
     if name == "dewalt_20v_60v":  # the pack gets wider below the rails
         body = body.fuse(box(39.9, 67.3, 30.5, 5.0, pack.height))
+        body = body.fuse(box(-14.8, 5.0, 30.5, 10.8, 14.0))  # its base reaches out in front of the contacts
+        for y in DEWALT_WINDOWS.values():
+            body = body.cut(moved(box(-0.1, 10.1, SLOT_W / 2, DEWALT_BAR[1], 10.8), y=y))
     for slot in pack.slots.values():
-        body = body.cut(moved(box(-20.0, slot.d1, SLOT_W / 2, -1.0, 11.0), y=slot.y))
+        depth = DEWALT_BAR[0] if slot.reach[1] < DEWALT_BAR[0] else 10.8
+        body = body.cut(moved(box(-20.0, slot.d1, SLOT_W / 2, -1.0, depth), y=slot.y))
     return moved(body, x=stop)
 
 
@@ -110,6 +125,7 @@ def fit(request) -> tuple[str, dict[str, cq.Shape]]:
         "shoe": shoe.val(),
         "clamp": adapters.build_terminal_clamp(spec).val(),
         "tabs": adapters.build_tabs(spec).val(),
+        "front tabs": adapters.build_front_tabs(spec).val(),
         "fit piece": adapters.build_fit_piece(spec).val(),
     }
 
@@ -122,7 +138,7 @@ def test_a_pack_slides_in_up_to_the_stop(fit) -> None:
     name, parts = fit
     body = pack_body(name)
     for out in (0.0, 1.0, 4.0, 9.0, 16.0, 25.0, 40.0, 60.0):
-        for part in ("shoe", "tabs", "carrier"):
+        for part in ("shoe", "tabs", "front tabs", "carrier"):
             assert overlap(moved(body, x=out), parts[part]) < 1e-3, (part, out)
     assert overlap(moved(body, x=-0.6), parts["shoe"]) > 1.0
 
@@ -156,7 +172,7 @@ def test_every_tab_ends_in_its_contact(fit) -> None:
         x0, x1 = (spec.stop_x_mm + d for d in (slot.d0, slot.d1))
         there = [b for b in blades if abs((b.ymin + b.ymax) / 2 - slot.y) < 0.35 and x0 - 0.7 <= b.xmin and b.xmax <= x1 + 0.7]
         assert len(there) == 1, contact
-        assert TOP - there[0].zmin >= 6.8, contact
+        assert slot.reach[0] <= TOP - there[0].zmin <= slot.reach[1], contact
 
 
 def test_a_tab_goes_in_from_above_and_stays(fit) -> None:
@@ -176,7 +192,8 @@ def test_a_wire_in_heat_shrink_has_room_beside_the_rib(fit) -> None:
     for tab in parts["tabs"].Solids():
         box_ = tab.BoundingBox()
         x, y = (box_.xmin + box_.xmax) / 2 + 3.8, (box_.ymin + box_.ymax) / 2
-        tube = cq.Workplane().workplane(offset=adapters.TAB_BODY_TOP_Z + 0.1).center(x, y).circle(2.5).extrude(11.0).val()
+        z = box_.zmax - adapters.TAB_LEG[1] + 0.1
+        tube = cq.Workplane().workplane(offset=z).center(x, y).circle(2.5).extrude(-5.9 - z).val()
         for part in ("shoe", "clamp", "carrier"):
             assert overlap(tube, parts[part]) < 1e-3, part
 
@@ -218,14 +235,113 @@ def test_the_fit_piece_is_a_slice_of_the_shoe(fit) -> None:
     assert parts["fit piece"].Volume() < 0.5 * parts["shoe"].Volume()
 
 
-def test_the_double_contacts_of_dewalt_stay_covered() -> None:
-    """TH/ID, C1/C2 and C3/C4 share a slot each: metal there joins two of them, C1 and C2 short a cell."""
-    spec = SPECS["dewalt_20v_60v"]
-    shoe = adapters.build_adapter_lower(spec).val()
-    for y in (-5.57, 0.0, 5.57):
-        cover = moved(box(0.0, 10.5, 1.5, -5.0, -0.1), x=spec.stop_x_mm, y=y)
-        assert overlap(cover, shoe) == pytest.approx(cover.Volume(), rel=1e-3)
-        assert overlap(cover, adapters.build_tabs(spec).val()) == 0.0
+@pytest.fixture(scope="module")
+def dewalt() -> dict[str, cq.Shape]:
+    carrier, shoe = adapters.build_adapter_parts(DEWALT)
+    return {
+        "carrier": carrier.val(),
+        "shoe": shoe.val(),
+        "clamp": adapters.build_terminal_clamp(DEWALT).val(),
+        "tabs": adapters.build_tabs(DEWALT).val(),
+        "front tabs": adapters.build_front_tabs(DEWALT).val(),
+    }
+
+
+def test_the_lower_contacts_of_dewalt_are_reached_from_the_front(dewalt) -> None:
+    blades = dewalt["front tabs"].Solids()
+    assert [tab.name for tab in DEWALT.front_tabs] == ["C4", "C2"] and len(blades) == 2
+    for tab, blade in zip(DEWALT.front_tabs, blades, strict=True):
+        inside = blade.intersect(moved(box(0.0, 20.0, 40.0, -1.0, 20.0), x=DEWALT.stop_x_mm)).BoundingBox()
+        assert 6.0 <= inside.xmax - DEWALT.stop_x_mm <= 7.0, tab.name
+        assert abs((inside.ymin + inside.ymax) / 2 - DEWALT_WINDOWS[tab.name]) < 0.1, tab.name
+        assert TOP - inside.zmax >= DEWALT_BAR[1] + 0.5 and TOP - inside.zmin <= 10.8 - 0.8, tab.name
+
+
+def test_no_metal_of_dewalt_joins_two_contacts(dewalt) -> None:
+    """C1 and C2 share a slot: metal between them shorts a cell."""
+    solids = [*dewalt["tabs"].Solids(), *dewalt["front tabs"].Solids()]
+    assert len(solids) == 7
+    for i, first in enumerate(solids):
+        for second in solids[i + 1 :]:
+            assert first.distance(second) >= 2.5
+    middle = [solid for solid in dewalt["tabs"].Solids() if abs(solid.Center().y) < 8.0]
+    assert len(middle) == 3
+    # The pack against the deck, a print error of 0.3 mm, and the bar 0.5 mm higher than on the photo
+    for solid in middle:
+        assert adapters.CEILING_Z - solid.BoundingBox().zmin + 0.3 <= DEWALT_BAR[0] - 0.5 + 1e-6
+    # The pack hanging on the lips, and the bar 0.5 mm lower
+    play = DEWALT.groove_depth_mm - PACKS["dewalt_20v_60v"].rail_t
+    for solid in dewalt["front tabs"].Solids():
+        blade = solid.intersect(moved(box(0.0, 20.0, 40.0, -1.0, 20.0), x=DEWALT.stop_x_mm))
+        assert adapters.CEILING_Z - blade.BoundingBox().zmax - play >= DEWALT_BAR[1] + 0.2
+
+
+def test_the_feet_of_the_clamp_may_be_a_little_too_long(dewalt) -> None:
+    assert overlap(moved(dewalt["clamp"], z=-0.3), dewalt["front tabs"]) < 1e-3
+
+
+def test_a_front_tab_is_held_on_its_lance_too(dewalt) -> None:
+    """The edge of the shoulder alone would dent the plastic."""
+    for tab, solid in zip(DEWALT.front_tabs, dewalt["front tabs"].Solids(), strict=True):
+        pushed = moved(solid, x=-0.45).intersect(dewalt["clamp"])
+        behind_lance = [part for part in pushed.Solids() if abs(part.Center().z - (adapters.CEILING_Z - adapters.FRONT_TAB_DEPTH)) < 0.5]
+        area = sum(part.Volume() for part in behind_lance) / 0.3
+        assert area > 0.8, tab.name
+
+
+def test_the_fit_piece_of_dewalt_shows_the_whole_front_block(dewalt) -> None:
+    ahead = moved(box(-40.0, 0.0, 6.4, 0.5, 12.0), x=DEWALT.stop_x_mm, y=-2.5)
+    assert overlap(ahead, adapters.build_fit_piece(DEWALT).val()) == pytest.approx(overlap(ahead, dewalt["shoe"]), rel=1e-3)
+
+
+def test_the_place_of_id_stays_covered(dewalt) -> None:
+    window = moved(box(-0.5, 0.0, SLOT_W / 2, DEWALT_BAR[1], 9.0), x=DEWALT.stop_x_mm, y=DEWALT_WINDOWS["ID"])
+    assert overlap(window, dewalt["shoe"]) == pytest.approx(window.Volume(), rel=1e-3)
+
+
+def test_a_front_tab_drops_into_its_pocket_and_slides_forward(dewalt) -> None:
+    slide = adapters.FRONT_TAB_WALL + DEWALT_TIP
+    for up in (0.0, 1.0, 3.0, 8.0, 16.0):
+        assert overlap(moved(dewalt["front tabs"], x=-slide, z=up), dewalt["shoe"]) < 1e-3, up
+    for back in (slide, 9.0, 6.0, 3.0, 1.0, 0.0):
+        assert overlap(moved(dewalt["front tabs"], x=-back), dewalt["shoe"]) < 1e-3, back
+
+
+def test_a_front_tab_stays_when_a_pack_goes_on_and_off(dewalt) -> None:
+    fixed = dewalt["shoe"].fuse(dewalt["clamp"])
+    for tab in dewalt["front tabs"].Solids():
+        assert overlap(tab, fixed) < 1e-3
+        assert overlap(moved(tab, x=0.4), dewalt["shoe"]) > 0.05
+        assert overlap(moved(tab, x=-0.6), dewalt["clamp"]) > 0.05
+        for dy, dz in ((0.4, 0.0), (-0.4, 0.0), (0.0, 0.4), (0.0, -0.4)):
+            assert overlap(moved(tab, y=dy, z=dz), dewalt["shoe"]) > 0.05
+
+
+def test_the_clamp_of_dewalt_goes_in_from_above(dewalt) -> None:
+    for up in (0.0, 0.5, 2.0, 5.0, 10.0, 16.0, 20.0):
+        for part in ("shoe", "tabs", "front tabs"):
+            assert overlap(moved(dewalt["clamp"], z=up), dewalt[part]) < 1e-3, (part, up)
+
+
+def test_the_front_wires_of_dewalt_reach_the_board(dewalt) -> None:
+    """Up behind the foot of the clamp and over the clamp into the bay of the board; 24 AWG silicone is 1.6 mm thick."""
+    fixed = [dewalt[part] for part in ("shoe", "clamp", "carrier", "front tabs")]
+    for tab, solid in zip(DEWALT.front_tabs, dewalt["front tabs"].Solids(), strict=True):
+        tail = solid.BoundingBox().xmin
+        up = cq.Workplane().workplane(offset=-32.0).center(tail - 3.0, tab.y_mm + 0.7 * tab.side).circle(1.0).extrude(25.0)
+        over = cq.Workplane("YZ").workplane(offset=tail - 3.0).center(tab.y_mm + 0.7 * tab.side, -8.0).circle(1.0).extrude(12.0)
+        for part in fixed:
+            assert overlap(up.union(over).val(), part) < 1e-3, tab.name
+
+
+def test_the_floor_and_walls_around_the_front_tabs(dewalt) -> None:
+    pocket_floor = adapters.CEILING_Z - adapters.FRONT_BLOCK_DEPTH
+    assert dewalt["shoe"].BoundingBox().zmin == pytest.approx(pocket_floor)
+    for tab in DEWALT.front_tabs:
+        for dy in (-1.5, 0.0, 1.5):
+            for x in (-45.0, -35.0, -25.0):
+                skin = cq.Workplane().box(0.4, 0.4, 0.55, centered=(True, True, False)).translate((x, tab.y_mm + dy, pocket_floor)).val()
+                assert overlap(skin, dewalt["shoe"]) == pytest.approx(skin.Volume(), rel=1e-3), (tab.name, dy, x)
 
 
 def test_the_yellow_plug_of_lxt_goes_through() -> None:

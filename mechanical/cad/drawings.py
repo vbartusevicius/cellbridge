@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, build_adapter_parts, build_tabs, build_terminal_clamp
+from adapters import ADAPTER_SPECS, build_adapter_parts, build_front_tabs, build_tabs, build_terminal_clamp
 from board_model import board_items
 from enclosure import (
     LCD_ACTIVE_H,
@@ -239,7 +239,7 @@ def generate_adapters_sheet() -> None:
         "adapter_makita_lxt": "Tabs: B+, B-; opening for the yellow signal plug",
         "adapter_milwaukee_m18": "Tabs: B+, J1, J2, B-",
         "adapter_hikoki_multivolt": "Tabs: +, T, V, LS, -",
-        "adapter_dewalt_20v_60v": "Tabs: B+, B-; the double contacts stay covered",
+        "adapter_dewalt_20v_60v": "Tabs: B+, TH, C1, C3, B-; from the front: C2, C4",
         "adapter_makita_xgt": "Tabs: B+, TR, DS, B-",
     }
 
@@ -259,6 +259,8 @@ def generate_adapters_sheet() -> None:
             RenderItem(lo_flip, COL_SHOE, spec=0.25),
             RenderItem(blades_wp, COL_GOLD, spec=0.58),
         ]
+        if aspec.front_tabs:
+            items.append(RenderItem(build_front_tabs(aspec).rotate((0, 0, 0), (1, 0, 0), 180.0), COL_GOLD, spec=0.58))
 
         img = render_shaded_3d(items, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=34.0, bg_rgb=(248, 250, 252))
         draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)

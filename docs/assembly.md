@@ -20,21 +20,22 @@ For the first units: one base and one Makita adapter. The other adapters are bui
 | Fit piece (`_fit`), then carrier (`_upper`), shoe (`_lower`), clamp (`_clamp`) | 1 each | adapter |
 | Display GMT024-08-SPI8P, clear lens 52.2 × 40.0 × 0.75 mm, foam gasket 0.45 mm | 1 each | lid |
 | DC socket CUI PJ-002AH | 1 | base board, J5 |
-| Flat tabs TE 62409-1 | Makita LXT 2, Milwaukee 4, HiKOKI 5, DeWalt 2, Makita XGT 4 | adapter |
+| Flat tabs TE 62409-1 | Makita LXT 2, Milwaukee 4, HiKOKI 5, DeWalt 5, Makita XGT 4 | adapter |
+| Crimped tabs TE 160923-2 | 2 | adapter for DeWalt only |
 | Yellow signal plug with six wires | 1 | adapter for Makita LXT only |
 | Screws M3×16 / M3×6 / M2×4, pan head | 4 / 4 / 4 | lid / base board / display |
 | Screws M3×12, cap head, and heat-set inserts M3×5.7 | 4 / 4 | adapter halves |
 | Screws M2.5×6 for plastic | 4 | adapter board |
 | Silicone wire 26 AWG, 60 mm | 8 | display |
 | Silicone wire 14 AWG, red and black, 100 mm | 1 each | adapter |
-| Silicone wire 24 AWG, 100 mm | Milwaukee 2, HiKOKI 3, Makita XGT 2 | adapter |
+| Silicone wire 24 AWG, 100 mm | Milwaukee 2, HiKOKI 3, DeWalt 5, Makita XGT 2 | adapter |
 | Heat-shrink tube 4.8 mm and 1.6 mm, 15 mm per tab | | adapter |
 | Kapton tape | 40 mm | adapter board |
 | Cable ties 2.5 mm | 2 | adapter |
 
-Tools: soldering iron, flush cutter, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver, a USB-C data cable, and a USB-C lead with bare + and − ends for the bench supply.
+Tools: soldering iron, flush cutter, tweezers, a caliper, a crimping tool for open barrels (DeWalt only), multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver, a USB-C data cable, and a USB-C lead with bare + and − ends for the bench supply.
 
-The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU. Order the tray as an MJF or SLS print in nylon (PA12): its two latches are printed in place with gaps of 0.6 to 0.7 mm, and with a filament printer they can fuse to the case. The shoe and the fit piece have lips that hang free: order them in the same nylon, or print them deck down in PETG or ASA with supports in the channel. The other parts can be PETG or ASA.
+The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU. Order the tray as an MJF or SLS print in nylon (PA12): its two latches are printed in place with gaps of 0.6 to 0.7 mm, and with a filament printer they can fuse to the case. The shoe and the fit piece have lips that hang free: order them in the same nylon, or print them deck down in PETG or ASA with supports in the channel. The other parts can be PETG or ASA. Print the clamp with its flat top on the bed.
 
 **Print the fit piece first** (`adapter_<brand>_fit.stl`), not the whole shoe. Its sizes come from other people's adapters, not from a pack measured for CellBridge. [Battery packs](pack-measurements.md) says what to check on it. Print the shoe and the clamp when it fits.
 
@@ -142,9 +143,13 @@ The screws cut their own thread. Turn them back until they drop into the old thr
 
 1. Melt the four inserts into the shoe, flush with its top face.
 2. Try a tab in every slot: it must drop in until its shoulders sit, and stand 7 mm out of the deck below. Clean the slot with a small file if it is tight. Take the tabs out again.
+
+   > **DeWalt: the three middle tabs must stand out only 3 mm, never more than 3.3 mm.** Their seats are higher on purpose. Never file these seats: a tab that goes deeper shorts a cell of the pack.
 3. Solder the wires to the adapter board. Put each wire in **from the underside** and solder it on the top side, where the names are printed: the wires leave downwards to the tabs.
 
    **HiKOKI and Makita XGT:** first measure the pack's small contacts as the [architecture](architecture/system-architecture.md) describes. Solder these wires only when the values are right.
+
+   **DeWalt:** first do the check for its [contacts at two heights](pack-measurements.md#dewalt-contacts-at-two-heights). If it fails, use only the tabs for B+ and B−, and leave the other five tabs out of the shoe altogether.
 
    | On the board | Wire | To |
    |---|---|---|
@@ -154,16 +159,22 @@ The screws cut their own thread. Turn them back until they drop into the old thr
    | Milwaukee: J1, J2 | 24 AWG | tab next to +, tab next to − |
    | HiKOKI: T, V, LS | 24 AWG | the three tabs from + to −, in this order |
    | Makita XGT: TR, DS | 24 AWG | TR: single tab, next to the pack's release button; DS: tab in line with + and − |
+   | DeWalt: TH, C1, C3 | 24 AWG | the three middle tabs from + to −, in this order |
+   | DeWalt: C2, C4 | 24 AWG | the two crimped tabs: C2 in the middle, C4 on the side of − |
 
-   Leave every other hole empty, also all of J2 on the DeWalt adapter: [its double contacts](pack-measurements.md#dewalt-only--and--for-now) need a special part. On the yellow plug, position 1 is the one closest to the − tab ([source](https://github.com/rosvall/makita-lxt-protocol#yellow-connector)). Insulate its other four wires.
+   Leave every other hole empty. On the yellow plug, position 1 is the one closest to the − tab ([source](https://github.com/rosvall/makita-lxt-protocol#yellow-connector)). Insulate its other four wires.
 
-   Cut the ends on the top side to less than 2 mm. On the underside, bend every wire flat close to the board: the clamp starts 6.5 mm below it.
+   Cut the ends on the top side to less than 2 mm. On the underside, bend every wire flat close to the board: the clamp starts 6.5 mm below it (DeWalt 4.7 mm).
 4. Push the board into the carrier from below, socket up. It has one cut corner and fits one way only. Fix it with four M2.5×6 screws.
 5. Find the + side. Look at the shoe from above, with its open end on the right: + is the upper tab for every brand. This comes from photos and other people's adapters, so section 8 measures it on your pack before the first docking.
 6. Push both cable ties through the clamp: down one slot, along the groove on the underside, up the next.
 7. Thread every wire through the clamp **before** you solder its tab: the clamp is a closed frame and can't go on later. Hold the clamp under the board with its grooves facing down and its cable ties on the right. Lead each wire down through the window, on the right side of the rib of its tab. Lead the red wire around the end of the socket, not across its pins.
 8. Slide a piece of heat-shrink over each wire, solder the wire to the right leg of its tab and shrink the tube over the joint. Shorten a wire if it is too long to fold. Solder outside the shoe: the heat melts the plastic.
-9. Drop the tabs into their slots. Lower the clamp over them, with its ribs between the legs, until it lies flat on the shoe. Close the cable ties around the wires.
+
+   DeWalt: the wires for C2 and C4 do not go through the window. Lead them past the left edge of the clamp and crimp a tab onto each. Check the crimp with a firm pull.
+9. DeWalt only: lower each crimped tab into its deep pocket on the left, blade to the right and on edge, open sides of the two crimps facing away from each other: C2 towards +, C4 towards −. Use tweezers. Push it to the right until its shoulders touch the wall. The blade must stand 6 mm out of the wall below the deck. Lay the wire upwards behind the crimp.
+
+   Drop the other tabs into their slots. Lower the clamp over them, with its ribs between the legs, until it lies flat on the shoe. On the DeWalt clamp two feet go into the deep pockets and lock the crimped tabs: if it does not go down, push these tabs further to the right, and look for a wire under a foot. Close the cable ties around the wires.
 10. Makita LXT only: press the yellow plug into its opening from above, wires up. Try the pack once, take it off, and fix the plug with hot glue: nothing else keeps it from moving up.
 11. Put carrier and shoe together without pinching a wire. Fit four M3×12 screws from the dock side.
 12. **Stop here and measure from the tabs to the socket.** Swapped + and − do not blow the fuse. They heat the base with about 11 W until something fails. Do not dock before all four lines are right.
@@ -175,6 +186,9 @@ The screws cut their own thread. Turn them back until they drop into the old thr
    | + tab and − tab | not connected |
    | + tab and sockets 11–18 | not connected |
    | each signal tab and the tabs beside it | not connected |
+   | DeWalt: C1 and C2, C3 and C4 | not connected |
+
+   DeWalt: measure once more how far the three middle tabs stand out of the deck: 3 mm, never more than 3.3 mm.
 
 ## 7. First docking, without a battery
 
@@ -202,7 +216,9 @@ Use a bench supply before a real pack.
 7. Dock again and type `status`. Compare `pack_mv` with the multimeter. A pack that answers also shows `cell_mv`, `temp_c`, `model`, `charges`, `locked`, `fault` and `cell_failure`. The cells must add up to about the pack voltage, and the model must match the label.
 8. If `msg` shows `Pack comms timeout`, check the signal wires first. Note the model of the pack and the result either way.
 
-The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
+The load pulse has no test mode yet, so it can't be measured with a bench supply. The base refuses pulse and wake until that test exists and has passed. Do not use reset either.
+
+DeWalt: the base can level the cells (`arm balance`, `confirm`). Do not start it on a real pack before you have compared the five `cell_mv` values of `status` with a multimeter on the pack's contacts: they must agree within 20 mV. Stay with the pack while it runs.
 
 Do not store a pack on an adapter. Some adapters draw a small current from it all the time, also without the base.
 

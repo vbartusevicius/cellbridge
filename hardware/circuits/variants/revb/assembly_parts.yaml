@@ -25,11 +25,17 @@
     legs
   source: RS 284-8466 (pack of 100); DigiKey; TTI
 - item: Flat tabs for DeWalt 20V MAX XR and 60V FlexVolt
-  qty: 2
+  qty: 5
   part: TE 62409-1
   description: Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder
     legs
   source: RS 284-8466 (pack of 100); DigiKey; TTI
+- item: Crimped tabs for the lower contacts of DeWalt 20V MAX XR and 60V FlexVolt
+  qty: 2
+  part: TE 160923-2
+  description: Crimped tabs 2.8 x 0.8 mm for 0.2 to 0.5 mm2 wire, 12.7 mm from the
+    tip to the 3.8 mm wide shoulder, 22 mm long
+  source: Farnell / element14; TTI
 - item: Flat tabs for Makita XGT 40V max
   qty: 4
   part: TE 62409-1

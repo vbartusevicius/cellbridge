@@ -58,6 +58,21 @@ CLAMP_RIB_GAP = 0.4                  # the body's height tolerance
 TIE_GROOVE = 1.5                     # depth of the groove for the strap of a cable tie
 FIT_PIECE_SKIN = 2.0
 
+# TE 160923-2, customer drawing C-160923 rev B2 and its 3D model: a crimped tab that lies along X with its blade on edge
+FRONT_TAB_LEN = 22.97                # with the stubs of its carrier strip
+FRONT_TAB_BLADE = (12.7, 2.8, 0.84)  # tip to shoulder, height, thickness
+FRONT_TAB_SHOULDER = (0.6, 3.82, 0.4)
+FRONT_TAB_NECK = 2.3                 # height
+FRONT_TAB_BARREL = (2.8, 3.06, 2.74)  # starts this far behind the shoulder's front; height, thickness before crimping
+FRONT_TAB_LANCE = (4.4, 1.3, 0.97)   # length in front of the shoulder, height, how far it stands out
+
+FRONT_TAB_WALL = 6.4                 # stop wall around the blade; the rest of the blade reaches into the pack
+FRONT_TAB_DEPTH = 8.0                # from the top of the pack to the middle of the blade
+FRONT_BLOCK_DEPTH = 10.6             # the base of the pack starts at 10.8 and reaches out below this block
+FRONT_BLOCK_SKIN = 1.5
+FRONT_POCKET_LEN = 24.5
+FRONT_FOOT_LEN = 7.6
+
 Outline = tuple[tuple[float, float], ...]
 
 
@@ -66,6 +81,25 @@ class Tab:
     name: str
     d_mm: float
     y_mm: float
+    ledge_mm: float = TAB_LEDGE      # a higher seat lets less of the blade into the pack
+
+    @property
+    def body_top_z(self) -> float:
+        return CEILING_Z + self.ledge_mm + TAB_BODY[1]
+
+
+@dataclass(frozen=True)
+class FrontTab:
+    """Reaches a contact through the stop wall, from the front of the pack."""
+
+    name: str
+    y_mm: float
+    side: float                      # +1.0 or -1.0: its crimp barrel and lance face this way in Y
+
+    def y_range(self, plain_mm: float, barrel_mm: float) -> tuple[float, float]:
+        """Y range that reaches this far from the middle of the blade, on its plain side and on the barrel's side."""
+        low, high = sorted((self.y_mm - self.side * plain_mm, self.y_mm + self.side * barrel_mm))
+        return low, high
 
 
 @dataclass(frozen=True)
@@ -108,6 +142,8 @@ class AdapterSpec:
     latch_half_mm: float = 0.0
     hump: tuple[float, float] | None = None  # the pack rises from this d, at this slope
     plug: SignalPlug | None = None
+    front_tabs: tuple[FrontTab, ...] = ()
+    clamp_t_mm: float = CLAMP_T
 
     @property
     def drop_mm(self) -> float:
@@ -178,23 +214,32 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         ),
         hump=(35.0, 0.7),
     ),
-    # Each inner slot of this pack holds two contacts, one above the other: TH/ID, C1/C2 and C3/C4. A plain tab would
-    # join C1 to C2 and short a cell, so the deck has no slots there
+    # Each inner slot of this pack holds two contacts, one above the other: TH/ID, C1/C2 and C3/C4. A long tab would join
+    # C1 to C2 and short a cell. So the tabs for TH, C1 and C3 end above the plastic bar between the two contacts, and
+    # C2 and C4 are reached from the front, below that bar. ID is not wired
     AdapterSpec(
         slug="adapter_dewalt_20v_60v",
         vendor="DeWalt 20V XR & 60V FlexVolt",
         deck_len_mm=100.0,
         deck_width_mm=74.0,
-        stop_x_mm=-20.0,
+        stop_x_mm=-17.5,
         end_mm=67.5,
         groove=((0.0, 25.3), (67.5, 25.3)),
-        groove_depth_mm=4.9,
+        groove_depth_mm=5.05,
         opening=((0.0, 18.9), (39.4, 18.9), (39.4, 31.0), (67.5, 31.0)),
         lip_mm=4.2,
         wall_end_mm=67.5,
         stop_y_mm=(0.0, 25.3),
         stop_depth_mm=9.5,
-        tabs=(Tab("B-", 5.0, -11.15), Tab("B+", 5.0, 11.15)),
+        tabs=(
+            Tab("B-", 5.4, -11.15),
+            Tab("C3", 5.4, -5.1, ledge_mm=4.92),
+            Tab("C1", 5.4, 0.0, ledge_mm=4.92),
+            Tab("TH", 5.4, 5.1, ledge_mm=4.92),
+            Tab("B+", 5.4, 11.15),
+        ),
+        front_tabs=(FrontTab("C4", -5.1, -1.0), FrontTab("C2", 0.0, 1.0)),
+        clamp_t_mm=5.0,
         latch_pocket=((51.0, 0.0), (56.0, 5.6), (60.3, 5.6), (60.3, 0.0)),
         latch_half_mm=12.5,
     ),
@@ -224,6 +269,10 @@ def _slab(x0: float, x1: float, width_y: float, z0: float, z1: float) -> cq.Work
     return cq.Workplane("XY").box(x1 - x0, width_y, z1 - z0, centered=(False, True, False)).translate((x0, 0.0, z0))
 
 
+def _block(x: tuple[float, float], y: tuple[float, float], z: tuple[float, float]) -> cq.Workplane:
+    return _slab(*x, y[1] - y[0], *z).translate((0.0, (y[0] + y[1]) / 2, 0.0))
+
+
 def _tab_rows(spec: AdapterSpec) -> list[float]:
     return sorted({spec.x(tab.d_mm) for tab in spec.tabs})
 
@@ -240,6 +289,58 @@ def _clamp_window(spec: AdapterSpec) -> tuple[float, float, float]:
 def _clamp_x(spec: AdapterSpec) -> tuple[float, float]:
     x0, x1, _ = _clamp_window(spec)
     return x0 - 2.5, x1 + 5.5
+
+
+def _cut_at_raised_tabs(body: cq.Workplane, spec: AdapterSpec, half_y: float, gap: float) -> cq.Workplane:
+    """Leave room for tabs that stand higher in the deck than TAB_BODY_TOP_Z."""
+    for tab in spec.tabs:
+        if tab.ledge_mm > TAB_LEDGE:
+            x = spec.x(tab.d_mm)
+            body = body.cut(_block((x - 5.0, x + 5.0), (tab.y_mm - half_y, tab.y_mm + half_y), (-30.0, tab.body_top_z + gap)))
+    return body
+
+
+def _front_axis_z() -> float:
+    return CEILING_Z - FRONT_TAB_DEPTH
+
+
+def _front_block_y(spec: AdapterSpec) -> tuple[float, float]:
+    edges = [y for tab in spec.front_tabs for y in tab.y_range(0.95, 2.4)]
+    return min(edges) - FRONT_BLOCK_SKIN, max(edges) + FRONT_BLOCK_SKIN
+
+
+def _front_wall_x(spec: AdapterSpec) -> float:
+    return spec.stop_x_mm - FRONT_TAB_WALL
+
+
+def _front_tab_room(spec: AdapterSpec) -> cq.Workplane:
+    """Pockets, open at the top, with a slot through the stop wall for each blade."""
+    room = cq.Workplane("XY")
+    wall, z = _front_wall_x(spec), _front_axis_z()
+    pocket_x = (wall - FRONT_POCKET_LEN, wall)
+    blade_z = (z - 1.5, z + 1.5)
+    for tab in spec.front_tabs:
+        half = TAB_SLOT_T / 2
+        room = room.union(_block(pocket_x, tab.y_range(0.95, 2.4), (z - 1.75, 0.0)))
+        shoulder_x = (wall - FRONT_TAB_BLADE[0] - 1.5, wall)  # its way from where the tab is laid in
+        room = room.union(_block(shoulder_x, tab.y_range(0.7, 0.7), (z - 2.0, 0.0)))
+        room = room.union(_block((wall - 1.0, spec.stop_x_mm + 1.0), tab.y_range(half, half), blade_z))
+        room = room.union(_block((wall - 1.0, wall + FRONT_TAB_LANCE[0] + 0.3), tab.y_range(half, 1.7), (z - 0.9, z + 0.9)))
+    return room
+
+
+def _front_feet(spec: AdapterSpec) -> cq.Workplane:
+    """Part of the clamp: behind each tab's shoulder and the free end of its lance, so a pack can't push the tab back."""
+    x1, z = _front_wall_x(spec) - FRONT_TAB_SHOULDER[0] - 0.3, _front_axis_z()
+    x0 = x1 - FRONT_FOOT_LEN
+    feet = _block((x0, _clamp_x(spec)[0] + 1.0), _front_block_y(spec), (SHOE_TOP_Z, SHOE_TOP_Z + spec.clamp_t_mm))
+    for tab in spec.front_tabs:
+        y = tab.y_range(0.65, 2.1)
+        feet = feet.union(_block((x0, x1), y, (z + 2.1, SHOE_TOP_Z + 1.0)))
+        feet = feet.union(_block((x1 - 1.4, x1), y, (z + 1.5, z + 2.2)))
+        lance_stop_x = _front_wall_x(spec) - 0.15
+        feet = feet.union(_block((lance_stop_x - 2.1, lance_stop_x), tab.y_range(-0.3, 2.1), (z - 0.9, z + 2.2)))
+    return feet
 
 
 def _latch_pocket(spec: AdapterSpec) -> cq.Workplane | None:
@@ -314,7 +415,10 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
         body = body.cut(at.workplane(offset=CLAMP_HEAD_SEAT_Z).circle(3.15).extrude(20.0))
 
     x0, x1 = _clamp_x(spec)
-    body = body.cut(_slab(x0 - 0.3, x1 + 0.3, CLAMP_Y + 0.6, z_split - 1.0, SHOE_TOP_Z + CLAMP_T))
+    body = body.cut(_slab(x0 - 0.3, x1 + 0.3, CLAMP_Y + 0.6, z_split - 1.0, SHOE_TOP_Z + spec.clamp_t_mm))
+    if spec.front_tabs:  # for their wires, on the way to the bay of the board
+        rear = _front_wall_x(spec) - FRONT_POCKET_LEN
+        body = body.cut(_block((rear, -BOARD_BAY[0] / 2 + 1.0), _front_block_y(spec), (z_split - 1.0, -5.5)))
     pocket = _latch_pocket(spec)
     return body.cut(pocket) if pocket else body
 
@@ -323,7 +427,7 @@ def build_terminal_clamp(spec: AdapterSpec) -> cq.Workplane:
     """Frame whose ribs keep the tabs down when a pack pushes them; the wires pass beside the ribs."""
     x0, x1 = _clamp_x(spec)
     wx0, wx1, half_y = _clamp_window(spec)
-    z0, z1 = SHOE_TOP_Z, SHOE_TOP_Z + CLAMP_T
+    z0, z1 = SHOE_TOP_Z, SHOE_TOP_Z + spec.clamp_t_mm
     plate = _slab(x0, x1, CLAMP_Y, z0, z1).cut(_slab(wx0, wx1, 2 * half_y, z0 - 1.0, z1 + 1.0))
     ribs = cq.Workplane("XY")
     for x in _tab_rows(spec):
@@ -332,7 +436,9 @@ def build_terminal_clamp(spec: AdapterSpec) -> cq.Workplane:
         ribs = ribs.union(_slab(x - half, x + half, 2 * half_y + 1.0, z0, z1))
     if spec.plug:
         ribs = ribs.cut(_plug_room(spec, spec.plug))
-    plate = plate.union(ribs)
+    if spec.front_tabs:
+        plate = plate.union(_front_feet(spec))
+    plate = plate.union(_cut_at_raised_tabs(ribs, spec, 2.9, CLAMP_RIB_GAP))
     for y in (-12.0, -8.0, 8.0, 12.0):
         plate = plate.cut(cq.Workplane("XY").box(3.0, 1.6, 20.0).translate((x1 - 2.75, y, z0)))
     for y in (-10.0, 10.0):
@@ -379,14 +485,15 @@ def _tab_slots(spec: AdapterSpec) -> cq.Workplane:
         at = (spec.x(tab.d_mm), tab.y_mm, 0.0)
         for length, width, z0 in (
             (TAB_BLADE_SLOT, TAB_SLOT_T, CEILING_Z - 1.0),
-            (TAB_BODY_SLOT, TAB_SLOT_T, CEILING_Z + TAB_LEDGE),
-            (2 * TAB_WELL_X, 2 * TAB_WELL_Y, TAB_BODY_TOP_Z),
+            (TAB_BODY_SLOT, TAB_SLOT_T, CEILING_Z + tab.ledge_mm),
+            (2 * TAB_WELL_X, 2 * TAB_WELL_Y, min(tab.body_top_z, SHOE_TOP_Z)),
         ):
             slots = slots.union(_slab(-length / 2, length / 2, width, z0, SHOE_TOP_Z + 1.0).translate(at))
     for x in _tab_rows(spec):
         _, _, half_y = _clamp_window(spec)
         half = CLAMP_RIB_W / 2 + 0.3
-        slots = slots.union(_slab(x - half, x + half, 2 * half_y, TAB_BODY_TOP_Z, SHOE_TOP_Z + 1.0))
+        trench = _slab(x - half, x + half, 2 * half_y, TAB_BODY_TOP_Z, SHOE_TOP_Z + 1.0)
+        slots = slots.union(_cut_at_raised_tabs(trench, spec, 2.6, 0.0))
     return slots
 
 
@@ -425,6 +532,9 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     pocket = _latch_pocket(spec)
     if pocket:
         shoe = shoe.cut(pocket)
+    if spec.front_tabs:
+        block = _block((x0, spec.stop_x_mm), _front_block_y(spec), (CEILING_Z - FRONT_BLOCK_DEPTH, CEILING_Z + 1.0))
+        shoe = shoe.union(block).cut(_front_tab_room(spec))
     shoe = shoe.cut(_tab_slots(spec))
     for bx, by in CLAMP_BOLTS:
         shoe = shoe.cut(cq.Workplane("XY").workplane(offset=SHOE_TOP_Z - INSERT_LEN - 1.0).center(bx, by).circle(INSERT_R).extrude(20.0))
@@ -439,22 +549,50 @@ def build_fit_piece(spec: AdapterSpec) -> cq.Workplane:
     keep = _slab(spec.stop_x_mm - 6.0, 200.0, 200.0, -100.0, CEILING_Z + FIT_PIECE_SKIN)
     if spec.latch_pocket:
         keep = keep.union(_slab(spec.x(spec.latch_pocket[0][0] - 1.5), 200.0, 200.0, -100.0, 0.0))
+    if spec.front_tabs:  # the base of the pack slides along the underside of this block
+        keep = keep.union(_block((-100.0, spec.stop_x_mm), _front_block_y(spec), (-100.0, CEILING_Z + FIT_PIECE_SKIN)))
     return build_adapter_lower(spec).intersect(keep)
 
 
 def build_tabs(spec: AdapterSpec) -> cq.Workplane:
     """The flat tabs, seated in the deck."""
     tabs = cq.Workplane("XY")
-    seat = CEILING_Z + TAB_LEDGE
     for tab in spec.tabs:
+        seat = CEILING_Z + tab.ledge_mm
         blade = _slab(-TAB_BLADE[0] / 2, TAB_BLADE[0] / 2, TAB_T, seat - TAB_BLADE[1], seat)
-        body = _slab(-TAB_BODY[0] / 2, TAB_BODY[0] / 2, TAB_T, seat, TAB_BODY_TOP_Z)
-        legs = _slab(-TAB_LEG[0] / 2, TAB_LEG[0] / 2, TAB_T, TAB_BODY_TOP_Z, TAB_BODY_TOP_Z + TAB_LEG[1])
+        body = _slab(-TAB_BODY[0] / 2, TAB_BODY[0] / 2, TAB_T, seat, tab.body_top_z)
+        legs = _slab(-TAB_LEG[0] / 2, TAB_LEG[0] / 2, TAB_T, tab.body_top_z, tab.body_top_z + TAB_LEG[1])
         solid = blade.union(body)
         for sign in (-1.0, 1.0):
             solid = solid.union(legs.translate((sign * TAB_LEG_PITCH / 2, 0.0, 0.0)))
         tabs = tabs.add(solid.translate((spec.x(tab.d_mm), tab.y_mm, 0.0)))
     return cq.Workplane("XY").newObject([cq.Compound.makeCompound(tabs.vals())])
+
+
+def build_front_tabs(spec: AdapterSpec) -> cq.Workplane:
+    """The tabs in the stop wall, pushed forward until their shoulders touch it."""
+    wall, z = _front_wall_x(spec), _front_axis_z()
+    tail = wall + FRONT_TAB_BLADE[0] - FRONT_TAB_LEN
+    tabs = []
+    for tab in spec.front_tabs:
+        half_t = FRONT_TAB_BLADE[2] / 2
+
+        def bar(x: tuple[float, float], height: float, y: tuple[float, float]) -> cq.Workplane:
+            return _block(x, y, (z - height / 2, z + height / 2))
+
+        flat = tab.y_range(half_t, FRONT_TAB_SHOULDER[2] - half_t)
+        solid = bar((wall, wall + FRONT_TAB_BLADE[0]), FRONT_TAB_BLADE[1], tab.y_range(half_t, half_t))
+        solid = solid.union(bar((wall - FRONT_TAB_SHOULDER[0], wall), FRONT_TAB_SHOULDER[1], flat))
+        solid = solid.union(bar((tail, wall), FRONT_TAB_NECK, flat))
+        solid = solid.union(bar((tail, wall - FRONT_TAB_BARREL[0]), FRONT_TAB_BARREL[1], tab.y_range(half_t + 0.2, FRONT_TAB_BARREL[2] - half_t - 0.2)))
+        length, height, rise = FRONT_TAB_LANCE
+        lance = cq.Workplane("XY").polyline([(wall, 0.0), (wall, half_t + rise), (wall + length, half_t), (wall + length, 0.0)]).close()
+        lance = lance.extrude(height / 2, both=True)
+        if tab.side < 0.0:
+            lance = lance.mirror("XZ")
+        solid = solid.union(lance.translate((0.0, tab.y_mm, z)))
+        tabs.append(solid.val())
+    return cq.Workplane("XY").newObject([cq.Compound.makeCompound(tabs)])
 
 
 def build_adapter_parts(spec: AdapterSpec) -> tuple[cq.Workplane, cq.Workplane]:

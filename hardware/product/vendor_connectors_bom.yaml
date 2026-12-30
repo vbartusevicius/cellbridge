@@ -90,22 +90,40 @@ vendor_connectors:
     brand: "Flat tabs for DeWalt 20V MAX XR and 60V FlexVolt"
     part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
     oem_mpn: "TE 62409-1"
-    qty: 2
+    qty: 5
     pins: 8
     pinout:
       - "P1 (14 AWG): B+ (20V)"
-      - "J2.1-J2.4: C1-C4 cell taps, no contact yet"
-      - "J2.5: TH, no contact yet"
+      - "J2.1, J2.3: C1 and C3, short tabs in the deck"
+      - "J2.5: TH, short tab in the deck"
+      - "J2.2, J2.4: C2 and C4, crimped tabs in the stop wall"
       - "ID: no tab"
       - "P2 (14 AWG): B- (0V)"
     voltage_rating_v: 25
     current_rating_a: 15
-    fit_status: "follows a published 3D model of a DCB183 pack; print the fit piece first"
-    safety_note: "TH/ID, C1/C2 and C3/C4 share one slot each, one contact above the other. Never put a plain tab there: it joins C1 to C2 and shorts a cell. Never bridge C1 and C3 either: only the slider of a 60 V tool makes that safe (US11133772B2)."
+    fit_status: "rails follow a published 3D model of a DCB183 pack, contacts a photo and a published connector; print the fit piece first"
+    safety_note: "TH/ID, C1/C2 and C3/C4 share one slot each, one contact above the other. Use the tabs only in this shoe: its high seats keep them off the lower contacts. A tab that goes deeper joins C1 to C2 and shorts a cell. Never bridge C1 and C3 either: only the slider of a 60 V tool makes that safe (US11133772B2)."
     order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
     est_unit_price_eur: 0.10
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
+
+  - adapter_id: "dewalt_lower_contacts"
+    brand: "Crimped tabs for the lower contacts of DeWalt 20V MAX XR and 60V FlexVolt"
+    part_role: "Crimped tabs 2.8 x 0.8 mm for 0.2 to 0.5 mm2 wire, 12.7 mm from the tip to the 3.8 mm wide shoulder, 22 mm long"
+    oem_mpn: "TE 160923-2"
+    qty: 2
+    pins: 2
+    pinout:
+      - "J2.2: C2"
+      - "J2.4: C4"
+    voltage_rating_v: 25
+    current_rating_a: 1
+    fit_status: "sizes from customer drawing C-160923 rev B2; height in the pack from a photo and a published connector"
+    order_from: ["Farnell / element14", "TTI"]
+    est_unit_price_eur: 0.15
+    lead_time_days: 7
+    adapter_pcb_ref: "J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "makita_xgt"
     brand: "Flat tabs for Makita XGT 40V max"
