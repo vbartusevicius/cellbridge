@@ -303,6 +303,7 @@ void Esp32UiHal::renderLines(std::string_view l1, std::string_view l2,
 void Esp32UiHal::setDisplayMode(St7789::Mode mode) {
     const std::lock_guard<std::mutex> lock(lcd_mutex_);
     lcd_.setMode(mode);
+    lcd_.clear();  // the mode turns only what is drawn from now on
 }
 void Esp32UiHal::setStatusLeds(RgbColor a, RgbColor b, RgbColor c) {
     if (!s_rmt) { return; }

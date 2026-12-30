@@ -130,6 +130,20 @@ def test_the_terminal_block_goes_down_to_its_seat(adapter) -> None:
     assert overlap(path, shoe) < 1e-3
 
 
+@pytest.mark.parametrize("shoulder", [3.2, 4.0, 5.0])
+def test_shoe_and_clamp_follow_the_measured_shoulder(monkeypatch, shoulder) -> None:
+    monkeypatch.setattr(adapters, "TERMINAL_SHOULDER", shoulder)
+    spec = SPECS["adapter_makita_lxt"]
+    shoe, clamp = adapters.build_adapter_parts(spec)[1].val(), adapters.build_terminal_clamp(spec).val()
+    seat = adapters.SHOE_TOP_Z - adapters.terminal_seat_depth()
+    block = (
+        cq.Workplane("XY").workplane(offset=seat + 0.01).center(spec.pocket_x_mm, 0.0)
+        .box(spec.pocket_l_mm + 2.9, spec.pocket_w_mm + 2.9, shoulder - 0.02, centered=(True, True, False)).val()
+    )  # fmt: skip
+    assert overlap(block, shoe) < 1e-3 and overlap(block, clamp) < 1e-3
+    assert overlap(block.translate(cq.Vector(0, 0, 0.3)), clamp) > 1.0
+
+
 def test_a_reversed_adapter_board_does_not_fit() -> None:
     carrier = adapters.build_adapter_parts(SPECS["adapter_makita_lxt"])[0].val()
     cut = adapters.BOARD_CUT

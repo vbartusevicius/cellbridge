@@ -41,6 +41,7 @@ BOARD_CUT = 2.5                      # cut corner of the board, KiCad top right
 TERMINAL_CLAMP_T = 3.0
 TERMINAL_CLAMP_Y = 52.0
 TERMINAL_SHOULDER = 4.0              # height of the block's shoulder above its seat: measure the real block
+TERMINAL_SEAT_MIN = 4.0              # a lower shoulder gets feet on the clamp, a higher one a deeper seat
 
 
 # DeWalt FlexVolt interlock: Omron D2F-01F, plunger down, two M2 pins through its 2 mm holes (Omron D2F data sheet, pin
@@ -168,6 +169,10 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
 )
 
 
+def terminal_seat_depth() -> float:
+    return max(TERMINAL_SEAT_MIN, TERMINAL_SHOULDER)
+
+
 def _clamp_x(spec: AdapterSpec) -> tuple[float, float]:
     """The plate covers the seat of the block and 5 mm beside it, where the wires are tied down."""
     half = spec.pocket_l_mm / 2 + 1.5
@@ -264,7 +269,7 @@ def build_terminal_clamp(spec: AdapterSpec) -> cq.Workplane:
     plate = _slab(x0, x1, TERMINAL_CLAMP_Y, z0, z0 + TERMINAL_CLAMP_T)
     window = _slab(x0 + 2.5, x1 - 5.5, spec.pocket_w_mm - 8.0, z0 - 1.0, z0 + 10.0)
     plate = plate.cut(window)
-    foot = 4.0 - TERMINAL_SHOULDER
+    foot = terminal_seat_depth() - TERMINAL_SHOULDER
     if foot > 0:
         for sign in (-1.0, 1.0):
             pad = cq.Workplane("XY").box(spec.pocket_l_mm - 2.0, 3.0, foot + 0.1, centered=(True, True, False))
@@ -294,9 +299,9 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     # solid 4.0 mm rear & front backstop walls absorb 100% of battery slam / pull-out shear!
     block_seat = (
         cq.Workplane("XY")
-        .workplane(offset=z_top - 4.0)
+        .workplane(offset=z_top - terminal_seat_depth())
         .center(spec.pocket_x_mm, 0.0)
-        .box(spec.pocket_l_mm + SEAT_GAP, spec.pocket_w_mm + SEAT_GAP, 4.5, centered=(True, True, False))
+        .box(spec.pocket_l_mm + SEAT_GAP, spec.pocket_w_mm + SEAT_GAP, terminal_seat_depth() + 0.5, centered=(True, True, False))
     )
     blade_thru = (
         cq.Workplane("XY")

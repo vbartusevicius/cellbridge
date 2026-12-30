@@ -105,7 +105,9 @@ class LcdObserver final : public IFlashObserver {
 public:
     void onFlashStage(FlashStage s, uint8_t pct) override {
         if (esp_task_wdt_status(nullptr) == ESP_OK) { esp_task_wdt_reset(); }  // three attempts outlast the watchdog
-        if (s == FlashStage::kDetect || s == FlashStage::kDone) { return; }    // every dock poll passes these
+        const bool passed_by_every_poll =
+            s == FlashStage::kDetect || s == FlashStage::kDone || s == FlashStage::kAwaitingBrandSel;
+        if (passed_by_every_poll) { return; }
         static const char* const kNames[] = {
             "detect", "brand?", "eeprom", "boot", "opt-bytes",
             "erase", "write", "verify", "start", "done", "FAIL",
@@ -218,29 +220,33 @@ bool selfTest(char* buf, int cap) {
     };
     bool all = true;
 
-    // 1. INA228: MFG/DIE IDs + full alert-register read-back (re-programmed
-    //    and re-verified — refuses if the shunt monitor is not really there).
-    const bool ina = g_ina.initAndVerifyAlert();
-    emit("ina228", ina); all &= ina;
-
-    // 2. ALERT line: GPIO7 sampled (a tripped alert is a *state*, not a
-    //    wiring fault — report it, do not fail on it).
-    emit("alert_pin", gpio_get_level(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio)) >= 0);
-    emit("alert_clear", !g_power.isHardwareFaultLatched());
-
-    // 3. NOR vault: JEDEC probe + last-sector erase/program/read-back.
-    const bool nor = g_nor.selfTest();
-    emit("nor_vault", nor); all &= nor;
-
-    // 4. Rails: VIN_BUS ADC readable (barrel present or not is reported,
-    //    not failed — USB-only is a valid power mode).
-    const Millivolts vin_ok_mv = g_power.readPackVoltage();
-    emit("adc_pack", vin_ok_mv.value >= 0 && vin_ok_mv.value < 90000);
-    all &= (vin_ok_mv.value >= 0 && vin_ok_mv.value < 90000);
     {
-        const int n = std::snprintf(p, left, "ext24v:%s ",
-                                    g_power.isExternal24VPresent() ? "yes" : "no");
-        p += n; left -= n;
+    ServiceLock lock;
+        // 1. INA228: MFG/DIE IDs + full alert-register read-back (re-programmed
+        //    and re-verified — refuses if the shunt monitor is not really there).
+        const bool ina = g_ina.initAndVerifyAlert();
+        emit("ina228", ina); all &= ina;
+
+        // 2. ALERT line: GPIO7 sampled (a tripped alert is a *state*, not a
+        //    wiring fault — report it, do not fail on it).
+        emit("alert_pin", gpio_get_level(static_cast<gpio_num_t>(pins::kIna228AlertN.gpio)) >= 0);
+        emit("alert_clear", !g_power.isHardwareFaultLatched());
+
+        // 3. NOR vault: JEDEC probe + last-sector erase/program/read-back.
+        const bool nor = g_nor.selfTest();
+        emit("nor_vault", nor); all &= nor;
+
+        // 4. Rails: VIN_BUS ADC readable (barrel present or not is reported,
+        //    not failed — USB-only is a valid power mode).
+        const Millivolts vin_ok_mv = g_power.readPackVoltage();
+        emit("adc_pack", vin_ok_mv.value >= 0 && vin_ok_mv.value < 90000);
+        all &= (vin_ok_mv.value >= 0 && vin_ok_mv.value < 90000);
+        {
+            const int n = std::snprintf(p, left, "ext24v:%s ",
+                                        g_power.isExternal24VPresent() ? "yes" : "no");
+            p += n; left -= n;
+        }
+
     }
 
     // 5. Dock bus: bus must ACK bus transactions (adapter presence optional —
@@ -248,10 +254,14 @@ bool selfTest(char* buf, int cap) {
     int acks = 0;
     const uint8_t reg0 = 0;
     uint8_t b = 0;
-    for (uint8_t a = 0x50; a <= 0x57; ++a) {
-        if (g_dock.writeRead(a, &reg0, 1, &b, 1)) { ++acks; }
+    {
+        const MutexLock dock(g_dock_mutex, pdMS_TO_TICKS(1000));
+        for (uint8_t a = 0x50; dock.held() && a <= 0x57; ++a) {
+            if (g_dock.writeRead(a, &reg0, 1, &b, 1)) { ++acks; }
+        }
+        emit("dock_bus", dock.held());  // busy while an adapter is being loaded
+        all &= dock.held();
     }
-    emit("dock_bus", true);  // bus scanned without driver error
     if (left > 12) { const int n = std::snprintf(p, left, "dock_acks=%d ", acks); p += n; left -= n; }
 
     // 6. Display: ST7789 has no status read-back — honestly "not checked".
@@ -345,17 +355,23 @@ void dockTask(void*) {
         // rail belong to the wake path: skip discoverAndSync/auto-flash and
         // any VBUS/3V3 change so the running wake is not disturbed. The wake
         // supervisor (uiTask serviceTick) is the only one allowed to stop it.
+        bool wake_active = false;
         {
             ServiceLock lock;
-            if (g_service.wakeActive()) {
-                esp_task_wdt_reset();
-                vTaskDelay(pdMS_TO_TICKS(1000));
-                continue;
-            }
+            wake_active = g_service.wakeActive();
+        }
+        if (wake_active) {  // wait without the lock, the supervisor needs it
+            esp_task_wdt_reset();
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            continue;
         }
         SyncReport rep{};
         {
-            const MutexLock dock(g_dock_mutex);
+            const MutexLock dock(g_dock_mutex, pdMS_TO_TICKS(1000));
+            if (!dock.held()) {  // a flash asked for by the user can outlast the watchdog
+                esp_task_wdt_reset();
+                continue;
+            }
             g_dock.setAdapter3v3(true);
             g_dock.delayMs(5);
             SmartAdapterIdentity id{};
@@ -372,6 +388,7 @@ void dockTask(void*) {
             }
         }
         g_brand_wanted = rep.action == SyncAction::kAwaitingBrand;
+        if (!g_brand_wanted) { g_pending_brand = 0; }  // meant for the adapter that has just been taken off
         if (shown != rep.action) {
             showDockState(rep);
             shown = rep.action;

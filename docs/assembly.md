@@ -29,11 +29,13 @@ For the first units: one base and one Makita adapter. You need a Makita pack twi
 | Silicone wire 24 AWG, 60 mm | 4 | adapter |
 | Cable ties 2.5 mm | 2 | adapter |
 
-Tools: soldering iron, flush cutter, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver.
+Tools: soldering iron, flush cutter, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver, a USB-C data cable, and a USB-C lead with bare + and − ends for the bench supply.
+
+The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU, everything else in PETG or ASA.
 
 **Do not print the shoe and the clamp yet.** They have not been compared with a real Makita pack and terminal block. The end stop of the shoe, the opening for the pack's latch and the pocket for the block are the places that can be wrong. Measure them first; everything else can be printed.
 
-The clamp presses on the block's shoulder. Measure from the seat of the block to the top of the shoulder. If it is not 4.0 mm, change `TERMINAL_SHOULDER` in `mechanical/cad/adapters.py` and export the clamp again.
+The clamp presses on the block's shoulder. Measure from the seat of the block to the top of the shoulder. If it is not 4.0 mm, change `TERMINAL_SHOULDER` in `mechanical/cad/adapters.py`, run `docker compose run --rm -T cad "python3 mechanical/cad/adapters.py"` and print the shoe and the clamp from the new files. Both follow this number.
 
 ## 2. Solder the dock connectors
 
@@ -95,7 +97,7 @@ Pins 4, 5, 9 and 10 are not connected.
    pip install esptool
    ```
 
-3. Connect the board to the computer with a USB-C data cable and run the first-load command from [firmware/README.md](../firmware/README.md#commands).
+3. Connect the board to the computer with a USB-C data cable and run the first-load command, in the project folder, from [firmware/README.md](../firmware/README.md#commands).
 4. If the computer finds no port, short TP3 to TP4 while you plug in the cable. Remove the short, load, then unplug and plug in again.
 5. Open the console: `python3 -m serial.tools.miniterm /dev/cu.usbmodem*`. Press Enter to see the prompt `cellbridge>`. Ctrl+] leaves it.
 6. Type `status`. It must show:
@@ -123,7 +125,7 @@ Do not go on if `selftest` reports the INA228 alert as failed: it is what stops 
    Solder the eight wires straight into the holes of J4 and of the display. Plugs are too tall. Cut the tails on the underside of the board to less than 2 mm.
 2. Power the board again. The display must show `no adapter` and the name and password of the board's Wi-Fi. If it is upside down or black on white, try `display 0`, `display 1`, `display 2` and `display 3` in the console, once the display lies the way it will sit in the case: header to the right. The base remembers the last one.
 3. **Protective lacquer.** After the test, coat the board with acrylic lacquer. Mask J1, J2, J5, the three buttons, the three LEDs and TP1 to TP4. Let it dry as its label says.
-4. Put the gasket and the lens into the window from outside.
+4. Peel one side of the foam gasket and stick it onto the rim of the window from outside. Peel the other side and press the lens onto it.
 5. Hold the display from inside against the lid, connector edge to the right, and fix it with four M2×4 screws. Tighten them by hand only.
 6. Lay the board into the tray, dock pins down, USB-C to the left. Fix it with four M3×6 screws.
 7. Fold the display wires flat between lid and board. Keep them away from the three button stems on the right.
@@ -167,7 +169,7 @@ Never have a pack on the adapter during the first docking, and never tilt the ba
 2. Lower the base straight down and press. The posts go in first, then the pins. It must sit flat.
 3. If it stops about 7 mm before it is down, the adapter is the wrong way round. Never force it.
 4. Power the base through USB-C and open the console. A new adapter does not know its brand yet: the display shows `new adapter`. Type `brand 1` (Makita).
-5. The base loads the firmware into the adapter by itself. The display shows the progress. **Do not lift the base or unplug it until the display shows `adapter ok`.** Losing power in the first seconds can lock the adapter's chip for good.
+5. The base loads the firmware into the adapter by itself. The display shows the progress. **Do not lift the base or unplug it until the display shows `adapter ok`.** Losing power in the first seconds can lock the adapter's chip for good. If the display shows `adapter flash FAIL`, take the base off and dock again.
 6. `status` must now show `"adapter_vendor":1`. `msg` stays at `Pack comms timeout`: the base cannot talk to a Makita pack yet.
 
 There is no latch in this version. Hold the adapter with one hand when you lift the base off, and put the cover on the empty dock.
@@ -177,12 +179,14 @@ There is no latch in this version. Hold the adapter with one hand when you lift 
 Use a bench supply before a real pack.
 
 1. Take the adapter off the base. Connect a bench supply set to **18 V, 0.1 A** to the + and − blades. The current must stay below 5 mA.
-2. Leave the supply at 0.1 A and dock the base. If the supply goes into current limit, switch it off: + and − are swapped or shorted.
+2. Leave the supply at 0.1 A and dock the base, powered through USB-C. If the bench supply goes into current limit, switch it off: + and − are swapped or shorted.
 3. `status` must show `ina_mv` between 17700 and 18300. `pack_mv` is a second, coarser measurement; it must be within 5 % of `ina_mv`.
 4. Type `arm pulse`, then `confirm`. The base must **refuse**: nothing tells it the cell voltages. The current must not jump.
 5. Take the base off, put a healthy, half-charged 18 V pack on the adapter, dock again and read its voltage with `status`. Compare it with the multimeter.
 
 The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
+
+After every firmware update of the base, dock the adapter **without** a pack first: the base may load the adapter again.
 
 Stop and note what you see if a part gets hot or the voltage differs. Write results into `bench/results/`.
 

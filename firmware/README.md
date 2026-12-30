@@ -25,7 +25,7 @@ docker compose run --rm -T fw "bash scripts/fw_build.sh"
 docker compose run --rm -T fw "bash scripts/fw_build.sh host"
 
 # First USB load of the base (host-only; physical USB — HOST_OK=1):
-#   exactly this one command flashes bootloader+app and opens the console:
+#   run it in the project folder; it loads bootloader, partitions and application:
 HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
     -b 460800 write_flash 0x0 \
     firmware/target/esp32s3/.pio/build/cellbridge-base/bootloader.bin \
