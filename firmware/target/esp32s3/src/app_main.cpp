@@ -14,11 +14,14 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_task_wdt.h"
+#include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
+#include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 
 extern "C" void consoleInit();
 extern "C" void webUiInit();
@@ -32,6 +35,7 @@ void (*status_fn)(char* buf, int cap);
 bool (*arm_fn)(const char* op);            // op name -> arm (confirm still needed)
 bool (*confirm_fn)(char* buf, int cap);    // consume armed op -> result text
 bool (*set_brand_fn)(uint8_t brand_code);  // one-time blank-EEPROM brand pick
+bool (*set_display_fn)(bool flipped, bool inverted);
 bool (*arm_flash_fn)();                    // web: arm adapter reflash (phys confirm)
 void (*wifi_creds_fn)(char* ssid, int s_cap, char* pass, int p_cap);
 uint32_t (*csrf_token_fn)();
@@ -68,27 +72,40 @@ CellBridgeService g_service(g_power, g_comms, g_nor, g_ui, g_registry);
 
 // g_service is touched from uiTask, dockTask, console and web_ui tasks.
 // A short FreeRTOS mutex serialises every call; it is never held across the
-// long I2C adapter flashing (flashAdapter() takes its own dock bus lock and
-// does not touch g_service state while flashing).
+// long I2C adapter flashing, which holds the dock mutex instead.
 SemaphoreHandle_t g_service_mutex = nullptr;
+// Held by whoever switches the adapter's power, reset and boot lines: the
+// 1 Hz dock poll, or a flash asked for on the console or the buttons.
+SemaphoreHandle_t g_dock_mutex = nullptr;
 
-// RAII helper: lock g_service for the scope of a call. Never used around
-// flashAdapter() or any blocking I2C; only around the quick service methods.
-class ServiceLock final {
+class MutexLock final {
 public:
-    ServiceLock()  { if (g_service_mutex) { xSemaphoreTake(g_service_mutex, portMAX_DELAY); } }
-    ~ServiceLock() { if (g_service_mutex) { xSemaphoreGive(g_service_mutex); } }
-    ServiceLock(const ServiceLock&) = delete;
-    ServiceLock& operator=(const ServiceLock&) = delete;
+    explicit MutexLock(SemaphoreHandle_t mutex, TickType_t wait = portMAX_DELAY)
+        : mutex_(mutex), held_(xSemaphoreTake(mutex, wait) == pdTRUE) {}
+    ~MutexLock() { if (held_) { xSemaphoreGive(mutex_); } }
+    MutexLock(const MutexLock&) = delete;
+    MutexLock& operator=(const MutexLock&) = delete;
+    [[nodiscard]] bool held() const { return held_; }
+private:
+    SemaphoreHandle_t mutex_;
+    bool held_;
 };
 
-volatile uint8_t  g_pending_brand{0};
+// Never used around flashAdapter() or any long I2C; only around the quick service methods.
+class ServiceLock final {
+    MutexLock lock_{g_service_mutex};
+};
+
+std::atomic<uint8_t> g_pending_brand{0};
+std::atomic<bool>    g_brand_wanted{false};   // a blank adapter is docked and waits for `brand <code>`
 volatile bool     g_web_flash_armed{false};
 
 // LCD + log progress observer (auto-flash UI requirement).
 class LcdObserver final : public IFlashObserver {
 public:
     void onFlashStage(FlashStage s, uint8_t pct) override {
+        if (esp_task_wdt_status(nullptr) == ESP_OK) { esp_task_wdt_reset(); }  // three attempts outlast the watchdog
+        if (s == FlashStage::kDetect || s == FlashStage::kDone) { return; }    // every dock poll passes these
         static const char* const kNames[] = {
             "detect", "brand?", "eeprom", "boot", "opt-bytes",
             "erase", "write", "verify", "start", "done", "FAIL",
@@ -105,7 +122,7 @@ public:
 // service op). Returns 0 while the user has not answered — never guesses.
 class UiBrandSelector final : public IBrandSelector {
 public:
-    uint8_t selectBrand() override { return g_pending_brand; }
+    uint8_t selectBrand() override { return g_pending_brand.exchange(0); }
 } g_brand_sel;
 
 // ------------------------------------------------------------------ helpers
@@ -161,9 +178,12 @@ void statusJson(char* buf, int cap) {
     const auto r = g_service.inspectPack(tel, ad, nowMs());
     const PulseIrResult ir = g_service.lastPulseIrResult();
     std::snprintf(buf, cap,
-        "{\"op\":%d,\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d,"
+        "{\"op\":%d,\"msg\":\"%s\",\"ina228\":\"%s\",\"flash_id\":\"%06lx\",\"ina_mv\":%ld,"
+        "\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d,"
         "\"ir_valid\":%d,\"ir_raw\":%u,\"ir_corr\":%u}",
-        r.ok ? 1 : 0, static_cast<long>(tel.pack_voltage.value),
+        r.ok ? 1 : 0, r.summary.data(), g_power.alertPathVerified() ? "ok" : "FAIL",
+        static_cast<unsigned long>(g_nor.jedecId()),
+        static_cast<long>(g_power.readPackVoltageAccurate().value), static_cast<long>(tel.pack_voltage.value),
         tel.cell_count, static_cast<int>(ad.vendor),
         g_service.hasArmedOp() ? 1 : 0,
         ir.valid ? 1 : 0, ir.raw_ir_mohm, ir.pack_ir_mohm);
@@ -180,6 +200,8 @@ bool flashAdapter() {
     SmartAdapterIdentity id{};
     SyncReport rep{};
     g_web_flash_armed = false;
+    const MutexLock dock(g_dock_mutex, pdMS_TO_TICKS(3000));  // shorter than the 5 s task watchdog
+    if (!dock.held()) { return false; }
     g_proxy.allowFlashRetry();
     return g_proxy.discoverAndSync(id, rep);
 }
@@ -207,7 +229,7 @@ bool selfTest(char* buf, int cap) {
     emit("alert_clear", !g_power.isHardwareFaultLatched());
 
     // 3. NOR vault: JEDEC probe + last-sector erase/program/read-back.
-    const bool nor = g_nor.init() && g_nor.selfTest();
+    const bool nor = g_nor.selfTest();
     emit("nor_vault", nor); all &= nor;
 
     // 4. Rails: VIN_BUS ADC readable (barrel present or not is reported,
@@ -245,10 +267,11 @@ bool selfTest(char* buf, int cap) {
 void wifiCreds(char* ssid, int s_cap, char* pass, int p_cap) {
     // Per-device WPA2 password from the factory MAC (shown on the LCD and
     // console once at boot — no hard-coded credential anywhere).
+    // Upper case only: the display font has no small letters.
     uint8_t mac[6]{};
     esp_efuse_mac_get_default(mac);
-    std::snprintf(ssid, s_cap, "cellbridge-%02x%02x", mac[4], mac[5]);
-    std::snprintf(pass, p_cap, "cb-%02x%02x%02x%02x%02x%02x",
+    std::snprintf(ssid, s_cap, "CELLBRIDGE-%02X%02X", mac[4], mac[5]);
+    std::snprintf(pass, p_cap, "CB-%02X%02X%02X%02X%02X%02X",
                   mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
@@ -258,9 +281,59 @@ uint32_t csrfToken() {
     return tok;
 }
 
+constexpr const char* kSettings = "cellbridge";
+constexpr const char* kDisplayKey = "display";
+constexpr uint8_t kFlippedBit = 1U, kNormalColoursBit = 2U;
+
+void restoreDisplayMode() {
+    nvs_handle_t h{};
+    if (nvs_open(kSettings, NVS_READONLY, &h) != ESP_OK) { return; }  // nothing stored yet
+    uint8_t v = 0;
+    if (nvs_get_u8(h, kDisplayKey, &v) == ESP_OK) {
+        g_ui.setDisplayMode({(v & kFlippedBit) != 0U, (v & kNormalColoursBit) == 0U});
+    }
+    nvs_close(h);
+}
+
+bool setDisplayMode(bool flipped, bool inverted) {
+    g_ui.setDisplayMode({flipped, inverted});
+    g_ui.renderLines("CellBridge", "display", "test", "");
+    nvs_handle_t h{};
+    if (nvs_open(kSettings, NVS_READWRITE, &h) != ESP_OK) { return false; }
+    const uint8_t v = static_cast<uint8_t>((flipped ? kFlippedBit : 0U) | (inverted ? 0U : kNormalColoursBit));
+    const bool stored = nvs_set_u8(h, kDisplayKey, v) == ESP_OK && nvs_commit(h) == ESP_OK;
+    nvs_close(h);
+    return stored;
+}
+
+// Drawn only when the dock's state changes: the poll must not wipe an armed operation off the screen.
+void showDockState(const SyncReport& rep) {
+    switch (rep.action) {
+        case SyncAction::kKeptCurrent:
+        case SyncAction::kFlashed:
+        case SyncAction::kBrandProgrammed:
+            g_ui.renderLines("CellBridge", "adapter ok", "ready", ""); break;
+        case SyncAction::kKeptNewer:
+            g_ui.renderLines("CellBridge", "adapter ok", "newer firmware", ""); break;
+        case SyncAction::kAwaitingBrand:
+            g_ui.renderLines("CellBridge", "new adapter", "console:", "brand <code>"); break;
+        case SyncAction::kNoAdapter: {
+            char ssid[24] = {}, pass[24] = {};
+            wifiCreds(ssid, sizeof(ssid), pass, sizeof(pass));
+            g_ui.renderLines("no adapter", "Wi-Fi:", ssid, pass); break;
+        }
+        case SyncAction::kNoImage:
+            g_ui.renderLines("CellBridge", "unknown adapter", "", ""); break;
+        case SyncAction::kFailed:
+            g_ui.renderLines("CellBridge", "adapter flash FAIL", "take adapter off,", "dock again"); break;
+    }
+    if (rep.hint[0] != '\0') { ESP_LOGW("dock", "%s", rep.hint); }
+}
+
 // ------------------------------------------------------------------ tasks
 void dockTask(void*) {
     esp_task_wdt_add(nullptr);
+    std::optional<SyncAction> shown;
     for (;;) {
         // 1 Hz adapter-insertion poll per contract (ADAPT_3V3 on -> wait 5 ms
         // -> scan 0x50..0x57 -> brand -> VBUS -> auto-flash -> mailbox).
@@ -280,25 +353,28 @@ void dockTask(void*) {
                 continue;
             }
         }
-        g_dock.setAdapter3v3(true);
-        g_dock.delayMs(5);
-        SmartAdapterIdentity id{};
         SyncReport rep{};
-        if (g_proxy.discoverAndSync(id, rep)) {
-            g_dock.setAdapterVbus(true);
-            g_ui.renderLines("CellBridge", "adapter ok", "ready", "");
-        } else if (rep.action == SyncAction::kAwaitingBrand) {
-            // EEPROM answered but was blank — keep 3V3 so the user picks a
-            // brand once; VBUS stays OFF until a brand is identified.
-            g_dock.setAdapterVbus(false);
-            g_ui.renderLines("CellBridge", "new adapter", "pick brand: brand <code>", "");
-        } else {
-            // No cartridge (or removal mid-flash): every dock output off.
-            g_dock.setAdapterVbus(false);
-            g_dock.setAdapter3v3(false);
-            if (rep.action == SyncAction::kFailed && rep.hint[0] != '\0') {
-                g_ui.renderLines("CellBridge", "adapter flash FAIL", rep.hint, "");
+        {
+            const MutexLock dock(g_dock_mutex);
+            g_dock.setAdapter3v3(true);
+            g_dock.delayMs(5);
+            SmartAdapterIdentity id{};
+            if (g_proxy.discoverAndSync(id, rep)) {
+                g_dock.setAdapterVbus(true);
+            } else if (rep.action == SyncAction::kAwaitingBrand) {
+                // EEPROM answered but was blank — keep 3V3 so the user picks a
+                // brand once; VBUS stays OFF until a brand is identified.
+                g_dock.setAdapterVbus(false);
+            } else {
+                // No cartridge (or removal mid-flash): every dock output off.
+                g_dock.setAdapterVbus(false);
+                g_dock.setAdapter3v3(false);
             }
+        }
+        g_brand_wanted = rep.action == SyncAction::kAwaitingBrand;
+        if (shown != rep.action) {
+            showDockState(rep);
+            shown = rep.action;
         }
         esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -344,7 +420,7 @@ void uiTask(void*) {
             (void)g_service.requestPowerOp(op, now);
             char l[24];
             std::snprintf(l, sizeof(l), "ARMED %s", opName(op));
-            g_ui.renderLines("CellBridge", l, "OK+ARM=run BACK=cancel", "");
+            g_ui.renderLines("CellBridge", l, "OK+ARM = run", "BACK = cancel");
         }
         esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -354,11 +430,15 @@ void uiTask(void*) {
 }  // namespace
 
 extern "C" void app_main(void) {
+    constexpr uint32_t kTaskStackBytes = 8192;   // flashing keeps two 256-byte blocks and the display text on the stack
     // 1. ALL power outputs off before anything else (contract requirement).
     hal::forceOutputsOffEarly();
 
     // Service mutex (created before any task that touches g_service).
     g_service_mutex = xSemaphoreCreateMutex();
+    g_dock_mutex = xSemaphoreCreateMutex();
+    configASSERT(g_service_mutex != nullptr && g_dock_mutex != nullptr);
+    ProtocolRegistry::registerDefaultProtocols(g_registry);
 
     // 2. SPI bus shared by ST7789 + NOR (separate CS lines).
     spi_bus_config_t sb{};
@@ -366,7 +446,7 @@ extern "C" void app_main(void) {
     sb.miso_io_num = pins::kSpiMiso.gpio;
     sb.sclk_io_num = pins::kSpiSck.gpio;
     sb.quadwp_io_num = -1; sb.quadhd_io_num = -1;
-    sb.max_transfer_sz = 256 + 8;
+    sb.max_transfer_sz = St7789::kWidth * 2;   // one display row, the longest transfer
     spi_bus_initialize(SPI2_HOST, &sb, SPI_DMA_CH_AUTO);
 
     g_i2c0.init();
@@ -392,25 +472,30 @@ extern "C" void app_main(void) {
 
     char ssid[24] = {}, pass[24] = {};
     wifiCreds(ssid, sizeof(ssid), pass, sizeof(pass));
-    g_ui.renderLines("CellBridge boot", power_ok ? "INA228 ok" : "INA228 FAIL",
-                     st_ok ? "selftest ok" : "SELFTEST FAIL", ssid);
-
     console::status_fn = &statusJson;
     console::flash_adapter_fn = &flashAdapter;
     console::selftest_fn = &selfTest;
     console::arm_fn = &armOp;
     console::confirm_fn = &confirmOp;
-    console::set_brand_fn = [](uint8_t b) { g_pending_brand = b; return true; };
+    console::set_brand_fn = [](uint8_t b) {
+        if (!g_brand_wanted) { return false; }
+        g_pending_brand = b;
+        return true;
+    };
+    console::set_display_fn = &setDisplayMode;
     console::arm_flash_fn = []() { g_web_flash_armed = true; return true; };
     console::wifi_creds_fn = &wifiCreds;
     console::csrf_token_fn = &csrfToken;
-    webUiInit();
+    webUiInit();              // starts the settings storage
+    restoreDisplayMode();
+    g_ui.renderLines("CellBridge boot", power_ok ? "INA228 ok" : "INA228 FAIL",
+                     st_ok ? "selftest ok" : "SELFTEST FAIL", ssid);
     consoleInit();
 
     ESP_LOGI("boot", "Wi-Fi AP %s pass %s", ssid, pass);
 
-    xTaskCreate(dockTask, "dock", 4096, nullptr, 5, nullptr);
-    xTaskCreate(uiTask, "ui", 4096, nullptr, 4, nullptr);
+    xTaskCreate(dockTask, "dock", kTaskStackBytes, nullptr, 5, nullptr);
+    xTaskCreate(uiTask, "ui", kTaskStackBytes, nullptr, 4, nullptr);
 
     for (;;) {
         esp_task_wdt_reset();

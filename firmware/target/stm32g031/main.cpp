@@ -33,18 +33,19 @@ struct BrandIo {
     apins::GpioRef interlock;
     apins::GpioRef boost_en;
     apins::GpioRef vin_sns;
+    apins::GpioRef tx_gate;      // transistor that pulls the pack's data line low
 };
 constexpr apins::GpioRef kUnused{0xFF, 0, 0xFF};
 
 constexpr BrandIo kIo[] = {
-    /*makita*/    {nullptr,     0, nullptr,     0, apins::P7 /*MAK_TH_MCU*/,    kUnused, kUnused, kUnused},
-    /*milwaukee*/ {nullptr,     0, nullptr,     0, apins::P7 /*MIL_TH_ID*/, kUnused, kUnused, kUnused},
+    /*makita*/    {nullptr,     0, nullptr,     0, apins::P7 /*MAK_TH_MCU*/,    kUnused, kUnused, kUnused, apins::P9 /*MAK_1W_TX*/},
+    /*milwaukee*/ {nullptr,     0, nullptr,     0, apins::P7 /*MIL_TH_ID*/, kUnused, kUnused, kUnused, kUnused},
     /*hikoki*/    {nullptr,     0, nullptr,     0, apins::P7 /*HIK_T_NTC*/, kUnused,
-                   apins::P11 /*BST_EN on pad11=PA4*/, kUnused},
+                   apins::P11 /*BST_EN on pad11=PA4*/, kUnused, kUnused},
     /*dewalt*/    {kTapsDewalt, 4, kBleedDewalt, 4, apins::P16 /*DW_TH*/,
                    apins::P15 /*DW_FV_SW*/,
-                   apins::P2 /*BST_EN on pad2=PC14*/, kUnused},
-    /*dyson*/     {kTapsDyson,  5, nullptr,     0, apins::P7 /*DYS_TH*/,    kUnused, kUnused, kUnused},
+                   apins::P2 /*BST_EN on pad2=PC14*/, kUnused, kUnused},
+    /*dyson*/     {kTapsDyson,  5, nullptr,     0, apins::P7 /*DYS_TH*/,    kUnused, kUnused, kUnused, kUnused},
 };
 
 constexpr uint32_t kWatchdogStart = 0xCCCCU, kWatchdogUnlock = 0x5555U, kWatchdogFeed = 0xAAAAU;
@@ -72,7 +73,7 @@ extern "C" void app_main() {
     // 2. HAL init drives every power output LOW before MODER enable.
     static Stm32AdapterHal hal(cfg, io.taps, io.tap_count, io.th_ntc,
                                io.interlock, io.boost_en, io.vin_sns,
-                               io.bleed, io.bleed_count);
+                               io.bleed, io.bleed_count, io.tx_gate);
     hal.init();
 
     // 3. Peripherals + shared register protocol core.

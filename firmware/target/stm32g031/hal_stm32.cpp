@@ -264,6 +264,7 @@ namespace cellbridge::adapter {
 void Stm32AdapterHal::init() {
     allOutputsOff();
     if (bst_.port != 0xFF) { gpioOutputLow(bst_); }
+    if (tx_gate_.port != 0xFF) { gpioOutputLow(tx_gate_); }
     for (uint8_t i = 0; i < bleed_count_; ++i) { gpioOutputLow(bleed_[i]); }
     for (uint8_t i = 0; i < tap_count_; ++i) {
         // PA13 = SWDIO: stay in reset state until lateAnalogInit() (post

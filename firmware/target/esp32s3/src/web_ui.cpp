@@ -123,6 +123,7 @@ extern "C" void webUiInit() {
     esp_wifi_start();
 
     httpd_config_t hc = HTTPD_DEFAULT_CONFIG();
+    hc.stack_size = 8192;     // status and selftest run on this stack
     httpd_start(&s_srv, &hc);
     const httpd_uri_t u1{"/status",        HTTP_GET,  get_status, nullptr};
     const httpd_uri_t u2{"/flash-adapter", HTTP_POST, post_flash, nullptr};

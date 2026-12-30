@@ -54,6 +54,9 @@ constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4 / Dyson 6S probe
 constexpr uint32_t kFlexVoltSwitch = 1U << 6U;  // DeWalt 60V interlock
 }  // namespace adapter_cap
 
+// Reads the brand from the adapter's ID EEPROM: header 'C','B',brand,crc8 at the first strap address that holds a valid one.
+[[nodiscard]] bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code);
+
 // ============================================================================
 // Standardized CRC-8 Framed Base <-> Smart-Edge Adapter Register Protocol
 // ============================================================================
@@ -166,12 +169,13 @@ public:
     // nBOOT_SEL is cleared BEFORE the app image is written, so ADAPT_BOOT0 always recovers a half-written cartridge
     // (AN2606 table 2, pattern 11). Writing one option byte erases all of them (AN4221 2.6): the whole block is read,
     // changed and written back. Each word is followed by its complement (RM0444 table 16).
-    // Empty-check note: the empty flag can be cleared by a reset, so recovery always uses a real ADAPT_3V3 power cycle.
+    // Empty-check note: NRST alone does not renew the empty flag, so entry and start both use a real ADAPT_3V3 power cycle.
     static constexpr uint32_t kOptrAddr = 0x1FFF7800U;
     static constexpr std::size_t kOptionBlockBytes = 128U;
     static constexpr uint32_t kOptrBootSelBit = 1U << 24U;
     static constexpr uint32_t kOptrReadProtectionMask = 0xFFU;
     static constexpr uint32_t kOptrUnprotected = 0xAAU;
+    static constexpr uint32_t kOptionWriteMs = 200U;    // a reset during the erase and program leaves the block invalid
     static constexpr std::size_t kFlashWordBytes = 8U;  // the flash is programmed in double words (RM0444 3.3.8)
 
     // AN4221 Rev16 Table 2 (p6-7) command codes — verified against the PDF:
@@ -196,7 +200,7 @@ public:
 
     // Full unbrickable sequence: power-on -> empty-check/BOOT0 entry -> OPTR
     // nBOOT_SEL=0 (first flash only, verified) -> erase/write/verify ->
-    // BOOT0 release -> NRST -> caller re-reads 0x60 identity.
+    // BOOT0 release -> power cycle -> caller re-reads 0x60 identity.
     // Retries up to kMaxFlashAttempts with a full ADAPT_3V3 power cycle
     // between attempts; every stage survives adapter removal/power cut.
     [[nodiscard]] FlashStatus flashAndVerify(
@@ -204,7 +208,7 @@ public:
 
     // Stage hooks (public for the host bootloader simulator tests).
     [[nodiscard]] bool enterBootloader();         // power-cycle + BOOT0/empty-check entry
-    void exitBootloader();
+    void startApplication();
     [[nodiscard]] bool probeBootloader();
     [[nodiscard]] bool ensureBoot0PinSelectable();  // OPTR nBOOT_SEL=0, idempotent
     [[nodiscard]] bool readMemory(uint32_t addr, uint8_t* out, std::size_t len);
@@ -218,7 +222,6 @@ private:
     [[nodiscard]] bool waitAck(uint32_t timeout_ms = 50U);
     [[nodiscard]] bool sendCmd(uint8_t cmd);
     [[nodiscard]] bool sendAddr(uint32_t addr);
-    void powerCycleAdapter();
     [[nodiscard]] uint8_t mapCmd(uint8_t cmd) const noexcept;
 
     void report(FlashStage stage, uint8_t pct) const noexcept {
@@ -277,7 +280,6 @@ public:
     static uint8_t crc8(const uint8_t* data, std::size_t len) noexcept;
 
 private:
-    [[nodiscard]] bool readHardwareBrandCode(uint8_t& out_brand_code);
     // EEPROM present (ACKs) but holds no valid 'CB' header -> returns its
     // strap addr; 0 when none found.
     [[nodiscard]] uint8_t findBlankIdEeprom();

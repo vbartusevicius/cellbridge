@@ -29,6 +29,7 @@ adc_cali_handle_t s_cali_btn;
 ButtonLadderDecoder s_btns;
 rmt_channel_handle_t s_rmt;
 rmt_encoder_handle_t s_rmt_enc;
+spi_device_handle_t s_nor;
 const char* TAG = "hal";
 
 esp_err_t gpioOut(int pin, int level) {
@@ -179,6 +180,13 @@ Millivolts Esp32PowerStage::readPackVoltage() {
     constexpr int32_t kEspAdcMultiplier = 3148;  // x31.48 (scaled by 100)
     return Millivolts{ok ? (mv * kEspAdcMultiplier) / 100 : -1};
 }
+Millivolts Esp32PowerStage::readPackVoltageAccurate() {
+    gpio_set_level(static_cast<gpio_num_t>(pins::kHvSenseEn.gpio), 1);
+    vTaskDelay(pdMS_TO_TICKS(10));           // divider settle and several 1.08 ms conversions
+    const Millivolts v{ina_.readPackVoltageMv()};
+    gpio_set_level(static_cast<gpio_num_t>(pins::kHvSenseEn.gpio), 0);
+    return v;
+}
 Milliamps Esp32PowerStage::readPackCurrent() {
     return Milliamps{ina_.shuntCurrentMa()};
 }
@@ -257,15 +265,11 @@ void Esp32PowerStage::setBalanceBleedMask(uint8_t) {}  // bleed FETs live on ada
 
 // ------------------------------------------------------------ comms / EEPROM
 bool Esp32CommsBus::readAdapterIdEeprom(AdapterDescriptor& out) {
-    // Contract §dock: brand EEPROM M24C02 at 0x50..0x54, byte0 = brand code.
-    for (uint8_t a = 0x50; a <= 0x54; ++a) {
-        uint8_t brand = 0;
-        if (!dock_.writeRead(a, (const uint8_t*)"", 0, &brand, 1)) { continue; }
-        out.vendor = static_cast<VendorId>(brand);
-        out.hardware_rev = 2;
-        return true;
-    }
-    return false;
+    uint8_t brand = 0;
+    if (!readAdapterBrandCode(dock_, brand)) { return false; }
+    out.vendor = static_cast<VendorId>(brand);
+    out.hardware_rev = 2;
+    return true;
 }
 
 // ------------------------------------------------------------------------ UI
@@ -292,8 +296,13 @@ bool Esp32UiHal::init() {
 }
 void Esp32UiHal::renderLines(std::string_view l1, std::string_view l2,
                              std::string_view l3, std::string_view l4) {
+    const std::lock_guard<std::mutex> lock(lcd_mutex_);
     lcd_.drawTextLine(0, l1); lcd_.drawTextLine(1, l2);
     lcd_.drawTextLine(2, l3); lcd_.drawTextLine(3, l4);
+}
+void Esp32UiHal::setDisplayMode(St7789::Mode mode) {
+    const std::lock_guard<std::mutex> lock(lcd_mutex_);
+    lcd_.setMode(mode);
 }
 void Esp32UiHal::setStatusLeds(RgbColor a, RgbColor b, RgbColor c) {
     if (!s_rmt) { return; }
@@ -310,16 +319,28 @@ uint8_t Esp32UiHal::pollButton() {
 }
 
 // ------------------------------------------------------------------- storage
-bool Esp32SnapshotStorage::init() { return nor_.init(); }
+bool Esp32NorSpi::init() {
+    if (s_nor != nullptr) { return true; }
+    spi_device_interface_config_t d{};
+    d.clock_speed_hz = 20 * 1000 * 1000;  // MISO runs through the GPIO matrix
+    d.mode = 0;
+    d.spics_io_num = pins::kFlashNcs.gpio;
+    d.queue_size = 1;
+    return spi_bus_add_device(SPI2_HOST, &d, &s_nor) == ESP_OK;
+}
+bool Esp32NorSpi::exchange(const uint8_t* tx, uint8_t* rx, std::size_t len) {
+    if (s_nor == nullptr) { return false; }
+    spi_transaction_t t{};
+    t.length = len * 8;
+    t.tx_buffer = tx;
+    t.rx_buffer = rx;
+    return spi_device_transmit(s_nor, &t) == ESP_OK;
+}
+void Esp32NorSpi::delayMs(uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
+
+bool Esp32SnapshotStorage::init() { return spi_.init() && nor_.init(); }
 bool Esp32SnapshotStorage::writeSector(uint32_t slot, const uint8_t* d, std::size_t len) {
-    if (slot >= NorVault::kMaxSlots || len > NorVault::kSectorBytes) { return false; }
-    if (!nor_.eraseSector(slot)) { return false; }
-    const uint32_t base = slot * NorVault::kSectorBytes;
-    for (std::size_t off = 0; off < len; off += 256) {
-        const std::size_t n = (len - off > 256) ? 256 : len - off;
-        if (!nor_.programPage(base + off, d + off, n)) { return false; }
-    }
-    return true;
+    return nor_.writeSector(slot, d, len);
 }
 bool Esp32SnapshotStorage::readSector(uint32_t slot, uint8_t* out, std::size_t len) const {
     if (slot >= NorVault::kMaxSlots) { return false; }

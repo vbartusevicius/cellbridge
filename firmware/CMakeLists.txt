@@ -61,6 +61,11 @@ if(CELLBRIDGE_BUILD_TESTS)
     target_compile_options(test_ina228 PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
     target_link_options(test_ina228 PRIVATE -fsanitize=address,undefined)
 
+    add_executable(test_nor_vault tests/test_nor_vault.cpp target/esp32s3/src/nor_vault.cpp)
+    target_include_directories(test_nor_vault PRIVATE target/esp32s3/src)
+    target_compile_options(test_nor_vault PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
+    target_link_options(test_nor_vault PRIVATE -fsanitize=address,undefined)
+
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # synthetic embedded images for the manifest test (no ARM toolchain needed)
     execute_process(COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/gen_adapter_manifest.py

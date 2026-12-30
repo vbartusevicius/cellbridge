@@ -25,10 +25,11 @@ public:
                     const apins::GpioRef* taps, uint8_t tap_count,
                     apins::GpioRef th_ntc, apins::GpioRef interlock,
                     apins::GpioRef boost_en, apins::GpioRef vin_sns,
-                    const apins::GpioRef* bleed, uint8_t bleed_count) noexcept
+                    const apins::GpioRef* bleed, uint8_t bleed_count,
+                    apins::GpioRef tx_gate) noexcept
         : taps_(taps), tap_count_(tap_count), th_(th_ntc),
           ilock_(interlock), bst_(boost_en), vin_(vin_sns),
-          bleed_(bleed), bleed_count_(bleed_count) {}
+          bleed_(bleed), bleed_count_(bleed_count), tx_gate_(tx_gate) {}
 
     void init();
     // Configure deferred analog inputs (PA13/SWDIO pads) — call only after
@@ -55,6 +56,7 @@ private:
     apins::GpioRef vin_;
     const apins::GpioRef* bleed_;
     uint8_t bleed_count_;
+    apins::GpioRef tx_gate_;
     bool usart_on_{false};
 };
 

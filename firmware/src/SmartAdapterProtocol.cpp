@@ -88,10 +88,9 @@ bool Stm32An4221Flasher::sendAddr(uint32_t addr) {
     return bus_.write(kRomBootloaderAddr, out, sizeof(out)) && waitAck();
 }
 
-void Stm32An4221Flasher::powerCycleAdapter() {
-    // Full power cycle: a wedged ROM loader or half-applied option bytes can
-    // only be re-entered through a real power-on (AN2606 §4.1: the empty
-    // check runs "only after a real power-on").
+void Stm32An4221Flasher::startApplication() {
+    // The empty check runs only after a real power-on (AN2606 4.1). After NRST alone a chip that was blank at its last
+    // power-on stays in the ROM loader.
     bus_.setAdapter3v3(false);
     bus_.setAdapterBoot0(false);
     bus_.setAdapterReset(false);
@@ -115,13 +114,6 @@ bool Stm32An4221Flasher::enterBootloader() {
     return true;
 }
 
-void Stm32An4221Flasher::exitBootloader() {
-    bus_.setAdapterBoot0(false);
-    bus_.setAdapterReset(true);
-    bus_.delayMs(5U);
-    bus_.setAdapterReset(false);
-    bus_.delayMs(20U);
-}
 
 bool Stm32An4221Flasher::probeBootloader() {
     if (!sendCmd(kCmdGetVersion)) {
@@ -191,6 +183,7 @@ bool Stm32An4221Flasher::ensureBoot0PinSelectable() {
     writeLe32(block.data() + 4U, ~wanted);
     // The loader reloads the option bytes, so its last answer can be missing. The read-back decides.
     (void)writeMemory(kOptrAddr, block.data(), block.size());
+    bus_.delayMs(kOptionWriteMs);
     bus_.setAdapterReset(true);
     bus_.delayMs(5U);
     bus_.setAdapterReset(false);
@@ -252,9 +245,7 @@ FlashStatus Stm32An4221Flasher::flashAndVerify(
         }
         const FlashStatus st = eraseWriteVerifyOnce(image, size, base_addr);
         if (st == FlashStatus::kOk) {
-            // Jump to application via Go, then release BOOT0 + NRST. A reset
-            // is issued anyway by the caller's identity re-read path.
-            exitBootloader();
+            startApplication();
             return FlashStatus::kOk;
         }
         if (st == FlashStatus::kInvalidImage) {
@@ -263,7 +254,7 @@ FlashStatus Stm32An4221Flasher::flashAndVerify(
         // Any mid-stage failure (incl. adapter removal): full power cycle
         // and retry — BOOT0 pin recovery is armed by ensureBoot0PinSelectable.
     }
-    exitBootloader();
+    startApplication();
     // Loader never answered after kMaxFlashAttempts full power cycles: most
     // likely PA3 (TSSOP20 pin 10) held LOW — the V5.2 ROM wedges in USART2
     // detection and I2C never answers (AN2606 p.258). Not a flash fault.
@@ -285,15 +276,15 @@ uint8_t SmartAdapterProxy::crc8(const uint8_t* data, std::size_t len) noexcept {
     return crc;
 }
 
-bool SmartAdapterProxy::readHardwareBrandCode(uint8_t& out_brand_code) {
+bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code) {
     // AT24C02 brand EEPROM may be strapped at 0x50..0x54 (0x56 = ROM loader).
     const uint8_t reg0 = 0x00U;
-    for (uint8_t addr = kIdEepromAddr; addr <= 0x54U; ++addr) {
+    for (uint8_t addr = SmartAdapterProxy::kIdEepromAddr; addr <= 0x54U; ++addr) {
         uint8_t hdr[4]{};
-        if (!bus_.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
+        if (!bus.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
             continue;
         }
-        if (hdr[0] != 'C' || hdr[1] != 'B' || crc8(hdr, 3U) != hdr[3]) {
+        if (hdr[0] != 'C' || hdr[1] != 'B' || SmartAdapterProxy::crc8(hdr, 3U) != hdr[3]) {
             continue;
         }
         out_brand_code = hdr[2];
@@ -313,7 +304,7 @@ uint8_t SmartAdapterProxy::findBlankIdEeprom() {
             continue;
         }
         if (hdr[0] == 'C' && hdr[1] == 'B' && crc8(hdr, 3U) == hdr[3]) {
-            continue;  // valid header is handled by readHardwareBrandCode
+            continue;  // valid header is handled by readAdapterBrandCode
         }
         return addr;
     }
@@ -374,14 +365,13 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
 
     // 1. Read immutable AT24C02 Hardware Brand ID EEPROM first
     uint8_t hw_brand = 0U;
-    if (!readHardwareBrandCode(hw_brand)) {
+    if (!readAdapterBrandCode(bus_, hw_brand)) {
         // EEPROM ACKs but holds no brand -> blank cartridge: ask the user
         // ONCE (UI/console), never guess from the strap address.
         const uint8_t blank_addr = findBlankIdEeprom();
         if (blank_addr == 0U) {
             allowFlashRetry();
             report.action = SyncAction::kNoAdapter;
-            this->report(FlashStage::kFailedStage, 0U);
             return false;
         }
         this->report(FlashStage::kAwaitingBrandSel, 0U);
@@ -391,7 +381,7 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
             return false;  // keep asking on subsequent polls until answered
         }
         this->report(FlashStage::kBrandWrite, 0U);
-        if (!programIdEeprom(blank_addr, pick) || !readHardwareBrandCode(hw_brand)) {
+        if (!programIdEeprom(blank_addr, pick) || !readAdapterBrandCode(bus_, hw_brand)) {
             report.action = SyncAction::kFailed;
             report.flash_status = FlashStatus::kIdentityMismatch;
             this->report(FlashStage::kFailedStage, 0U);
@@ -438,7 +428,7 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
                       "must be HIGH during BOOT0 (AN2606 p.258 V5.2 wedge)";
     }
     if (st != FlashStatus::kOk) {
-        flash_failed_ = readHardwareBrandCode(hw_brand);  // taken off while flashing: the next docking may try again
+        flash_failed_ = readAdapterBrandCode(bus_, hw_brand);  // taken off while flashing: the next docking may try again
         report.action = SyncAction::kFailed;
         this->report(FlashStage::kFailedStage, 0U);
         return false;

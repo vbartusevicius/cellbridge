@@ -42,7 +42,7 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 
 1. Base on a bench supply set to 5.0 V, 0.3 A, through USB-C; all power outputs must be off at boot
    (scope: PULSE_TRIG, RLY_K1_WAKE, WAKE_CC_EN, ADAPT_VBUS_EN, ADAPT_3V3_EN).
-2. `status` on USB console → INA228 + NOR JEDEC + I2C scan result.
+2. `status` on USB console → INA228 state, flash ID, pack voltage from both paths.
 3. `selftest` → INA228 alert read-back, NOR, dock scan.
 4. Dock a blank adapter → `flash-adapter` or watch auto-flash on LCD/web.
 5. With adapter running: mailbox `0x60` handshake, telemetry reads.
@@ -70,8 +70,9 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   complements, before the app image. Pattern 11 then guarantees BOOT0-pin
   recovery of any half-written cartridge. A block with read protection is
   never written.
-- Erratum honoured: empty-check flag can be cleared by a bare reset, so
-  re-entry always uses a real `ADAPT_3V3` power cycle.
+- The empty check runs only after a real power-on: NRST alone leaves a chip
+  that was blank at its last power-on in the ROM loader. Loader entry and the
+  first start of the application both use an `ADAPT_3V3` power cycle.
 - **PA3 wedge (LEAD ADDENDUM):** PA3 (TSSOP20 pin 10) LOW during BOOT0 entry
   sticks BL V5.2 in USART2 detection; I2C 0x56 stays silent. FW: every flash
   attempt is a full ADAPT_3V3 POR; `kNoBootloaderAck` after 3 attempts
@@ -116,8 +117,8 @@ A denied wake/balance drops its outputs immediately (running op stops).
 
 ## Web/console/UI surface
 
-- Wi-Fi AP `cellbridge-XXXX` is WPA2-PSK with a per-device password derived
-  from the eFuse MAC, shown on the LCD at boot (never hard-coded).
+- Wi-Fi AP `CELLBRIDGE-XXXX` is WPA2-PSK with a per-device password derived
+  from the eFuse MAC, shown on the LCD while no adapter is docked.
 - Web POSTs require the per-boot `X-CB-Token` (GET /token, same-origin only).
 - `/power-op` and `/flash-adapter` only **arm**: execution needs physical
   OK+ARM on the device (or `confirm` on USB console). Every power path is
@@ -125,7 +126,8 @@ A denied wake/balance drops its outputs immediately (running op stops).
   `testConfirmedPowerOpsAndNoGateBypass` proves zero outputs on denial.
 - Buttons: ARM cycles ops (LCD shows `ARMED <op>`), OK+ARM confirms, BACK
   cancels. Console: `arm <reset|balance|pulse|wake>` + `confirm`; `brand
-  <code>` answers a blank-EEPROM adapter once; `selftest` runs the real
+  <code>` answers a docked blank-EEPROM adapter once; `display <0..3>` turns
+  the picture or swaps its colours and is stored; `selftest` runs the real
   INA228/NOR/rails/dock suite that also gates OTA validity.
 
 ## Known gaps / stubs (honest status)

@@ -41,6 +41,8 @@ uint8_t xorBytes(const uint8_t* p, std::size_t n) {
     return x;
 }
 
+constexpr uint32_t kOptionWriteMs = 90U;
+
 class SimG031 final : public II2cBus {
 public:
     enum class Expect : uint8_t { kCmd, kAddr, kReadLen, kEraseCode, kWriteData };
@@ -50,6 +52,9 @@ public:
     uint32_t optr_pending{0};
     bool optr_dirty{false};
     std::array<uint8_t, 120> other_options{};  // write and read-out protection, behind FLASH_OPTR and its complement
+    bool empty_flag{true};                 // renewed only when the option bytes are loaded, not by NRST
+    uint32_t option_write_until_ms{0};
+    int torn_option_writes{0};
     int mass_erases{0};
     bool powered{false};
     bool nreset{false};
@@ -94,13 +99,21 @@ public:
     bool nBootSel() const { return (optr_latched & (1U << 24U)) != 0U; }
     bool nBoot0() const { return (optr_latched & (1U << 26U)) != 0U; }  // RM0444 3.7.8
 
-    void applyPowerOnReset() {
+    void loadOptionBytes() {
         if (optr_dirty) { optr_latched = optr_pending; optr_dirty = false; }
+        empty_flag = flashEmpty();
+    }
+    void applyPowerOnReset() {
+        loadOptionBytes();
+        applySystemReset();
+    }
+    void applySystemReset() {
+        if (optr_dirty) { loadOptionBytes(); }  // the loader launches the reload after the write
         in_loader = false;
         app_running = false;
         if (nBootSel()) {
-            if (!nBoot0() || flashEmpty()) { in_loader = true; }
-        } else if (boot0 || flashEmpty()) {
+            if (!nBoot0() || empty_flag) { in_loader = true; }
+        } else if (boot0 || empty_flag) {
             in_loader = true;
         }
         if (!in_loader && !flashEmpty()) { app_running = app_starts; }
@@ -173,7 +186,8 @@ public:
     }
     void setAdapterReset(bool assert_low) override {
         nreset = assert_low;
-        if (!assert_low && powered) { applyPowerOnReset(); }
+        if (assert_low && powered && now_ms < option_write_until_ms) { ++torn_option_writes; }
+        if (!assert_low && powered) { applySystemReset(); }
     }
     void setAdapterBoot0(bool assert_high) override { boot0 = assert_high; }
     void setAdapter3v3(bool enable) override {
@@ -273,8 +287,10 @@ public:
                         other_options.fill(0x00);
                     }
                     for (std::size_t i = 0; i < n; ++i) { memWriteByte(mem_addr + i, d[1 + i]); }
-                    busy_until_ms = now_ms + 5;
-                    resp.push_back(kAck);
+                    const bool options = mem_addr == kOptr;
+                    busy_until_ms = now_ms + (options ? kOptionWriteMs : 5U);
+                    if (options) { option_write_until_ms = busy_until_ms; }  // the reload swallows the answer
+                    else { resp.push_back(kAck); }
                     expect = Expect::kCmd;
                     return true;
                 }
@@ -321,6 +337,8 @@ void testHappyPath() {
     CHECK(fl.flashAndVerify(img.data(), img.size()) == FlashStatus::kOk);
     CHECK(std::memcmp(sim.flash.data(), img.data(), img.size()) == 0);
     CHECK((sim.optr_latched & (1U << 24U)) == 0U);  // nBOOT_SEL armed for BOOT0 recovery
+    CHECK(sim.app_running);
+    CHECK(sim.torn_option_writes == 0);
 }
 
 void testExhaustivePowerLoss() {
@@ -533,6 +551,13 @@ void testBriefSilenceDoesNotEraseTheAdapter() {
     CHECK(sim.mass_erases == erases);
 }
 
+class StageLog final : public IFlashObserver {
+public:
+    int calls{0};
+    FlashStage last{FlashStage::kDetect};
+    void onFlashStage(FlashStage s, uint8_t) override { ++calls; last = s; }
+};
+
 void testNoAdapter() {
     SimG031 sim;
     sim.eeprom_read_ok = false;
@@ -543,6 +568,32 @@ void testNoAdapter() {
     SyncReport rep{};
     CHECK(!proxy.discoverAndSync(id, rep));
     CHECK(rep.action == SyncAction::kNoAdapter);
+}
+
+void testEmptyDockIsNotAFailure() {
+    SimG031 sim;
+    sim.eeprom_read_ok = false;
+    OneImageStore store;
+    Stm32An4221Flasher fl(sim);
+    SmartAdapterProxy proxy(sim, fl, store);
+    StageLog log;
+    proxy.setObserver(&log);
+    SmartAdapterIdentity id{};
+    SyncReport rep{};
+    CHECK(!proxy.discoverAndSync(id, rep));
+    CHECK(log.last != FlashStage::kFailedStage);
+}
+
+void testBrandReaderChecksTheHeader() {
+    SimG031 sim;
+    sim.powered = true;
+    uint8_t brand = 0;
+    CHECK(!readAdapterBrandCode(sim, brand));      // blank
+    sim.strap_addr = 0x53;
+    sim.programStrap(7);
+    CHECK(readAdapterBrandCode(sim, brand) && brand == 7);
+    sim.eeprom_hdr[3] ^= 1U;
+    CHECK(!readAdapterBrandCode(sim, brand));
 }
 
 class PickBrand final : public IBrandSelector {
@@ -603,13 +654,6 @@ void testBlankEepromAsksOnce() {
     }
 }
 
-class StageLog final : public IFlashObserver {
-public:
-    int calls{0};
-    FlashStage last{FlashStage::kDetect};
-    void onFlashStage(FlashStage s, uint8_t) override { ++calls; last = s; }
-};
-
 void testProgressAndOutputsOffDuringFlash() {
     auto img = makeImage(1, 0x0100, 2048);
     SimG031 sim;
@@ -640,6 +684,8 @@ int main() {
     testFailedFlashIsNotRepeatedByThePoll();
     testBriefSilenceDoesNotEraseTheAdapter();
     testNoAdapter();
+    testEmptyDockIsNotAFailure();
+    testBrandReaderChecksTheHeader();
     testBlankEepromAsksOnce();
     testProgressAndOutputsOffDuringFlash();
     if (failures == 0) { std::printf("test_bootloader_sim: ALL PASS\n"); }

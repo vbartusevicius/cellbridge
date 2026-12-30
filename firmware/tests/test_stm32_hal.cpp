@@ -88,7 +88,7 @@ void testAdcReadsMillivolts() {
 void testOutputsCanBeSwitchedOff() {
     static constexpr apins::GpioRef bleed[] = {apins::P11};
     constexpr apins::GpioRef none{0xFF, 0, 0xFF};
-    Stm32AdapterHal hal(kBrands[0], nullptr, 0, none, none, none, none, bleed, 1);
+    Stm32AdapterHal hal(kBrands[0], nullptr, 0, none, none, none, none, bleed, 1, none);
     GPIOA->BRR = 0;
     GPIOC->MODER = 0xFFFFFFFFU;
     hal.init();
@@ -96,6 +96,16 @@ void testOutputsCanBeSwitchedOff() {
     CHECK(((reg(0x50000800) >> 30U) & 3U) == 1U);               // GPIOC_MODER: ADAPT_INT_N is an output
     hal.raiseFaultIrq();
     CHECK(reg(0x50000828) == (1U << 15U));
+}
+
+void testDataLineIsReleasedAtStart() {
+    constexpr apins::GpioRef none{0xFF, 0, 0xFF};
+    Stm32AdapterHal hal(kBrands[0], nullptr, 0, none, none, none, none, nullptr, 0, apins::P9);
+    GPIOA->BRR = 0;
+    GPIOA->MODER = 0xFFFFFFFFU;
+    hal.init();
+    CHECK(reg(0x50000028) == (1U << 2U));                       // GPIOA_BRR: PA2 low
+    CHECK(((reg(0x50000000) >> 4U) & 3U) == 1U);                // GPIOA_MODER: PA2 is an output
 }
 
 class QuietHal final : public IAdapterHal {
@@ -179,6 +189,7 @@ int main() {
     testTickRunsPastTheTimerRange();
     testAdcReadsMillivolts();
     testOutputsCanBeSwitchedOff();
+    testDataLineIsReleasedAtStart();
     testBaseReadsIdentityWithRepeatedStart();
     testBaseWritesACommand();
     if (failures == 0) { std::printf("test_stm32_hal: ALL PASS\n"); }

@@ -8,6 +8,7 @@
 #include "ina228.hpp"
 #include "st7789.hpp"
 #include "nor_vault.hpp"
+#include <mutex>
 
 namespace cellbridge::hal {
 
@@ -36,12 +37,21 @@ public:
     bool readReg24(uint8_t addr7, uint8_t reg, int32_t& value) override;
 };
 
+// SPI2, shared with the display (separate chip select).
+class Esp32NorSpi final : public INorSpi {
+public:
+    bool init();
+    bool exchange(const uint8_t* tx, uint8_t* rx, std::size_t len) override;
+    void delayMs(uint32_t ms) override;
+};
+
 class Esp32PowerStage final : public IPowerStageHal {
 public:
     Esp32PowerStage(Ina228& ina) noexcept : ina_(ina) {}
     bool init();   // returns false if INA228 alert read-back fails -> pulses refused
 
     Millivolts readPackVoltage() override;
+    Millivolts readPackVoltageAccurate();   // INA228, -1 on failure
     Milliamps readPackCurrent() override;
     bool isExternal24VPresent() const override;
     bool isHardwareFaultLatched() const override;
@@ -77,20 +87,24 @@ public:
     bool init();
     void renderLines(std::string_view l1, std::string_view l2,
                      std::string_view l3, std::string_view l4) override;
+    void setDisplayMode(St7789::Mode mode);
     void setStatusLeds(RgbColor power, RgbColor mode, RgbColor verdict) override;
     [[nodiscard]] uint8_t pollButton();           // 0=none 1..3 ladder
 private:
     St7789 lcd_;
+    std::mutex lcd_mutex_;  // the dock, button and console tasks all draw
 };
 
 class Esp32SnapshotStorage final : public ISnapshotStorageHal {
 public:
     bool init();   // checks JEDEC ID of the MD25Q128SIG
+    [[nodiscard]] uint32_t jedecId() const { return nor_.jedecId(); }
     bool writeSector(uint32_t slot, const uint8_t* data, std::size_t len) override;
     bool readSector(uint32_t slot, uint8_t* out, std::size_t len) const override;
     [[nodiscard]] bool selfTest() { return nor_.init() && nor_.selfTest(); }
 private:
-    NorVault nor_;
+    Esp32NorSpi spi_;
+    NorVault nor_{spi_};
 };
 
 // called first in app_main: every power-driving GPIO low before init

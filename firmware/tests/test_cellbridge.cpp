@@ -4,6 +4,7 @@
 #include "cellbridge/PulseIrMath.hpp"
 #include "cellbridge/SmartAdapterProtocol.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstring>
@@ -106,7 +107,7 @@ public:
             return 1;
         }
         const std::size_t n = std::min(rx_cap, telemetry_frame.size());
-        std::memcpy(rx, telemetry_frame.data(), n);
+        std::copy_n(telemetry_frame.begin(), n, rx);
         return n;
     }
 
@@ -122,7 +123,7 @@ public:
             return 1;
         }
         const std::size_t n = std::min(rx_cap, telemetry_frame.size());
-        std::memcpy(rx, telemetry_frame.data(), n);
+        std::copy_n(telemetry_frame.begin(), n, rx);
         return n;
     }
 
@@ -1133,9 +1134,36 @@ void testWakeSupervisor() {
     assert(!pwr.hv_contactor && !pwr.trickle);
 }
 
+// A pack must show its voltage even when nothing talks to it yet: that is the first bench measurement.
+void testVoltageIsMeasuredWithoutPackData() {
+    FakePowerHal pwr{};
+    pwr.pack_v = Millivolts{18000};
+    FakeCommsHal comms{};
+    comms.adapter.vendor = VendorId::MakitaLxt18V;
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    ProtocolRegistry reg{};
+    ProtocolRegistry::registerDefaultProtocols(reg);
+    CellBridgeService svc(pwr, comms, storage, ui, reg);
+
+    PackTelemetry t{}; AdapterDescriptor a{};
+    assert(!svc.inspectPack(t, a, 1000U).ok);
+    assert(t.pack_voltage_known && t.pack_voltage.value == 18000);
+
+    comms.adapter_present = false;
+    t = {};
+    assert(!svc.inspectPack(t, a, 2000U).ok);
+    assert(t.pack_voltage_known && t.pack_voltage.value == 18000);
+
+    pwr.pack_v = Millivolts{-1};
+    assert(!svc.inspectPack(t, a, 3000U).ok);
+    assert(!t.pack_voltage_known);
+}
+
 }  // namespace
 
 int main() {
+    testVoltageIsMeasuredWithoutPackData();
     testAllNineProtocolsRegistered();
     testMakitaHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
@@ -1152,6 +1180,6 @@ int main() {
     testPulseIrMathInvalidCases();
     testPulseIrMathRounding();
     testPulseIrMathPerCartridgeFixture();
-    std::cout << "ALL 13 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder + INA228 Pulse-IR verified)\n";
+    std::cout << "ALL 14 C++17 ASan/UBSan FIRMWARE SUITES PASSED (Rev B ESP32-S3 + 18P I2C AN4221 + ADC Ladder + INA228 Pulse-IR verified)\n";
     return 0;
 }

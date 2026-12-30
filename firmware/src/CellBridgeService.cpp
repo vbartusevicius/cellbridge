@@ -74,6 +74,8 @@ SafetyGateDecision CellBridgeService::evalWakeBalance(
 
 OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, AdapterDescriptor& out_adapter,
                                                uint32_t now_ms) {
+    out_telemetry.pack_voltage = power_.readPackVoltage();
+    out_telemetry.pack_voltage_known = out_telemetry.pack_voltage.value >= 0;
     if (!comms_.readAdapterIdEeprom(out_adapter)) {
         return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, "No keyed adapter detected"};
     }
