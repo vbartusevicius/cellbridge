@@ -99,5 +99,5 @@ routing:
     - { net: BUCK5_SW, pads: [U2.8, L1.1, D5.1], min_width: 0.59 }
 
 legends:
-  - { text: "CellBridge RevB 0-75V", side: F, x: 0.0, y: 24.5, size: 0.9 }
+  - { text: "CellBridge RevB 0-70V", side: F, x: 0.0, y: 24.5, size: 0.9 }
   - { text: "CellBridge RevB 18P-I2C", side: B, x: 0.0, y: -24.5, size: 0.9 }

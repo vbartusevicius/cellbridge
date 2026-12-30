@@ -40930,7 +40930,7 @@
 			)
 		)
 	)
-	(gr_text "CellBridge RevB 0-75V"
+	(gr_text "CellBridge RevB 0-70V"
 		(at 0 24.5 0)
 		(layer "F.SilkS")
 		(uuid "87fa66b0-59a8-4932-828a-96ad16297c3f")
