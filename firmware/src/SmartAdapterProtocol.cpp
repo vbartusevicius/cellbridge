@@ -291,6 +291,16 @@ uint8_t SmartAdapterProxy::crc8(const uint8_t* data, std::size_t len) noexcept {
     return crc;
 }
 
+bool readAdapterDescriptor(II2cBus& bus, AdapterDescriptor& out) {
+    uint8_t brand = 0;
+    if (!readAdapterBrandCode(bus, brand)) { return false; }
+    out = AdapterDescriptor{};
+    out.vendor = static_cast<VendorId>(brand);
+    out.hardware_rev = 2;
+    out.has_cell_balance_taps = out.vendor == VendorId::DewaltXrFlexVolt;
+    return true;
+}
+
 bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code) {
     // AT24C02 brand EEPROM may be strapped at 0x50..0x55 (0x56 = ROM loader).
     const uint8_t reg0 = 0x00U;

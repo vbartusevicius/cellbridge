@@ -212,13 +212,13 @@ void statusJson(char* buf, int cap) {
     const PulseIrResult ir = g_service.lastPulseIrResult();
     std::snprintf(buf, cap,
         "{\"op\":%d,\"msg\":\"%s\",\"ina228\":\"%s\",\"flash_id\":\"%06lx\",\"ina_mv\":%ld,"
-        "\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d,"
+        "\"pack_mv\":%ld,\"cells\":%u,\"adapter_vendor\":%d,\"armed\":%d,\"balancing\":%d,"
         "\"ir_valid\":%d,\"ir_raw\":%u,\"ir_corr\":%u}",
         r.ok ? 1 : 0, r.summary.data(), g_power.alertPathVerified() ? "ok" : "FAIL",
         static_cast<unsigned long>(g_nor.jedecId()),
         static_cast<long>(g_power.readPackVoltageAccurate().value), static_cast<long>(tel.pack_voltage.value),
         tel.cell_count, static_cast<int>(ad.vendor),
-        g_service.hasArmedOp() ? 1 : 0,
+        g_service.hasArmedOp() ? 1 : 0, g_service.balanceActive() ? 1 : 0,
         ir.valid ? 1 : 0, ir.raw_ir_mohm, ir.pack_ir_mohm);
     appendPackJson(tel, buf, cap);
 }
@@ -441,7 +441,7 @@ void uiTask(void*) {
     uint8_t prev = 0;
     for (;;) {
         const uint32_t now = nowMs();
-        // Wake supervisor: bounded pre-charge, ADC/hardware-fault/timeout stop.
+        // Supervises a running wake or balance.
         {
             ServiceLock lock;
             g_service.serviceTick(now);

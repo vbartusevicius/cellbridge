@@ -265,15 +265,10 @@ IPowerStageHal::PulseIrRaw Esp32PowerStage::runPulseIrSampling() {
     r.read_ok = true;
     return r;
 }
-void Esp32PowerStage::setBalanceBleedMask(uint8_t) {}  // bleed FETs live on adapter
 
 // ------------------------------------------------------------ comms / EEPROM
 bool Esp32CommsBus::readAdapterIdEeprom(AdapterDescriptor& out) {
-    uint8_t brand = 0;
-    if (!readAdapterBrandCode(dock_, brand)) { return false; }
-    out.vendor = static_cast<VendorId>(brand);
-    out.hardware_rev = 2;
-    return true;
+    return readAdapterDescriptor(dock_, out);
 }
 
 // ------------------------------------------------------------------------ UI

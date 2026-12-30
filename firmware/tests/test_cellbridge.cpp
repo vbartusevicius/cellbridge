@@ -22,20 +22,18 @@ public:
     Milliamps pack_i{0};
     bool ext_24v{true};
     bool hw_fault{false};
-    uint8_t last_balance_mask{0};
     bool hv_contactor{false};
     bool trickle{false};
     int hv_contactor_calls{0};
     int trickle_calls{0};
     int pulse_calls{0};
-    int balance_calls{0};
 
     // Pulse-IR sampling double: tests set these to simulate INA228 samples.
     IPowerStageHal::PulseIrRaw pulse_raw{};
     bool pulse_raw_set{false};
 
     int powerOutputCalls() const {
-        return hv_contactor_calls + trickle_calls + pulse_calls + balance_calls;
+        return hv_contactor_calls + trickle_calls + pulse_calls;
     }
 
     Millivolts readPackVoltage() override { return pack_v; }
@@ -45,7 +43,6 @@ public:
     void setHvContactor(bool enable) override { hv_contactor = enable; ++hv_contactor_calls; }
     void setWakeTrickleCurrent(bool en) override { trickle = en; ++trickle_calls; }
     void runLoadPulse(Milliamps, uint16_t) override { ++pulse_calls; }
-    void setBalanceBleedMask(uint8_t cell_mask) override { last_balance_mask = cell_mask; ++balance_calls; }
     IPowerStageHal::PulseIrRaw runPulseIrSampling() override {
         ++pulse_calls;
         if (pulse_raw_set) { return pulse_raw; }
@@ -215,9 +212,14 @@ public:
     uint8_t temp_state{1};
     int16_t temp_deci_c{210};   // 21.0 C
     std::vector<uint16_t> taps{};
+    bool takes_mask{true};
+    uint8_t last_balance_mask{0};
+    int balance_calls{0};
+    int reads{0};
 
     bool discoverAndSync(SmartAdapterIdentity&) override { return true; }
     bool readTelemetry(NormalizedAdapterTelemetry& out) override {
+        ++reads;
         if (fail_read) { return false; }
         out.temp_state = temp_state;
         out.temp_deci_c = temp_deci_c;
@@ -225,7 +227,11 @@ public:
         std::copy(taps.begin(), taps.end(), out.tap_mv);
         return true;
     }
-    bool commandBalanceMask(uint8_t) override { return true; }
+    bool commandBalanceMask(uint8_t mask) override {
+        last_balance_mask = takes_mask ? mask : last_balance_mask;
+        ++balance_calls;
+        return takes_mask;
+    }
     bool commandVendorServiceOp(uint8_t, uint8_t) override { return true; }
 };
 
@@ -350,18 +356,89 @@ void testDewaltCellsAndBalanceComeFromTheTaps() {
     assert(t.cell_mv[0].value == 4050 && t.cell_mv[3].value == 3900 && t.cell_mv[4].value == 4030);
 
     assert(svc.executeExternalBalanceStep(Millivolts{30}, 2000U).ok);
-    assert(pwr.last_balance_mask == 0x02U);       // tap 2 loads the high cells 1 and 2 only
+    assert(bridge.last_balance_mask == 0x02U);       // tap 2 loads the high cells 1 and 2 only
 
     connectCells({3900, 4050, 3900, 3900, 3900}, pwr, bridge);
     primePackSample(svc, 3000U);
     assert(svc.executeExternalBalanceStep(Millivolts{30}, 4000U).ok);
-    assert(pwr.last_balance_mask == 0U);          // every tap would load the low cell 1 too
+    assert(bridge.last_balance_mask == 0U);          // every tap would load the low cell 1 too
 
     // An open tap wire reads 0 V, and its cell seems to sit on top of the next one.
     connectCells({4000, 4000, 4000, 4000, 4000}, pwr, bridge);
     bridge.taps[1] = 0U;
     primePackSample(svc, 5000U);
     assert(svc.executeExternalBalanceStep(Millivolts{30}, 6000U).reason == SafetyDenialReason::CellVoltagesUnknown);
+}
+
+struct DewaltBench {
+    ProtocolRegistry reg{};
+    FakePowerHal pwr{};
+    FakeCommsHal comms{};
+    FakeStorageHal storage{};
+    FakeUiHal ui{};
+    FakeAdapterBridge bridge{};
+    CellBridgeService svc{pwr, comms, storage, ui, reg};
+
+    DewaltBench() {
+        ProtocolRegistry::registerDefaultProtocols(reg);
+        comms.adapter = {VendorId::DewaltXrFlexVolt, 2, Millivolts{25000}, true};
+        svc.setAdapterBridge(&bridge);
+        connectCells({4050, 4040, 3910, 3900, 4030}, pwr, bridge);
+        primePackSample(svc, 100U);
+        assert(svc.requestPowerOp(PowerOp::kExternalBalance, 500U));
+        assert(svc.confirmPowerOp(1000U).ok);
+        assert(svc.balanceActive() && bridge.last_balance_mask == 0x02U);
+    }
+    void runUntil(uint32_t from_ms, uint32_t to_ms) {
+        for (uint32_t now = from_ms; now <= to_ms; now += 50U) { svc.serviceTick(now); }
+    }
+    [[nodiscard]] bool stopped() const { return !svc.balanceActive() && bridge.last_balance_mask == 0U; }
+};
+
+void testABalanceGoesOnUntilTheCellsAreLevel() {
+    DewaltBench b;
+    const int reads = b.bridge.reads;
+    b.runUntil(1050U, 2950U);
+    assert(b.svc.balanceActive() && b.bridge.reads - reads >= 7);  // the adapter gives up after 500 ms of silence
+
+    const int commands = b.bridge.balance_calls;
+    b.runUntil(3000U, 60000U);
+    assert(b.svc.balanceActive() && b.bridge.balance_calls - commands >= 28);  // it also ends a mask after 30 s
+
+    connectCells({3930, 3920, 3910, 3900, 3930}, b.pwr, b.bridge);
+    b.pwr.pack_v = Millivolts{19590};
+    b.runUntil(60050U, 64100U);
+    assert(b.stopped());
+}
+
+void testABalanceStopsWhenSomethingIsWrong() {
+    { DewaltBench b; b.bridge.fail_read = true; b.runUntil(1050U, 1300U); assert(b.stopped()); }
+    { DewaltBench b; b.bridge.temp_deci_c = 460; b.runUntil(1050U, 3050U); assert(b.stopped()); }
+    { DewaltBench b; b.bridge.taps[1] = 0U; b.runUntil(1050U, 3050U); assert(b.stopped()); }
+    { DewaltBench b; b.comms.adapter_present = false; b.runUntil(1050U, 3050U); assert(b.stopped()); }
+    { DewaltBench b; b.pwr.hw_fault = true; b.runUntil(1050U, 3050U); assert(b.stopped()); }
+    { DewaltBench b; b.svc.cancelPowerOp(1100U); assert(b.stopped()); }
+    { DewaltBench b; (void)b.svc.executePulseIrTest(1500U); assert(b.stopped()); }
+    { DewaltBench b; (void)b.svc.executeWakePrecharge(1500U); assert(b.stopped()); }
+    { DewaltBench b; (void)b.svc.executeHealthGatedReset(0U, 1500U); assert(b.stopped()); }
+    { DewaltBench b; b.bridge.takes_mask = false; b.runUntil(1050U, 3050U); assert(!b.svc.balanceActive()); }
+    {
+        DewaltBench b;
+        const uint32_t end = 1000U + CellBridgeService::kMaxBalanceMs;
+        for (uint32_t now = 1250U; now < end; now += 250U) { b.svc.serviceTick(now); }
+        assert(b.svc.balanceActive());
+        b.svc.serviceTick(end);
+        assert(b.stopped());
+    }
+}
+
+// Cell taps alone must not release the load pulse and the wake: neither has a tested test mode yet.
+void testCellTapsDoNotReleasePulseAndWake() {
+    DewaltBench b;
+    b.pwr.ext_24v = true;
+    assert(b.svc.executePulseIrTest(2000U).reason == SafetyDenialReason::ProtocolReadOnly);
+    assert(b.svc.executeWakePrecharge(3000U).reason == SafetyDenialReason::ProtocolReadOnly);
+    assert(b.pwr.pulse_calls == 0 && !b.pwr.hv_contactor && !b.pwr.trickle);
 }
 
 // These adapters carry no data exchange yet: only what is measured may be claimed, and nothing is sent to the pack.
@@ -392,7 +469,7 @@ void testSilentPacksClaimNoData() {
             assert(svc.requestPowerOp(op, 2000U));
             assert(!svc.confirmPowerOp(2100U).ok);
         }
-        assert(!pwr.hv_contactor && !pwr.trickle && pwr.pulse_calls == 0 && pwr.last_balance_mask == 0U);
+        assert(!pwr.hv_contactor && !pwr.trickle && pwr.pulse_calls == 0 && bridge.last_balance_mask == 0U);
     }
     assert(!reg.find(VendorId::DewaltXrFlexVolt)->capabilities().supports_hv_60v_plus);
 }
@@ -403,7 +480,7 @@ void testWakeNeedsTheExternalSupply() {
     FakePowerHal pwr{};
     pwr.ext_24v = false;
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DewaltXrFlexVolt, 2, Millivolts{21000}, true, 1ULL};
+    comms.adapter = {VendorId::DewaltXrFlexVolt, 2, Millivolts{21000}, true, 1ULL, true};
     FakeStorageHal storage{};
     FakeUiHal ui{};
     CellBridgeService svc(pwr, comms, storage, ui, reg);
@@ -428,14 +505,14 @@ void testExternalBalanceAndRefusedReset() {
     FakeUiHal ui{};
 
     // 6S pack with a classic 300 mV cell drift
-    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL, true};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
     svc.setAdapterBridge(&bridge);
     primePackSample(svc, 1000U);
     assert(svc.executeExternalBalanceStep(Millivolts{50}, 2000U).ok);
-    assert(pwr.last_balance_mask == 0x3EU);  // cells 1..5 bleed down toward cell 0
+    assert(bridge.last_balance_mask == 0x3EU);  // cells 1..5 bleed down toward cell 0
 
     // The same healthy pack reports a soft lock, but no code here can reset it
     PackTelemetry locked{};
@@ -755,7 +832,7 @@ void testPulseIrHealthGateAndCooldown() {
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::DewaltXrFlexVolt, 1, Millivolts{21000}, true, 0xD7500001ULL};
+    comms.adapter = {VendorId::DewaltXrFlexVolt, 1, Millivolts{21000}, true, 0xD7500001ULL, true};
     FakeStorageHal storage{};
     FakeUiHal ui{};
     CellBridgeService svc(pwr, comms, storage, ui, reg);
@@ -939,7 +1016,7 @@ void testConfirmedPowerOpsAndNoGateBypass() {
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};
     FakeCommsHal comms{};
-    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL, true};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -950,7 +1027,7 @@ void testConfirmedPowerOpsAndNoGateBypass() {
 
     // 1. Confirm with nothing armed -> refused, zero power outputs touched.
     assert(svc.confirmPowerOp(1000).reason == SafetyDenialReason::ConfirmationRequired);
-    assert(pwr.pulse_calls == 0 && !pwr.hv_contactor && !pwr.trickle && pwr.last_balance_mask == 0);
+    assert(pwr.pulse_calls == 0 && !pwr.hv_contactor && !pwr.trickle && bridge.last_balance_mask == 0);
 
     // 2. Wake/pre-charge via the armed+confirmed path.
     assert(svc.requestPowerOp(PowerOp::kWakePrecharge, 2000));
@@ -978,7 +1055,7 @@ void testConfirmedPowerOpsAndNoGateBypass() {
     //    power output — the gate is the single choke point.
     comms.telemetry_frame = makeFrame({3650, 3960, 1200, 3955, 3945, 3950}, 210, 0x01); // cell<2.5V
     const int calls_before = pwr.pulse_calls;
-    pwr.hv_contactor = false; pwr.trickle = false; pwr.last_balance_mask = 0;
+    pwr.hv_contactor = false; pwr.trickle = false; bridge.last_balance_mask = 0;
     for (PowerOp op : {PowerOp::kSoftLockoutReset, PowerOp::kExternalBalance,
                        PowerOp::kPulseIr, PowerOp::kWakePrecharge}) {
         assert(svc.requestPowerOp(op, 200000));
@@ -991,7 +1068,7 @@ void testConfirmedPowerOpsAndNoGateBypass() {
     // and no output ever got enabled: pulse count unchanged, contactor/trickle
     // off, balance mask 0 (gate-ordered off-writes only).
     assert(pwr.pulse_calls == calls_before);
-    assert(!pwr.hv_contactor && !pwr.trickle && pwr.last_balance_mask == 0);
+    assert(!pwr.hv_contactor && !pwr.trickle && bridge.last_balance_mask == 0);
 }
 
 void testMissingTelemetryInputsDenied() {
@@ -1000,7 +1077,7 @@ void testMissingTelemetryInputsDenied() {
     assert(reg.registerProtocol(kBalancingPack));
     FakePowerHal pwr{};
     FakeCommsHal comms{};
-    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL, true};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -1110,7 +1187,7 @@ void testWakeSupervisor() {
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};  // 6S @ 3.7 V avg -> below 4.10 V/cell
     FakeCommsHal comms{};
-    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL, true};
     comms.telemetry_frame = makeFrame({3700, 3700, 3700, 3700, 3700, 3700}, 90, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -1266,6 +1343,9 @@ int main() {
     testHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
     testDewaltCellsAndBalanceComeFromTheTaps();
+    testABalanceGoesOnUntilTheCellsAreLevel();
+    testABalanceStopsWhenSomethingIsWrong();
+    testCellTapsDoNotReleasePulseAndWake();
     testSilentPacksClaimNoData();
     testWakeNeedsTheExternalSupply();
     testExternalBalanceAndRefusedReset();

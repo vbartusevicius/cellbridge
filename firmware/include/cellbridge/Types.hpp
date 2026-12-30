@@ -85,6 +85,7 @@ struct AdapterDescriptor {
     Millivolts max_voltage{Millivolts{25000}};
     bool has_cell_balance_taps{false};
     uint64_t ds28e07_uid{0};
+    bool pulse_and_wake_released{false};  // no adapter yet: neither has a tested test mode
 };
 
 struct PackTelemetry {

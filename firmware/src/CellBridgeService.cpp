@@ -96,6 +96,16 @@ SafetyGateDecision CellBridgeService::evalWakeBalance(
         dv_dt, dv_known);
 }
 
+SafetyGateDecision CellBridgeService::evalPulseOrWake(
+    const PackTelemetry& t, const AdapterDescriptor& a,
+    const ProtocolCapabilities& c, uint32_t now_ms) {
+    const SafetyGateDecision gate = evalWakeBalance(t, a, c, now_ms);
+    if (gate.allowed && !a.pulse_and_wake_released) {
+        return {false, SafetyDenialReason::ProtocolReadOnly, "Pulse and wake are not released: no tested test mode"};
+    }
+    return gate;
+}
+
 OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, AdapterDescriptor& out_adapter,
                                                uint32_t now_ms) {
     out_telemetry.pack_voltage = power_.readPackVoltage();
@@ -135,8 +145,9 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
 }
 
 OperationResult CellBridgeService::executeHealthGatedReset(uint32_t snapshot_slot, uint32_t now_ms) {
-    // A running wake must never overlap a reset: drop it first.
+    // A running wake or balance must never overlap a reset: drop it first.
     if (wake_active_) { stopWake(now_ms); }
+    if (balance_active_) { stopBalance(); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -177,27 +188,59 @@ OperationResult CellBridgeService::executeExternalBalanceStep(Millivolts spread_
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
     if (!insp.ok) {
+        stopBalance();
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
     const SafetyGateDecision gate = evalWakeBalance(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {
-        power_.setBalanceBleedMask(0);
+        stopBalance();
         return {false, gate.reason, 0, gate.message};
     }
 
     const uint8_t mask = proto->computeBalanceMask(telemetry, spread_threshold_mv);
-    power_.setBalanceBleedMask(mask);
-    if (mask != 0U) { return {true, SafetyDenialReason::Allowed, 0, "Active balance bleed engaged"}; }
-    return {true, SafetyDenialReason::Allowed, 0,
-            telemetry.cellSpread() > spread_threshold_mv ? "Bleed would load low cells too: not started"
-                                                         : "Cells already balanced"};
+    if (mask == 0U) {
+        stopBalance();
+        return {true, SafetyDenialReason::Allowed, 0,
+                telemetry.cellSpread() > spread_threshold_mv ? "Bleed would load low cells too: not started"
+                                                             : "Cells already balanced"};
+    }
+    if (!adapter_bridge_->commandBalanceMask(mask)) {  // the gate has passed, so there is a bridge
+        stopBalance();
+        return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, "Adapter did not take the bleed command"};
+    }
+    if (!balance_active_) { balance_started_ms_ = now_ms; }
+    balance_active_ = true;
+    balance_spread_ = spread_threshold_mv;
+    balance_checked_ms_ = now_ms;
+    balance_kept_alive_ms_ = now_ms;
+    return {true, SafetyDenialReason::Allowed, 0, "Active balance bleed engaged"};
+}
+
+void CellBridgeService::stopBalance() noexcept {
+    balance_active_ = false;
+    // If this does not arrive, the adapter's own limits end the bleed
+    if (adapter_bridge_ != nullptr) { (void)adapter_bridge_->commandBalanceMask(0U); }
+}
+
+void CellBridgeService::superviseBalance(uint32_t now_ms) noexcept {
+    if (!balance_active_) { return; }
+    if (now_ms - balance_started_ms_ >= kMaxBalanceMs) {
+        stopBalance();
+    } else if (now_ms - balance_checked_ms_ >= kBalanceRecheckMs) {
+        (void)executeExternalBalanceStep(balance_spread_, now_ms);
+    } else if (now_ms - balance_kept_alive_ms_ >= kBalanceKeepAliveMs) {
+        balance_kept_alive_ms_ = now_ms;
+        NormalizedAdapterTelemetry unused{};
+        if (!adapter_bridge_->readTelemetry(unused)) { stopBalance(); }
+    }
 }
 
 OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
-    // A running wake must never overlap a pulse: drop it first.
+    // A running wake or balance must never overlap a pulse: drop it first.
     if (wake_active_) { stopWake(now_ms); }
+    if (balance_active_) { stopBalance(); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -205,7 +248,7 @@ OperationResult CellBridgeService::executePulseIrTest(uint32_t now_ms) {
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
-    const SafetyGateDecision gate = evalWakeBalance(
+    const SafetyGateDecision gate = evalPulseOrWake(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {
         return {false, gate.reason, 0, gate.message};
@@ -273,6 +316,7 @@ void CellBridgeService::stopWake(uint32_t now_ms) noexcept {
 }
 
 OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
+    if (balance_active_) { stopBalance(); }
     AdapterDescriptor adapter{};
     PackTelemetry telemetry{};
     const OperationResult insp = inspectPack(telemetry, adapter, now_ms);
@@ -283,7 +327,7 @@ OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
-    const SafetyGateDecision gate = evalWakeBalance(
+    const SafetyGateDecision gate = evalPulseOrWake(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {
         stopWake(now_ms);
@@ -335,6 +379,7 @@ OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
 }
 
 void CellBridgeService::serviceTick(uint32_t now_ms) noexcept {
+    superviseBalance(now_ms);
     if (!wake_active_) { return; }
     // Wrap-safe unsigned subtraction: now - start >= kMaxWakeMs.
     if (now_ms - wake_started_ms_ >= kMaxWakeMs) {
@@ -371,9 +416,10 @@ bool CellBridgeService::requestPowerOp(PowerOp op, uint32_t now_ms, Millivolts a
 }
 
 void CellBridgeService::cancelPowerOp(uint32_t now_ms) noexcept {
-    // BACK button: drop any armed op AND any active wake (rest window starts).
+    // BACK button: drop any armed op AND any active wake (rest window starts) or balance.
     armed_ = false;
     if (wake_active_) { stopWake(now_ms); }
+    if (balance_active_) { stopBalance(); }
 }
 
 OperationResult CellBridgeService::confirmPowerOp(uint32_t now_ms) {

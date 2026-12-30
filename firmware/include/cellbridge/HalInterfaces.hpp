@@ -21,7 +21,6 @@ public:
     virtual void setHvContactor(bool enable) = 0;
     virtual void setWakeTrickleCurrent(bool enable) = 0;
     virtual void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) = 0;
-    virtual void setBalanceBleedMask(uint8_t cell_mask) = 0;
 
     // Pulse-IR timing-critical sampling. Turns on HV_SENSE_EN, settles 10 ms,
     // averages >=8 VBUS readings, fires the pulse, samples VSHUNT and VBUS

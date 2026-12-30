@@ -183,8 +183,20 @@ the first op after boot is refused). Pack temperature comes from the pack itself
 (every brand but DeWalt) or from the adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
 pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
 Every brand but DeWalt is read-only, so the gate refuses every power op on them.
+On DeWalt only the balance is released, see "Levelling a DeWalt pack".
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.
+
+## Levelling a DeWalt pack
+
+`arm balance` + `confirm` starts it, BACK stops it; `status` shows `"balancing":1` while it runs. `readAdapterDescriptor`
+releases it for the DeWalt adapter only. The adapter ends a bleed after 500 ms without I2C traffic and after 30 s without a
+new mask, so `serviceTick` talks to it every 250 ms and measures the pack again every 2 s, with the full gate. It stops
+when the cells are within 50 mV, at the first refusal, or after 4 h. At 10 mA that is 40 mAh at most: a badly unbalanced
+pack needs more than one run. The limit is short because the taps are not calibrated.
+
+Pulse and wake used to hang on the same flag as the balance. They have their own, `pulse_and_wake_released`, and no
+adapter sets it: neither has a tested test mode.
 
 ## Web/console/UI surface
 
@@ -207,11 +219,8 @@ A denied wake/balance drops its outputs immediately (running op stops).
   (verify readable on the real panel; generic LCD not verified).
 - SK6805 LEDs via RMT (GPIO48): implemented, not bench-verified. The buzzer
   (GPIO47/LEDC) was removed; GPIO47 is unused.
-- **Balance, wake and pulse are refused on a real base for every brand**:
-  `Esp32CommsBus::readAdapterIdEeprom` never sets `has_cell_balance_taps`.
-  `Esp32PowerStage::setBalanceBleedMask` is empty too, so no bleed command
-  reaches the adapter. A bleed also needs some I2C traffic at least every
-  500 ms, and every new mask restarts the adapter's 30 s limit.
+- **Wake and pulse are refused on a real base for every brand**, see "Levelling a DeWalt pack". The balance has run only
+  against simulated packs.
 - The DeWalt taps are not calibrated: their dividers use 0.1 % resistors, but
   the error left on a cell has not been measured against the balance threshold.
 - **No vendor pack protocol has been verified against a real battery pack**;

@@ -33,6 +33,11 @@ public:
     static constexpr uint32_t kMaxWakeMs{10000};
     static constexpr Millivolts kMaxWakeCellAvg{Millivolts{4100}};
     static constexpr uint32_t kMinWakeRestMs{10000};
+    // The adapter drops its bleed after 500 ms without I2C traffic and after 30 s without a new mask.
+    static constexpr uint32_t kBalanceKeepAliveMs{250};
+    static constexpr uint32_t kBalanceRecheckMs{2000};
+    // At 10 mA this takes 40 mAh at most from a cell that is measured too high: the taps are not calibrated yet.
+    static constexpr uint32_t kMaxBalanceMs{4U * 60U * 60U * 1000U};
     // Adapter NTC mailbox freshness: older than this and the gate refuses.
     static constexpr uint32_t kMaxAdapterTelemetryAgeMs{2000};
 
@@ -61,17 +66,20 @@ public:
     [[nodiscard]] PowerOp armedOp() const noexcept { return armed_op_; }
     [[nodiscard]] OperationResult confirmPowerOp(uint32_t now_ms);
 
-    // Periodic wake supervisor: call from the UI task every tick (~50 ms).
+    // Periodic supervisor of wake and balance: call from the UI task every tick (~50 ms).
+    // Measures a pack again while it is balanced, and stops at the first refusal, when done or after kMaxBalanceMs.
     // Stops an active wake on timeout, ADC failure, pack reaching the stop
-    // voltage, or a latched hardware fault. Idempotent when no wake is active.
+    // voltage, or a latched hardware fault. Idempotent when neither is active.
     void serviceTick(uint32_t now_ms) noexcept;
     [[nodiscard]] bool wakeActive() const noexcept { return wake_active_; }
+    [[nodiscard]] bool balanceActive() const noexcept { return balance_active_; }
 
     // ---- direct gated ops (same gate, same denial reasons) -----------------
     // These are the single implementation used by confirmPowerOp; console
     // commands call them via the two-step path above.
     [[nodiscard]] OperationResult executeHealthGatedReset(uint32_t snapshot_slot, uint32_t now_ms);
 
+    // Starts to level the cells; serviceTick() carries on.
     [[nodiscard]] OperationResult executeExternalBalanceStep(Millivolts spread_threshold_mv, uint32_t now_ms);
 
     // Pulse-IR measurement: health-gated load shot that measures pack internal
@@ -93,6 +101,11 @@ private:
     [[nodiscard]] SafetyGateDecision evalWakeBalance(
         const PackTelemetry& t, const AdapterDescriptor& a,
         const ProtocolCapabilities& c, uint32_t now_ms);
+    [[nodiscard]] SafetyGateDecision evalPulseOrWake(
+        const PackTelemetry& t, const AdapterDescriptor& a,
+        const ProtocolCapabilities& c, uint32_t now_ms);
+    void stopBalance() noexcept;
+    void superviseBalance(uint32_t now_ms) noexcept;
     // Drop the wake outputs in the safe order (contactor first, then trickle)
     // and record the end timestamp so the rest window can be enforced.
     void stopWake(uint32_t now_ms) noexcept;
@@ -120,6 +133,11 @@ private:
     uint32_t wake_started_ms_{0};
     uint32_t wake_ended_ms_{0};
     Millivolts wake_stop_pack_mv_{Millivolts{0}};
+    bool balance_active_{false};
+    uint32_t balance_started_ms_{0};
+    uint32_t balance_checked_ms_{0};
+    uint32_t balance_kept_alive_ms_{0};
+    Millivolts balance_spread_{Millivolts{0}};
     // Last PROVEN adapter NTC reading + pack-V sample for dV/dt. All reset to
     // unproven when the mailbox fails; cached temp only reusable <=2 s.
     int16_t last_temp_deci_c_{0};

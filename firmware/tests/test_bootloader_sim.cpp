@@ -607,6 +607,18 @@ void testBrandReaderChecksTheHeader() {
     CHECK(!readAdapterBrandCode(sim, brand));
 }
 
+void testOnlyDewaltHasCellTaps() {
+    for (uint8_t brand = 1; brand <= 7U; ++brand) {
+        SimG031 sim;
+        sim.powered = true;
+        sim.programStrap(brand);
+        AdapterDescriptor adapter{};
+        CHECK(readAdapterDescriptor(sim, adapter) && adapter.vendor == static_cast<VendorId>(brand));
+        CHECK(adapter.has_cell_balance_taps == (adapter.vendor == VendorId::DewaltXrFlexVolt));
+        CHECK(!adapter.pulse_and_wake_released);
+    }
+}
+
 class PickBrand final : public IBrandSelector {
 public:
     uint8_t pick{0};
@@ -697,6 +709,7 @@ int main() {
     testNoAdapter();
     testEmptyDockIsNotAFailure();
     testBrandReaderChecksTheHeader();
+    testOnlyDewaltHasCellTaps();
     testBlankEepromAsksOnce();
     testProgressAndOutputsOffDuringFlash();
     if (failures == 0) { std::printf("test_bootloader_sim: ALL PASS\n"); }

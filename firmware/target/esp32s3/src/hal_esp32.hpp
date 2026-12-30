@@ -58,7 +58,6 @@ public:
     void setHvContactor(bool enable) override;
     void setWakeTrickleCurrent(bool enable) override;
     void runLoadPulse(Milliamps pulse_ma, uint16_t duration_ms) override;
-    void setBalanceBleedMask(uint8_t cell_mask) override;
     PulseIrRaw runPulseIrSampling() override;
     [[nodiscard]] bool alertPathVerified() const noexcept { return ina_ok_; }
 

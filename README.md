@@ -32,7 +32,7 @@
 </p>
 
 > [!IMPORTANT]
-> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage. It can also read the data of Makita LXT and XGT, Milwaukee M18 and HiKOKI packs, tested only against simulated packs so far. It refuses the load, wake, balance and reset functions.
+> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage. It can also read the data of Makita LXT and XGT, Milwaukee M18 and HiKOKI packs, tested only against simulated packs so far. It can level the cells of a DeWalt pack, also only tried against simulated packs. It refuses the load, wake and reset functions.
 
 ---
 
@@ -54,7 +54,7 @@ What the hardware of each adapter is made for:
 ³ At 36 V only five of the ten cells one by one; the other five as one voltage. Press the pack's charge-level button before reading. Older packs that use another protocol are not read.<br>
 ⁴ [Another project](https://github.com/TheRepairforge/PocketOBI-BSL) has cleared lockouts on about ten packs. Not written for CellBridge yet.<br>
 ⁵ A FlexVolt pack gives 60 V only inside a 60 V tool.<br>
-⁶ The board can do it, the case can't connect it yet: these contacts sit in pairs, one above the other, and [need a special part](docs/pack-measurements.md#dewalt-only--and--for-now). Until then the adapter shows only the pack voltage.
+⁶ These contacts sit in pairs, one above the other. The case reaches the upper ones from above and the lower ones from the front. Their heights come from photos, so [check them on your pack](docs/pack-measurements.md#dewalt-contacts-at-two-heights) first.
 
 <details>
 <summary><strong>How far each adapter is</strong></summary>
@@ -67,7 +67,7 @@ What the hardware of each adapter is made for:
 | **Makita XGT** | ready for prototypes | print the fit piece first; two contacts are placed from a photo | reading is written, not tested on a pack |
 | **Milwaukee M18** | ready for prototypes | print the fit piece first | reading is written, not tested on a pack |
 | **HiKOKI** | ready for prototypes | print the fit piece first | reading is written, not tested on a pack; measure the contacts before soldering the wires |
-| **DeWalt 20V and FlexVolt** | ready for prototypes | print the fit piece first; connects only + and − so far ⁶ | not needed; reading the cells is written, not tested on a pack |
+| **DeWalt 20V and FlexVolt** | ready for prototypes | print the fit piece first; the small contacts are placed from photos ⁶ | not needed; reading the cells is written, not tested on a pack |
 
 </details>
 

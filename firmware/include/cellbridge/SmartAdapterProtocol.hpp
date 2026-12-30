@@ -54,6 +54,8 @@ constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4
 
 // Reads the brand from the adapter's ID EEPROM: header 'C','B',brand,crc8 at the first strap address that holds a valid one.
 [[nodiscard]] bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code);
+// The same, with what this product's adapter of that brand can do.
+[[nodiscard]] bool readAdapterDescriptor(II2cBus& bus, AdapterDescriptor& out);
 
 // ============================================================================
 // Standardized CRC-8 Framed Base <-> Smart-Edge Adapter Register Protocol

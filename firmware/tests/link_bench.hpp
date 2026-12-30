@@ -24,7 +24,6 @@ public:
     void setHvContactor(bool on) override { switched_on += on ? 1 : 0; }
     void setWakeTrickleCurrent(bool on) override { switched_on += on ? 1 : 0; }
     void runLoadPulse(Milliamps, uint16_t) override { ++switched_on; }
-    void setBalanceBleedMask(uint8_t mask) override { switched_on += mask != 0U ? 1 : 0; }
     PulseIrRaw runPulseIrSampling() override { ++switched_on; return {}; }
 };
 
