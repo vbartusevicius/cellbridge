@@ -10,12 +10,13 @@
 namespace cellbridge::adapter {
 
 // Brand codes match VendorId in Types.hpp (Makita=1, Milwaukee=2, HiKOKI=3,
-// DeWalt=4). Kept numeric here so this header stays MCU-only.
+// DeWalt=4, Makita XGT=6). Kept numeric here so this header stays MCU-only.
 namespace brand {
 constexpr uint8_t kMakitaLxt = 1U;
 constexpr uint8_t kMilwaukeeM18 = 2U;
 constexpr uint8_t kHikokiMultiVolt = 3U;
 constexpr uint8_t kDewaltFlexVolt = 4U;
+constexpr uint8_t kXgt40V = 6U;
 }  // namespace brand
 
 // Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.

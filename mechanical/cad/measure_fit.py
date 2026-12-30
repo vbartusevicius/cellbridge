@@ -232,7 +232,7 @@ def measure_wire_depth(envelopes):
     """Wire depth under the adapter PCBs."""
     results = {}
     for brand in ("makita_lxt", "milwaukee_m18", "hikoki_multivolt",
-                   "dewalt_20v_60v"):
+                   "dewalt_20v_60v", "makita_xgt"):
         board = envelopes["boards"][brand]
         # Find solder wire parts (P1, P2) on the bottom side
         wire_parts = [p for p in board["parts"] if "SolderWire" in p.get("footprint", "")]

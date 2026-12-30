@@ -38,6 +38,15 @@ EXPECTED = {
         15: "ADC_C4", 16: "DW_TH_SNS", 17: "DW_BP_SNS",
         19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
+    "makita_xgt": {
+        1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
+        6: "ADAPT_NRST", 7: "XGT_DS_RX", 8: "XGT_TR_RX", 9: "XGT_TR_TX",
+        10: "PA3_PU", 19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
+    },
+}
+FIRMWARE_ROWS = {
+    "makita_lxt": "makita", "milwaukee_m18": "milwaukee", "hikoki_multivolt": "hikoki",
+    "dewalt_20v_60v": "dewalt", "makita_xgt": "xgt",
 }
 
 # Firmware pads used per brand: all P<pad> refs in main.cpp's per-brand kIo
@@ -104,7 +113,7 @@ def main() -> int:
             print(f"FAIL {brand} pad10 PA3 not pull-up-only: {got.get(10)!r}")
             fails += 1
         # firmware pad usage subset of board pads, and never pad10
-        used = fw.get(brand.split("_")[0], set())
+        used = fw[FIRMWARE_ROWS[brand]]
         for pad in sorted(used):
             if pad == 10:
                 print(f"FAIL {brand}: firmware touches pad10 (PA3)")

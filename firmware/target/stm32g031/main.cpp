@@ -1,6 +1,6 @@
 // Adapter cartridge firmware — one source tree, per-brand build:
 //   arm-none-eabi-g++ -DADAPTER_BRAND=<idx>  (0=makita 1=milwaukee 2=hikoki
-//   3=dewalt — index into kBrands[] in firmware/adapter/Brands.hpp)
+//   3=dewalt 4=xgt — index into kBrands[] in firmware/adapter/Brands.hpp)
 // Boot order (task requirement): EVERY power output off before anything else;
 // independent IWDG armed last; all outputs also off on I2C silence >500 ms and
 // on any CRC error (enforced inside AdapterCore).
@@ -28,12 +28,14 @@ constexpr apins::GpioRef kDriversMilwaukee[] = {apins::P9};              // MIL_
 // HIK_V_TX, HIK_LS_TX. No code turns them on. Code that does must first see all four sense inputs (pads 7, 8, 12, 13)
 // below the clamp level: a pin near 3.4 V means a foreign voltage on the contact.
 constexpr apins::GpioRef kDriversHikoki[]    = {apins::P9, apins::P11};
+constexpr apins::GpioRef kDriversXgt[]       = {apins::P9};              // XGT_TR_TX, high = 5 V on TR
 
 constexpr BrandIo kIo[] = {
     /*makita*/    {nullptr, 0, nullptr, 0, kDriversMakita, 1, apins::P7 /*MAK_TH_MCU*/, kUnused, kUnused},
     /*milwaukee*/ {nullptr, 0, nullptr, 0, kDriversMilwaukee, 1, kUnused, kUnused, apins::P8 /*MIL_RXD*/},
     /*hikoki*/    {nullptr, 0, nullptr, 0, kDriversHikoki, 2, kUnused, kUnused, kUnused},
     /*dewalt*/    {kTapsDewalt, 4, kBleedDewalt, 4, nullptr, 0, apins::P16 /*DW_TH_SNS*/, apins::P17 /*DW_BP_SNS*/, kUnused},
+    /*xgt*/       {nullptr, 0, nullptr, 0, kDriversXgt, 1, kUnused, kUnused, kUnused},
 };
 static_assert(sizeof(kIo) / sizeof(kIo[0]) == kBrandCount);
 

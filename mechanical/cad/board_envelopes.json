@@ -3428,6 +3428,341 @@
           "contact_exempt": false
         }
       ]
+    },
+    "makita_xgt": {
+      "name": "makita_xgt",
+      "outline": {
+        "width": 60.0,
+        "height": 38.0,
+        "x0": -30.0,
+        "x1": 30.0,
+        "y0": -19.0,
+        "y1": 19.0
+      },
+      "mounting_holes": [
+        {
+          "x": -26.2,
+          "y": 15.2,
+          "drill": 2.7
+        },
+        {
+          "x": 26.2,
+          "y": -15.2,
+          "drill": 2.7
+        },
+        {
+          "x": 26.2,
+          "y": 15.2,
+          "drill": 2.7
+        },
+        {
+          "x": -26.2,
+          "y": -15.2,
+          "drill": 2.7
+        }
+      ],
+      "parts": [
+        {
+          "ref": "Q2",
+          "value": "Si2309CDS",
+          "footprint": "SOT-23",
+          "side": "top",
+          "x0": -13.776,
+          "x1": -12.256,
+          "y0": -15.374,
+          "y1": -12.254,
+          "height": 1.12,
+          "contact_exempt": false
+        },
+        {
+          "ref": "J2",
+          "value": "SIGNAL_WIRES_2",
+          "footprint": "JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical",
+          "side": "top",
+          "x0": -6.1,
+          "x1": 1.81,
+          "y0": -17.01,
+          "y1": -10.75,
+          "height": 3.0,
+          "contact_exempt": true
+        },
+        {
+          "ref": "R3",
+          "value": "2.2k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": -12.882,
+          "x1": -11.412,
+          "y0": -9.797,
+          "y1": -7.797,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R6",
+          "value": "47k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": -9.1,
+          "x1": -7.1,
+          "y0": -11.087,
+          "y1": -9.617,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "C4",
+          "value": "1uF",
+          "footprint": "C_0805_2012Metric",
+          "side": "top",
+          "x0": -21.086,
+          "x1": -19.086,
+          "y0": 9.905,
+          "y1": 11.375,
+          "height": 1.45,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R2",
+          "value": "10k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": -8.665,
+          "x1": -6.665,
+          "y0": -6.684,
+          "y1": -5.214,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R8",
+          "value": "1k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": -22.343,
+          "x1": -20.343,
+          "y0": -17.408,
+          "y1": -15.938,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "D3",
+          "value": "BAT54S",
+          "footprint": "SOT-23",
+          "side": "top",
+          "x0": 19.982,
+          "x1": 21.502,
+          "y0": -18.245,
+          "y1": -15.125,
+          "height": 1.12,
+          "contact_exempt": false
+        },
+        {
+          "ref": "U2",
+          "value": "M24C02_0x06",
+          "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+          "side": "top",
+          "x0": 18.212,
+          "x1": 23.332,
+          "y0": 5.051,
+          "y1": 9.171,
+          "height": 1.75,
+          "contact_exempt": false
+        },
+        {
+          "ref": "U1",
+          "value": "STM32G031F8P6",
+          "footprint": "TSSOP-20_4.4x6.5mm_P0.65mm",
+          "side": "top",
+          "x0": 16.366,
+          "x1": 20.986,
+          "y0": -5.899,
+          "y1": 0.871,
+          "height": 1.2,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R7",
+          "value": "47k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": 15.911,
+          "x1": 17.91,
+          "y0": -17.42,
+          "y1": -15.95,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "P1",
+          "value": "B+_14AWG",
+          "footprint": "SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm",
+          "side": "top",
+          "x0": -20.5,
+          "x1": -16.5,
+          "y0": -15.0,
+          "y1": -11.0,
+          "height": 3.0,
+          "contact_exempt": true
+        },
+        {
+          "ref": "C1",
+          "value": "100nF",
+          "footprint": "C_0805_2012Metric",
+          "side": "top",
+          "x0": 11.85,
+          "x1": 13.85,
+          "y0": -7.714,
+          "y1": -6.244,
+          "height": 1.45,
+          "contact_exempt": false
+        },
+        {
+          "ref": "D2",
+          "value": "BAT54S",
+          "footprint": "SOT-23",
+          "side": "top",
+          "x0": -9.828,
+          "x1": -6.708,
+          "y0": -14.224,
+          "y1": -12.704,
+          "height": 1.12,
+          "contact_exempt": false
+        },
+        {
+          "ref": "Q1",
+          "value": "2N7002",
+          "footprint": "SOT-23",
+          "side": "top",
+          "x0": -12.256,
+          "x1": -10.736,
+          "y0": -6.559,
+          "y1": -3.439,
+          "height": 1.12,
+          "contact_exempt": false
+        },
+        {
+          "ref": "C3",
+          "value": "100nF",
+          "footprint": "C_0805_2012Metric",
+          "side": "top",
+          "x0": 12.832,
+          "x1": 14.302,
+          "y0": -2.78,
+          "y1": -0.78,
+          "height": 1.45,
+          "contact_exempt": false
+        },
+        {
+          "ref": "C5",
+          "value": "10uF",
+          "footprint": "C_0805_2012Metric",
+          "side": "top",
+          "x0": -14.611,
+          "x1": -12.611,
+          "y0": 3.675,
+          "y1": 5.145,
+          "height": 1.45,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R1",
+          "value": "10k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": 15.454,
+          "x1": 17.454,
+          "y0": -8.208,
+          "y1": -6.738,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R5",
+          "value": "22k",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": 3.103,
+          "x1": 5.103,
+          "y0": -13.363,
+          "y1": -11.893,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "P2",
+          "value": "B-_14AWG",
+          "footprint": "SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm",
+          "side": "top",
+          "x0": 12.0,
+          "x1": 16.0,
+          "y0": -15.0,
+          "y1": -11.0,
+          "height": 3.0,
+          "contact_exempt": true
+        },
+        {
+          "ref": "J1",
+          "value": "DOCK_18P_SOCKET",
+          "footprint": "PinSocket_2x09_P2.54mm_Vertical",
+          "side": "top",
+          "x0": -11.49,
+          "x1": 11.49,
+          "y0": -2.6,
+          "y1": 2.6,
+          "height": 8.5,
+          "contact_exempt": true
+        },
+        {
+          "ref": "D1",
+          "value": "1N4148W",
+          "footprint": "D_SOD-123",
+          "side": "top",
+          "x0": -15.469,
+          "x1": -13.469,
+          "y0": -11.187,
+          "y1": -7.176,
+          "height": 1.35,
+          "contact_exempt": false
+        },
+        {
+          "ref": "U3",
+          "value": "RS3007-5.0",
+          "footprint": "SOT-23",
+          "side": "top",
+          "x0": -18.259,
+          "x1": -15.139,
+          "y0": 6.788,
+          "y1": 8.308,
+          "height": 1.12,
+          "contact_exempt": false
+        },
+        {
+          "ref": "R4",
+          "value": "470R",
+          "footprint": "R_0805_2012Metric",
+          "side": "top",
+          "x0": -10.286,
+          "x1": -8.286,
+          "y0": -8.928,
+          "y1": -7.458,
+          "height": 0.65,
+          "contact_exempt": false
+        },
+        {
+          "ref": "C2",
+          "value": "1uF",
+          "footprint": "C_0805_2012Metric",
+          "side": "top",
+          "x0": 17.944,
+          "x1": 19.944,
+          "y0": 1.467,
+          "y1": 2.937,
+          "height": 1.45,
+          "contact_exempt": false
+        }
+      ]
     }
   }
 }

@@ -55,6 +55,10 @@ public:
     bool empty_flag{true};                 // renewed only when the option bytes are loaded, not by NRST
     uint32_t option_write_until_ms{0};
     int torn_option_writes{0};
+    static constexpr uint32_t kVbusFallMs = 170U;  // SPICE of the base's soft switch Q6 at 24 V
+    uint32_t vbus_gone_ms = 0;
+    bool vbus = false;
+    int bootloader_starts_with_vbus = 0;
     int mass_erases{0};
     bool powered{false};
     bool nreset{false};
@@ -141,7 +145,7 @@ public:
         if (!counted() || !powered || len == 0) { return false; }
         if (addr7 == 0x56U) { return loaderWrite(data, len); }
         if (addr7 == 0x60U) { return app_running; }
-        if (addr7 >= 0x50U && addr7 <= 0x53U) {  // M24C02 page write [reg][4B]
+        if (addr7 >= 0x50U && addr7 <= 0x55U) {  // M24C02 page write [reg][4B]
             if (addr7 == strap_addr && len >= 5U && data[0] == 0x00U) {
                 eeprom_hdr[0] = data[1]; eeprom_hdr[1] = data[2];
                 eeprom_hdr[2] = data[3]; eeprom_hdr[3] = data[4];
@@ -161,7 +165,7 @@ public:
     bool writeRead(uint8_t addr7, const uint8_t* tx, std::size_t tx_len,
                    uint8_t* rx, std::size_t rx_len) override {
         if (!counted() || !powered) { return false; }
-        if (addr7 >= 0x50U && addr7 <= 0x53U) {
+        if (addr7 >= 0x50U && addr7 <= 0x55U) {
             // present but blank EEPROM: ACKs its strap addr, returns 0xFFs
             if (addr7 != strap_addr || tx_len != 1 || rx_len < 4) { return false; }
             if (!eeprom_read_ok) { return false; }
@@ -190,7 +194,12 @@ public:
         if (!assert_low && powered) { applySystemReset(); }
     }
     void setAdapterBoot0(bool assert_high) override { boot0 = assert_high; }
+    void setAdapterVbus(bool enable) override {
+        if (vbus && !enable) { vbus_gone_ms = now_ms + kVbusFallMs; }
+        vbus = enable;
+    }
     void setAdapter3v3(bool enable) override {
+        if (enable && boot0 && (vbus || now_ms < vbus_gone_ms)) { ++bootloader_starts_with_vbus; }
         const bool was = powered;
         powered = enable;
         if (!powered) { powerLost(); powered = false; }
@@ -452,9 +461,11 @@ void testDockScenarios() {
         sim.optr_latched = kOptrBoot0Pin;
         sim.powered = true; sim.applyPowerOnReset();
         sim.app_running = false;         // but wedged: mailbox dead
+        sim.vbus = true;                 // it was in use before
         SmartAdapterIdentity id{}; SyncReport rep{};
         CHECK(proxy.discoverAndSync(id, rep));
         CHECK(rep.action == SyncAction::kFlashed);
+        CHECK(sim.bootloader_starts_with_vbus == 0);
     }
 
     // removal mid-flash -> clear kFailed; re-insert + re-sync -> kFlashed

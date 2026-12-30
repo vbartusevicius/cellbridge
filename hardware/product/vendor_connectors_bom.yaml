@@ -98,6 +98,24 @@ vendor_connectors:
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
+  - adapter_id: "makita_xgt"
+    brand: "Makita XGT 40V max"
+    part_role: "Tool-Side XGT Terminal Block with Signal Wires (GA005G) — Clamped in 2-Piece Shell"
+    oem_mpn: "632P65-6"
+    alt_mpns: ["632P49-4"]
+    pins: 6
+    pinout: ["P1 (14AWG): B+ (40V)", "J2.1: TR, serial data", "J2.2: DS, discharge allowed", "DT, CS: leave unwired", "P2 (14AWG): B- (0V)"]
+    voltage_rating_v: 45
+    current_rating_a: 30
+    blade_pitch_mm: "B-, TR/DS, CS/DT, B+ at equal pitch; TR and CS sit nearest the pack's release button"
+    rail_profile_mm: "Male outward T-rails, taken over from LXT (ESTIMATED: XGT rails differ; caliper-verify)"
+    pocket_opening_mm: "ESTIMATED; measure the block"
+    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 11); find with a meter which signal wire of the block is TR and which is DS"
+    order_from: ["Makita spare parts (Spare Parts World, Beesleys Tool Shop)", "Makita service centre"]
+    est_unit_price_eur: 11.00
+    lead_time_days: 7
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
+
   - adapter_id: "universal_base_dock"
     brand: "CellBridge Base <-> Adapter Universal 18P Vertical I2C + 0-70V Dock (All Adapters)"
     part_role: "Matched 2x9 (18P) 2.54mm Gold-Plated Blind-Mate Vertical Header & Socket Pair (3A/pin -> 9A cont / 15A pulse)"

@@ -24,7 +24,7 @@ public:
     void setAdapterReset(bool assert_low) override;
     void setAdapterBoot0(bool assert_high) override;
     void setAdapter3v3(bool enable) override;
-    void setAdapterVbus(bool enable);
+    void setAdapterVbus(bool enable) override;
     void delayMs(uint32_t ms) override;
 };
 

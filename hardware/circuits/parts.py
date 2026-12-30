@@ -147,6 +147,10 @@ def pfet_ao3401a(ref: str, *, gate: NetLike, source: NetLike, drain: NetLike) ->
     return fet(ref, "AO3401A", gate=gate, source=source, drain=drain, lcsc="C15127", mfr="AOS")
 
 
+def pfet_si2309(ref: str, *, gate: NetLike, source: NetLike, drain: NetLike) -> Part:
+    return fet(ref, "Si2309CDS", gate=gate, source=source, drain=drain, lcsc="C10493", mfr="Vishay")
+
+
 def pfet_ao4421(ref: str, *, gate: NetLike, source: NetLike, drain: NetLike) -> Part:
     part = make_part(
         "AO4421_SO8",
@@ -159,6 +163,21 @@ def pfet_ao4421(ref: str, *, gate: NetLike, source: NetLike, drain: NetLike) -> 
         mfr="Alpha & Omega",
     )
     return connect(part, {**dict.fromkeys("123", source), "4": gate, **dict.fromkeys("5678", drain)})
+
+
+def ldo_rs3007_5v(ref: str, *, vin: NetLike, vout: NetLike, gnd: NetLike) -> Part:
+    """45 V input, 55 V absolute maximum. Needs 1 to 10 uF at the output."""
+    part = make_part(
+        "RS3007-5.0",
+        ref,
+        "RS3007-5.0",
+        "Package_TO_SOT_SMD:SOT-23",
+        [("1", "GND"), ("2", "VOUT"), ("3", "VIN")],
+        mpn="RS3007-5.0AYF3",
+        lcsc="C5372518",
+        mfr="Jiangsu RUNIC Tech",
+    )
+    return connect(part, {"1": gnd, "2": vout, "3": vin})
 
 
 def npn_mmbt5551(ref: str, *, base: NetLike, emitter: NetLike, collector: NetLike) -> Part:

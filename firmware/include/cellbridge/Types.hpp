@@ -36,7 +36,6 @@ enum class VendorId : uint8_t {
     MilwaukeeM18 = 2,
     HikokiMultiVolt = 3,
     DewaltXrFlexVolt = 4,
-    BoschPro18V = 5,
     MakitaXgt40V = 6,
     Ego56V = 8,
 };

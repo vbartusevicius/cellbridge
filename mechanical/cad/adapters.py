@@ -132,6 +132,23 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         blade_span_mm=33.6,
         n_blades=8,  # B+, C1, C2, C3, C4, ID (unwired), TH, B-
     ),
+    # Every size is estimated from photos. Do not print this shoe before a pack and the block are measured
+    AdapterSpec(
+        slug="adapter_makita_xgt",
+        vendor="Makita XGT 40V max",
+        oem_mpn="632P65-6",
+        deck_len_mm=98.0,
+        deck_width_mm=72.0,
+        rail_style="male_t",
+        rail_outer_mm=54.4,
+        rail_inner_mm=46.9,
+        rail_gap_mm=3.9,
+        rail_tongue_mm=2.5,
+        pocket_w_mm=39.0,
+        pocket_l_mm=14.5,
+        blade_span_mm=34.0,
+        n_blades=4,  # in a row across the pack: B-, TR with DS behind it, CS with DT behind it (unwired), B+
+    ),
 )
 
 

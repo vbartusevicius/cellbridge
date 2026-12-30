@@ -25,6 +25,7 @@ void writeLe32(uint8_t* p, uint32_t v) noexcept {
     p[3] = static_cast<uint8_t>((v >> 24U) & 0xFFU);
 }
 
+constexpr uint32_t kVbusFallMs = 500U;  // the base's soft switch needs up to 170 ms (SPICE at 24 V)
 constexpr int kIdentityReads = 5;        // a starting or briefly disturbed adapter must not be erased
 constexpr uint32_t kIdentityRetryMs = 10U;
 
@@ -230,6 +231,10 @@ FlashStatus Stm32An4221Flasher::flashAndVerify(
     if (image == nullptr || size == 0U || size > 65536U) {
         return FlashStatus::kInvalidImage;
     }
+    // The loader may drive PA2 high (USART2_TX, AN2606 table of the STM32G031): without its supply the line driver of
+    // an adapter cannot pass that on to the pack.
+    bus_.setAdapterVbus(false);
+    bus_.delayMs(kVbusFallMs);
     bool probed_once = false;
     for (uint8_t attempt = 0U; attempt < kMaxFlashAttempts; ++attempt) {
         report(FlashStage::kBootEntry, 10U);
@@ -277,7 +282,7 @@ uint8_t SmartAdapterProxy::crc8(const uint8_t* data, std::size_t len) noexcept {
 }
 
 bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code) {
-    // AT24C02 brand EEPROM may be strapped at 0x50..0x53 (0x56 = ROM loader).
+    // AT24C02 brand EEPROM may be strapped at 0x50..0x55 (0x56 = ROM loader).
     const uint8_t reg0 = 0x00U;
     for (uint8_t addr = SmartAdapterProxy::kIdEepromAddr; addr <= SmartAdapterProxy::kIdEepromLastAddr; ++addr) {
         uint8_t hdr[4]{};

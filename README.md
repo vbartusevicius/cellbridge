@@ -39,6 +39,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | Milwaukee M18 | ![Milwaukee M18, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
 | HiKOKI MultiVolt | ![HiKOKI MultiVolt, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI MultiVolt, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
 | DeWalt 20V | ![DeWalt 20V, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
+| Makita XGT | ![Makita XGT, top](docs/images/adapter_makita_xgt-top.png) | ![Makita XGT, bottom](docs/images/adapter_makita_xgt-bottom.png) |
 
 ---
 
@@ -50,7 +51,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 
 | Capability | Typical Passive Dongles (`OBI` / `PowerDiag` / `Nabla`) | **CellBridge Rev B (Smart-Edge)** |
 |---|---|---|
-| **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `< 1.5 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
+| **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `about 2 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
 | **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs) |
 | **Power** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) |
 | **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **Load pulse of about `0.5 A` (18 V pack) to `1.7 A` (63 V), hard-capped at ~`5.2 ms` by a `TLC555IDR` monostable, with the voltage drop read by an `INA228` as approximate pack resistance (not yet calibrated on hardware)** + `2N7002` `5 V` level-shifted trigger + `INA228 ALERT` hard reset |
@@ -60,7 +61,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 
 ---
 
-## Supported Ecosystems (8 Declarative Vendor Packs)
+## Supported Ecosystems (7 Declarative Vendor Packs)
 
 > The table shows what each cartridge is designed for. The firmware of the base cannot exchange data with any pack yet, and it refuses wake, pulse and balance on real hardware. See [what is missing](firmware/README.md).
 
@@ -71,17 +72,16 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Serial data (T, V, LS, LD) | No | Not proven on a pack | Press the pack's charge-level button first. The terminal part and the resistances of the contacts must be measured before ordering this cartridge |
 | **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4`, `TH` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | `C1–C4` sensing with `<= 10 mA` bleed inside the cartridge |
 | **DeWalt 60V FlexVolt** | read as 20 V (5S) | As 20V MAX | As 20V MAX | N/A | The pack switches to 60 V only inside a 60 V tool, so here it shows its 20 V state |
-| **Bosch 18V Pro** | 18 V (5S) | None known; coding resistors and thermistor | No, the pack has no cell contacts | No | Future cartridge: voltage, load resistance and temperature only |
-| **Makita XGT 40V** | 36–40 V (10S) | 9600 8E1 UART | No | Read-only (unverified) | Cartridge-local HV-clamped `TR` front end |
+| **Makita XGT 40V** | 36–40 V (10S) | Serial data on `TR` (9600 baud, 8E1) | No | Not planned before tests on a pack | Published testers read model, charge count, capacity, two temperatures and all ten cell voltages. The size of the terminal block must be measured before the case parts of this cartridge are printed |
 | **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Future cartridge |
 
-**Not supported:** Dyson, because its packs give nothing worth reading, and Hilti, because no published source describes how its packs talk. See [why](docs/architecture/system-architecture.md#dyson-and-hilti).
+**Not supported:** Bosch and Dyson, because their packs give too little to read, and Hilti, because no published source describes how its packs talk. See [why](docs/architecture/system-architecture.md#bosch-dyson-and-hilti).
 
 ---
 
 ## Digital Verification Status
 
-> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 4 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
+> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 5 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
 
 ## Repository Structure
 
@@ -94,7 +94,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 │   ├── releases/evt-reva/               # Order files per board, enclosure, parts lists
 │   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC = 0 and JLCPCB pin-for-pin tests
 ├── mechanical/
-│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 4 Bolted Adapters
+│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
 │   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
 │   └── tests/                           # Fit, docking, screws, buttons, drawings
 ├── firmware/

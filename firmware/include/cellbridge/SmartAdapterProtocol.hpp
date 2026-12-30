@@ -21,6 +21,7 @@ public:
     virtual void setAdapterReset(bool assert_low) = 0;
     virtual void setAdapterBoot0(bool assert_high) = 0;
     virtual void setAdapter3v3(bool enable) = 0;
+    virtual void setAdapterVbus(bool enable) = 0;
     virtual void delayMs(uint32_t ms) = 0;
 };
 
@@ -244,7 +245,7 @@ public:
 class SmartAdapterProxy final : public IAdapterBridge {
 public:
     static constexpr uint8_t kIdEepromAddr = 0x50U;   // AT24C02 Hardware Brand ID EEPROM
-    static constexpr uint8_t kIdEepromLastAddr = 0x53U;  // one strap address per brand
+    static constexpr uint8_t kIdEepromLastAddr = 0x55U;  // one strap address per brand
     static constexpr uint8_t kAdapterMcuAddr = 0x60U; // Runtime STM32G031 mailbox addr (contract 0x60-0x6F)
 
     static constexpr uint8_t kRegIdentity = 0x00U;

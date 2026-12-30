@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 RELEASE_DIR = ROOT / "hardware" / "releases" / "evt-reva"
 OUT_PATH = ROOT / "mechanical" / "cad" / "board_envelopes.json"
 
-BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v")
+BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "makita_xgt")
 BOARDS = {
     name: RELEASE_DIR / board / f"{board}.kicad_pcb"
     for name, board in {"base": "cellbridge_base", **{brand: f"adapter_{brand}" for brand in BRANDS}}.items()

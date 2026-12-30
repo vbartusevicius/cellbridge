@@ -58,6 +58,7 @@ void testIdentityAllBrands() {
     CHECK(strapBrandCode(0x52) == brand::kHikokiMultiVolt);
     CHECK(strapBrandCode(0x53) == brand::kDewaltFlexVolt);
     CHECK(strapBrandCode(0x54) == 0);
+    CHECK(strapBrandCode(0x55) == brand::kXgt40V);
     CHECK(strapBrandCode(0x56) == 0);  // 0x56 is ROM bootloader, never a strap
 }
 
@@ -242,7 +243,7 @@ void testVendorExchangeEnds() {
 
 void testOnlyWrittenLinesAcceptAPoll() {
     const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt}) {
+    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kXgt40V}) {
         FakeHal hal;
         AdapterCore core(*findBrand(code), hal);
         CHECK(!core.onWrite(poll.data(), poll.size()) && !hal.line_driven);

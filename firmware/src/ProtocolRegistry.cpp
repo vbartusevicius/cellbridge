@@ -121,32 +121,6 @@ public:
     }
 };
 
-// 6. Makita XGT 40V (9600 8E1 half-duplex UART w/ HV-protected front end)
-class MakitaXgt40vProtocol final : public IBatteryProtocol {
-public:
-    VendorId vendorId() const noexcept override { return VendorId::MakitaXgt40V; }
-    std::string_view name() const noexcept override { return "Makita XGT 40V"; }
-    ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, false, true};
-    }
-    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
-        constexpr uint8_t kReq[2] = {0xA5, 0x10};
-        uint8_t rx[32]{};
-        const std::size_t n = bus.uartTransact(9600, 1, true, kReq, sizeof(kReq), rx, sizeof(rx));
-        if (n < 14) {
-            return false;
-        }
-        populateStandardTelemetry(rx, n, vendorId(), "BL4040-XGT", pwr, out);
-        return true;
-    }
-    std::size_t readEepromImage(ICommsBusHal& bus, uint8_t* buf, std::size_t cap) const override {
-        constexpr uint8_t kDump[2] = {0xA5, 0x20};
-        return bus.uartTransact(9600, 1, true, kDump, sizeof(kDump), buf, cap);
-    }
-    bool writeSoftLockoutReset(ICommsBusHal&) const override { return false; }
-    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
-};
-
 // 8. EGO 56V / 60V+ High-Voltage Platform (Rev A 0-75V envelope!)
 class Ego56vProtocol final : public IBatteryProtocol {
 public:
@@ -175,9 +149,7 @@ const MakitaLxtProtocol kMakitaLxt{};
 const MeasuredPackProtocol kMilwaukeeM18{VendorId::MilwaukeeM18, "Milwaukee M18", "M18", {}};
 const MeasuredPackProtocol kHikoki{VendorId::HikokiMultiVolt, "HiKOKI MultiVolt", "BSL 18V/36V", {}};
 const DewaltProtocol kDewalt{};
-// Five contacts: power, two coding resistors and the thermistor. No cell taps and no published data protocol.
-const MeasuredPackProtocol kBosch{VendorId::BoschPro18V, "Bosch 18V Pro", "GBA18V/ProCORE", {false, false, false, false}};
-const MakitaXgt40vProtocol kMakitaXgt{};
+const MeasuredPackProtocol kMakitaXgt{VendorId::MakitaXgt40V, "Makita XGT 40V", "BL40xx", {}};
 const Ego56vProtocol kEgo56v{};
 
 }  // namespace
@@ -210,7 +182,6 @@ void ProtocolRegistry::registerDefaultProtocols(ProtocolRegistry& registry) noex
     registry.registerProtocol(kMilwaukeeM18);
     registry.registerProtocol(kHikoki);
     registry.registerProtocol(kDewalt);
-    registry.registerProtocol(kBosch);
     registry.registerProtocol(kMakitaXgt);
     registry.registerProtocol(kEgo56v);
 }

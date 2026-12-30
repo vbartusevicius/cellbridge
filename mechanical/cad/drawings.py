@@ -254,6 +254,7 @@ def generate_adapters_sheet() -> None:
         "adapter_milwaukee_m18": "Milwaukee 4931465347 (wired: B+, J1, J2, B-)",
         "adapter_hikoki_multivolt": "HiKOKI, part number not confirmed (wired: +, T, V, LS, LD, -)",
         "adapter_dewalt_20v_60v": "DeWalt N438683 (wired: B+, C1-C4, TH, B-; 20 V only)",
+        "adapter_makita_xgt": "Makita 632P65-6 (wired: B+, TR, DS, B-; size estimated)",
     }
 
     tile_w, tile_h = 488, 456

@@ -19,7 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 REL = ROOT / "hardware/releases/evt-reva"
 STACKUP = yaml.safe_load((ROOT / "hardware/product/spec.yaml").read_text(encoding="utf-8"))["mechanical"]["pcb_mm"]
-BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v")
+BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "makita_xgt")
 
 # Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
 BIAS = {"10uF 50V": 0.40, "22uF": 0.75, "10uF": 0.65}
@@ -29,7 +29,8 @@ MODELS = """
 .model M_AO4266E VDMOS(nchan Vto=1.9 Kp=60 Rd=6m Rs=3m Rg=1.5 Cgs=900p Cgdmax=400p Cgdmin=12p Cjo=500p Is=1e-10 Rb=15m)
 .model M_AOD2544 VDMOS(nchan Vto=2.1 Kp=30 Rd=40m Rs=8m Rg=2 Cgs=670p Cgdmax=250p Cgdmin=4p Cjo=600p Is=1e-10 Rb=10m)
 .model M_SI2325 VDMOS(pchan Vto=-3.3 Kp=1.5 Rd=0.9 Rs=0.05 Rg=9 Cgs=490p Cgdmax=150p Cgdmin=16p Cjo=150p Is=1e-11 Rb=0.1)
-.model M_AO3401A VDMOS(pchan Vto=-0.9 Kp=14 Rd=25m Rs=10m Rg=5 Cgs=600p Cgdmax=250p Cgdmin=50p Cjo=150p Is=1e-10 Rb=30m)
+.model M_AO3401A VDMOS(pchan Vto=-0.9 BV=30 Kp=14 Rd=25m Rs=10m Rg=5 Cgs=600p Cgdmax=250p Cgdmin=50p Cjo=150p Is=1e-10 Rb=30m)
+.model M_SI2309 VDMOS(pchan Vto=-3 Kp=2 Rd=60m Rs=30m Rg=7 Cgs=190p Cgdmax=200p Cgdmin=20p Cjo=60p BV=60 Is=1e-10 Rb=100m)
 .model M_2N7002 VDMOS(nchan Vto={VTN} Kp=0.18 Rd=1.6 Rs=0.3 Rg=10 Cgs=40p Cgdmax=25p Cgdmin=3p Cjo=40p Is=1e-12 Rb=0.3)
 .model Q5551 NPN(Is=2e-14 Bf=120 Vaf=200 Ikf=0.12 Rb=20 Rc=1 Re=0.2 Cje=20p Cjc=6p Tf=0.5n)
 .model Q5401 PNP(Is=2e-14 Bf=100 Vaf=100 Ikf=0.1 Rb=20 Rc=1 Re=0.2 Cje=30p Cjc=8p Tf=0.6n)
@@ -44,6 +45,7 @@ MODELS = """
 .model D_TVS26 D(Is=1e-12 N=1 Rs=0.33 Cjo=1.5n BV=30.4 IBV=1m)
 .model D_TVS70 D(Is=1e-12 N=1 Rs=2.3 Cjo=500p BV=81.9 IBV=1m)
 .model D_TVS5 D(Is=1e-9 N=1.4 Rs=35m Cjo=3n BV=6.7 IBV=10m)
+.model D_IDEAL D(Is=1e-9 N=0.05)
 .model D_TVS24 D(Is=1e-9 N=1.4 Rs=2 Cjo=200p BV=28 IBV=1m)
 """
 
@@ -267,6 +269,8 @@ class Deck:
             self.add(f"M{t} {p['3']} {p['1']} {p['2']} M_SI2325")
         elif v == "AO3401A":
             self.add(f"V{t}d {p['3']} {t}_d DC 0", f"M{t} {t}_d {p['1']} {p['2']} M_AO3401A")
+        elif v == "Si2309CDS":
+            self.add(f"V{t}d {p['3']} {t}_d DC 0", f"M{t} {t}_d {p['1']} {p['2']} M_SI2309")
         elif v == "MMBT5551":
             self.add(f"Q{t} {p['3']} {p['1']} {p['2']} Q5551")
         elif v == "MMBT5401":
@@ -288,6 +292,10 @@ class Deck:
                      f"R{t}a {p['8']} {p['5']} 100k", f"R{t}b {p['5']} 0 200k",
                      f"B{t}o {t}_o 0 V = (v({t}_q) > 0.5 ? 1 : 0)*(v({p['8']})-0.1)", f"R{t}o {t}_o {p['3']} 60",
                      f"B{t}d {p['7']} 0 I = v({t}_q) > 0.5 ? 0 : v({p['7']})/10")
+        elif v == "RS3007-5.0":                 # dropout 500 mV at 100 mA
+            gnd, out, vin = p["1"], p["2"], p["3"]
+            self.add(f"B{t} {t}_o {gnd} V = min(5, max(v({vin},{gnd}), 0))", f"V{t} {t}_o {t}_s DC 0", f"D{t} {t}_s {t}_d D_IDEAL",
+                     f"R{t} {t}_d {out} 5", f"B{t}i {vin} {gnd} I = i(V{t})")
         elif v.startswith("INA228"):            # VBUS input 1 MOhm typ.; the alert latch is added by the scenario
             self.add(f"R{t} {p['8']} 0 1Meg")
         elif v.startswith("SY8089"):

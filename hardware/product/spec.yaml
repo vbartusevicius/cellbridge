@@ -15,6 +15,7 @@ variants:
       - adapter_milwaukee_m18
       - adapter_hikoki_multivolt
       - adapter_dewalt_20v_60v
+      - adapter_makita_xgt
 
 mechanical:
   enclosure_mm:
@@ -225,6 +226,10 @@ derived:
       - PACK_POS
       - PACK_NEG
     adapter_dewalt_20v_60v:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+    adapter_makita_xgt:
       PACK:
       - PACK_POS
       - PACK_NEG

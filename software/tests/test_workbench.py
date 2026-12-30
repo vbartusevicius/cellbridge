@@ -23,7 +23,6 @@ def test_all_yaml_vendor_packs_loaded_and_valid() -> None:
         "hikoki_multivolt",
         "dewalt_20v_xr",
         "dewalt_60v_flexvolt",
-        "bosch_pro_18v",
         "makita_xgt_40v",
         "ego_56v_arc",
     }
@@ -32,7 +31,7 @@ def test_all_yaml_vendor_packs_loaded_and_valid() -> None:
     assert packs["dewalt_60v_flexvolt"].series_cells == 5
 
 
-@pytest.mark.parametrize("vendor_id", ["milwaukee_m18", "hikoki_multivolt"])
+@pytest.mark.parametrize("vendor_id", ["milwaukee_m18", "hikoki_multivolt", "makita_xgt_40v"])
 def test_voltage_only_adapters_claim_no_data_balance_or_reset(vendor_id: str) -> None:
     capabilities = load_vendor_packs()[vendor_id].capabilities
     assert not capabilities.digital_telemetry
@@ -74,7 +73,7 @@ def test_hil_bench_multi_vendor_safety_and_balancing() -> None:
 
     # 5. A soft-locked pack whose lock no code here can reset -> reset refused
     res_locked = bench.simulate_scenario(
-        PackSnapshot("bosch_pro_18v", "BO-01", (3900, 3900, 3900, 3900, 3900), 24.0, 18.0, 60, soft_locked=True)
+        PackSnapshot("milwaukee_m18", "MW-01", (3900, 3900, 3900, 3900, 3900), 24.0, 18.0, 60, soft_locked=True)
     )
     assert res_locked.reset_executed is False
 

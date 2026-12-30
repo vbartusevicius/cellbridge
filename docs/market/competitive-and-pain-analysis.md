@@ -12,7 +12,7 @@
 | **High (Hidden)** | **Milwaukee M18 (TTI)** | Pre-Forge packs contain BQ76925 balancing hardware but **balancing is disabled in firmware**; 50+ hidden fault/over-temp counters used to deny warranties; empty packs require charger handshake to unlock tool output | #1 complaint: €200–€300 High Output 8.0 / 12.0 Ah packs stall at 2–3 bars with healthy 21700 cells drifted 3.5 V vs 4.1 V. Users rig sketchy alligator clips + RC chargers. CellBridge gives full J1/J2 telemetry + safe internal balance harness. |
 | **Medium** | **Parkside Smart (PAPS 204/208)** | `HP201202` MCU latches permanent emergency state disabling internal balancers; Tuya BT7L module frequently shorts | Healthy 5 mΩ 21700 cells stranded by smart BMS latch. CellBridge provides IR/capacity triage + internal balance harness. |
 | **Medium** | **Festool BP 18 (4.0 HPC-ASI)** | Not boobytrapped on cell replacement, but early `v7` firmware caused false charging lockouts & 45–61% SoC caps; Samsung 40T cells fail early; wired 3-pin bus undecoded | CellBridge scans passive BLE `0xFE39` adverts to flag `v7` packs for free official `v15` resurrection + runs under-load IR test to catch collapsing 40T cells. |
-| **Open / Repairable** | **HiKOKI BSL/MultiVolt**, **DeWalt 20V XR**, **Bosch 18V Classic**, **Metabo LiHD** | HiKOKI has lockouts + pyro-fuse but open external reset; DeWalt 20V exposes `C1–C4` cell taps directly (FlexVolt 60V adds a hazardous C1–C3 mechanical switch); Bosch 18V has only coding and temperature contacts; Metabo has no cycle lockout | CellBridge delivers full external 5S balancing on DeWalt 20V, full telemetry + reset on HiKOKI 18V/36V; HiKOKI resets are not proven on a pack. A FlexVolt pack is read in its 20 V state only. |
+| **Open / Repairable** | **HiKOKI BSL/MultiVolt**, **DeWalt 20V XR**, **Metabo LiHD** | HiKOKI has lockouts + pyro-fuse but open external reset; DeWalt 20V exposes `C1–C4` cell taps directly (FlexVolt 60V adds a hazardous C1–C3 mechanical switch); Metabo has no cycle lockout | CellBridge delivers full external 5S balancing on DeWalt 20V, full telemetry + reset on HiKOKI 18V/36V; HiKOKI resets are not proven on a pack. A FlexVolt pack is read in its 20 V state only. |
 
 ## 2. How Existing OBI / Diagnostic Tools Work — and Their Limitations
 
@@ -25,7 +25,7 @@
 
 ## 3. CellBridge Rev B Differentiators (Why Workshops, Fleets & Pros Upgrade)
 
-1. **One Rugged `0–70 V DC` Universal Base + Smart-Edge `STM32G031` Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one compact `105 × 66 × 30 mm` IP54-hardened garage instrument with a `0–70 V` power path, over an unbrickable `18P` I²C dock (`ST AN4221` auto-flashing in `< 1.5 s`).
+1. **One Rugged `0–70 V DC` Universal Base + Smart-Edge `STM32G031` Brand Cartridges:** Replaces 5+ fragile single-brand dongles with one compact `105 × 66 × 30 mm` IP54-hardened garage instrument with a `0–70 V` power path, over an unbrickable `18P` I²C dock (`ST AN4221` auto-flashing in `about 2 s`).
 2. **Active Power Hardware (Missing From Every Existing OBI Tool):**
    - A short load pulse (about `0.5 A` at 18 V, hardware-capped at ~5.2 ms) gives an approximate pack resistance for comparing packs of the same type; the resolution on real packs is unproven.
    - Hardware-gated `<= 85 mA` `K1` safe pre-charge wake replaces dangerous wire-jumping between live packs.

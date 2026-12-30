@@ -1,13 +1,13 @@
 # CellBridge Firmware
 
 Base: `ESP32-S3-WROOM-1-N16R2` · Adapters: `STM32G031F8P6` (Makita, Milwaukee,
-HiKOKI, DeWalt). One shared C++17 core (`src/`, `adapter/`) is used
+HiKOKI, DeWalt, Makita XGT). One shared C++17 core (`src/`, `adapter/`) is used
 identically by host tests (ASan/UBSan) and both targets — thin HAL adapters
 live under `target/`.
 
 ## Dock contract
 
-- I2C dock bus @100 kHz: brand EEPROM M24C02 at `0x50..0x53`, ST ROM
+- I2C dock bus @100 kHz: brand EEPROM M24C02 at `0x50..0x55`, ST ROM
   bootloader `0x56`, adapter runtime mailbox `0x60`.
 - Insertion: `ADAPT_3V3` on → 5 ms → scan `0x50-0x57` → EEPROM ACK =
   brand known → `ADAPT_VBUS` on → mailbox handshake → auto-flash if the
@@ -78,7 +78,7 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   attempt is a full ADAPT_3V3 POR; `kNoBootloaderAck` after 3 attempts
   surfaces the PA3 hint on the LCD (`SyncReport::hint`). The adapter board
   must pull PA3 to ADAPT_3V3 (4k7-10k) — HW fix, not an FW pin. Every
-  adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all four
+  adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all
   boards against `pins.h`/`main.cpp` and FAILs if PA3 is touched. Sim:
   `pa3_low` still models the wedge for no-ACK retry coverage.
 - **Milwaukee RX on PA1 (DS12992):** PA1 has no USART2_RX/LPUART1_RX
@@ -96,13 +96,14 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   add pads next adapter rev (HW item). No adapter uses pad 18 for
   anything else.
 
-## Adapter hardware revision 2 (Milwaukee, HiKOKI, DeWalt)
+## What each adapter does (Milwaukee, HiKOKI, DeWalt, Makita XGT)
 
 | Brand | Measures | Drives |
 | --- | --- | --- |
 | Milwaukee M18 | pack voltage | J2 through PA2, low outside an exchange; no request is sent yet |
 | HiKOKI | pack voltage | nothing: the V and LS transistors stay off |
 | DeWalt 20 V MAX | cells (C1-C4 and the pack voltage), thermistor | four bleed transistors |
+| Makita XGT 40 V max | pack voltage | nothing yet: TR stays released |
 
 - No adapter has a boost converter or a FlexVolt switch. Mailbox register
   `0x20`, capability bits 4 and 6 and telemetry flag bit 0 are reserved.
@@ -126,7 +127,7 @@ is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
 the first op after boot is refused). Pack temperature is read ONLY from the
 adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
 pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
-Milwaukee and HiKOKI report the temperature as absent, so the gate refuses
+Milwaukee, HiKOKI and Makita XGT report the temperature as absent, so the gate refuses
 every power op on them.
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.

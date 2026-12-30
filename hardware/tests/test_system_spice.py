@@ -92,7 +92,7 @@ def test_ina228_alert_cuts_an_overcurrent_pulse(delay):
 K_BUS = 0.50826            # INA228 VBUS pin / pack voltage, same constant as the firmware
 ADC_MULT = 31.48           # pack voltage / ESP32 ADC pin
 # mOhm the firmware subtracts per cartridge (wires, dock, fuse, copper, shunt); from fixture_mohm(), calibrate on the bench
-FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 106, "dewalt_20v_60v": 105}
+FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 106, "dewalt_20v_60v": 105, "makita_xgt": 105}
 
 
 @pytest.mark.parametrize("brand", BRANDS)
@@ -166,6 +166,7 @@ CONTACTS = {
     "milwaukee_m18": (21.0, ("mil_j1", "mil_j2")),
     "hikoki_multivolt": (42.0, ("hik_t", "hik_v", "hik_ls", "hik_ld")),
     "dewalt_20v_60v": (21.0, ("dw_c1", "dw_c2", "dw_c3", "dw_c4", "dw_th")),
+    "makita_xgt": (42.0, ("xgt_tr", "xgt_ds")),
 }
 NOT_MCU_IO = {"4", "5", "6"}  # supply, ground, reset
 RESISTOR_WATTS = {"R_0805_2012Metric": 0.125, "R_1206_3216Metric": 0.25, "R_2512_6332Metric": 2.0}
@@ -323,6 +324,47 @@ def test_milwaukee_data_levels_and_edges(volts):
     assert r.at(rx, middle(1)) < 0.3 * 3.3 and r.at(rx, middle(2)) > 0.7 * 3.3
     falling = r.x[(r.x > 2 * MIL_BIT) & (j2 < 0.1 * volts)][0] - 2 * MIL_BIT
     assert falling < 0.25 * MIL_BIT, f"J2 falls in {falling * 1e6:.0f} us"
+
+
+XGT_BIT = 104e-6  # 9600 baud
+
+
+def xgt(*lines, vbus=12.0):
+    d = Deck("makita_xgt", only_adapter=True).add("Rs a_sgnd 0 0.01", "Rn a_pack_neg 0 0.02", "V3 a_adapt_3v3 0 DC 3.3")
+    return d.add(f"Vb a_adapt_vbus 0 DC {vbus}", *lines)
+
+
+@pytest.mark.parametrize("vbus", [4.7, 12.0, 24.0])
+def test_xgt_sends_5v_pulses_and_releases_the_line(vbus):
+    """The line falls through our pull-down only. 1 nF of pack and cable. Low is 0.3 VDD of a 3.3 V CMOS input.
+    Both are assumptions: Makita publishes neither the pack's input nor its capacitance."""
+    r = xgt(f"Vtx a_xgt_tr_tx 0 PULSE(0 3.3 {XGT_BIT} 1u 1u {XGT_BIT} {2 * XGT_BIT})", "Cw a_xgt_tr 0 1n", vbus=vbus)
+    r = r.run(f".tran 1u {4 * XGT_BIT} 0 1u")
+    tr, rx = r.v("a_xgt_tr"), r.v("a_xgt_tr_rx")
+    middle = lambda bit: (bit + 0.5) * XGT_BIT
+    assert 3.6 < r.at(tr, middle(1)) < 5.1 and r.at(tr, middle(2)) < 0.3 * 3.3
+    assert r.at(rx, middle(1)) > 0.7 * 3.3 and r.at(rx, middle(2)) < 0.3 * 3.3
+
+
+def test_xgt_reads_the_answer_of_the_pack():
+    r = xgt("Vtx a_xgt_tr_tx 0 DC 0", f"Vp p 0 PULSE(0 5 {XGT_BIT} 1u 1u {XGT_BIT} {2 * XGT_BIT})", "Rp p a_xgt_tr 1k", "Cw a_xgt_tr 0 1n")
+    r = r.run(f".tran 1u {4 * XGT_BIT} 0 1u")
+    rx = r.v("a_xgt_tr_rx")
+    assert r.at(rx, 1.5 * XGT_BIT) > 0.7 * 3.3 and r.at(rx, 2.5 * XGT_BIT) < 0.3 * 3.3
+
+
+def test_xgt_line_is_released_in_the_bootloader_and_with_an_open_pin():
+    """The ROM bootloader may drive PA2 high (USART2_TX, AN2606); the base takes ADAPT_VBUS away first."""
+    assert xgt("Vbl a_xgt_tr_tx 0 DC 3.3", vbus=0).run(".op").v("a_xgt_tr")[-1] < 0.3
+    assert xgt("Ropen a_xgt_tr_tx 0 10Meg").run(".op").v("a_xgt_tr")[-1] < 0.3
+
+
+def test_xgt_survives_an_open_b_minus_during_a_load_pulse():
+    """The load pulls B- of a full pack 42 V below SGND, and TR with it."""
+    r = xgt("Vtx a_xgt_tr_tx 0 DC 0", "Vtr a_xgt_tr 0 DC -42").run(".op")
+    assert r.v("a_xgt_5v")[-1] - r.v("a_xgt_tr_5v")[-1] < 0.8 * 60  # Si2309CDS: 60 V
+    assert abs(r.v("a_xgt_tr_drv")[-1] + 42) < 0.05  # nothing flows through R4 into the pack
+    assert r.v("a_xgt_tr_rx")[-1] > -0.4
 
 
 def test_milwaukee_j2_is_low_with_a_blank_or_dead_mcu():

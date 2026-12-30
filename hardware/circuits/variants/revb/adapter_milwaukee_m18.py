@@ -11,7 +11,8 @@ from parts import diode, fet_2n7002, pnp_mmbt5401, res
 def _j2_driver() -> None:
     """Off is low: a pack counts J2 held high as a charge by a charger without data."""
     fet_2n7002("Q1", gate="MIL_TXD", source="SGND", drain="MIL_DRV")
-    # Stronger than the pull-up that the ROM bootloader puts on PA2 (AN2606), so a blank MCU leaves J2 low
+    # Holds J2 low while PA2 is open. In the ROM bootloader PA2 is an output (USART2_TX, AN2606) and can put J2 high:
+    # docs/assembly.md has the adapter loaded without a pack
     res("R3", "10k", "MIL_TXD", "SGND")
     res("R4", "10k", "PACK_POS", "MIL_DRV_B")
     res("R5", "22k", "MIL_DRV_B", "MIL_DRV")

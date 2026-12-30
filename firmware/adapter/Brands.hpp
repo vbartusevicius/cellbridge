@@ -8,7 +8,7 @@
 
 namespace cellbridge::adapter {
 
-// EEPROM address-strap -> brand code (dock I2C: M24C02 at 0x50..0x53; 0x56 is
+// EEPROM address-strap -> brand code (dock I2C: M24C02 at 0x50..0x55; 0x56 is
 // reserved for the ST ROM bootloader and must never be used by an EEPROM).
 struct StrapEntry {
     uint8_t eeprom_addr7;
@@ -19,6 +19,7 @@ constexpr StrapEntry kStrapTable[] = {
     {0x51U, brand::kMilwaukeeM18},
     {0x52U, brand::kHikokiMultiVolt},
     {0x53U, brand::kDewaltFlexVolt},
+    {0x55U, brand::kXgt40V},
 };
 constexpr uint8_t kRomBootloaderAddr = 0x56U;  // AN2606 §47.1 (PB6/PB7, 0b1010110x)
 
@@ -36,6 +37,8 @@ constexpr BrandConfig kBrands[] = {
     {brand::kHikokiMultiVolt,2U, 0x0102U, 0U,                    43000U, 0U, 0U,   1U,  1U, 0U},
     // DeWalt 20 V MAX: C1-C4 taps 200k/27k with bleed. A FlexVolt pack stays in its 20 V state on this adapter
     {brand::kDewaltFlexVolt, 2U, 0x0102U, cap::kExternalCellTap, 21000U, 4U, 4U, 227U, 27U, 0U},
+    // Makita XGT 40 V max: pack voltage only. The board has the serial line TR, but no code uses it yet
+    {brand::kXgt40V,         1U, 0x0100U, 0U,                    43000U, 0U, 0U,   1U,  1U, 0U},
 };
 constexpr std::size_t kBrandCount = sizeof(kBrands) / sizeof(kBrands[0]);
 

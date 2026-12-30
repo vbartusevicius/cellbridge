@@ -21,7 +21,7 @@ struct EmbeddedImage {
 };
 
 constexpr std::size_t kMaxAdapterImageBytes = 64U * 1024U;
-constexpr std::size_t kExpectedImageCount = 4U;
+constexpr std::size_t kExpectedImageCount = 5U;
 
 // Provided by the generated translation unit.
 extern const EmbeddedImage kEmbeddedImages[kExpectedImageCount];

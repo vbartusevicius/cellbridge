@@ -235,13 +235,11 @@ std::vector<uint8_t> makeFrame(const std::vector<uint16_t>& cells, uint16_t cycl
 void testAllProtocolsRegistered() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
-    assert(reg.count() == 7U);
+    assert(reg.count() == 6U);
     assert(reg.find(VendorId::MakitaLxt18V) != nullptr);
     assert(reg.find(VendorId::MilwaukeeM18) != nullptr);
     assert(reg.find(VendorId::HikokiMultiVolt) != nullptr);
     assert(reg.find(VendorId::DewaltXrFlexVolt) != nullptr);
-    assert(reg.find(VendorId::BoschPro18V) != nullptr);
-    assert(!reg.find(VendorId::BoschPro18V)->capabilities().supports_external_balancing);
     assert(reg.find(VendorId::MakitaXgt40V) != nullptr);
     assert(reg.find(VendorId::Ego56V) != nullptr);
 }
@@ -341,7 +339,7 @@ void testDewaltCellsAndBalanceComeFromTheTaps() {
 void testMeasuredPacksClaimNoData() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
-    for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt}) {
+    for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt, VendorId::MakitaXgt40V}) {
         const ProtocolCapabilities caps = reg.find(vendor)->capabilities();
         assert(!caps.supports_digital_telemetry && !caps.supports_external_balancing);
         assert(!caps.supports_soft_lockout_reset && !caps.supports_hv_60v_plus);
@@ -524,6 +522,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
         }
     }
     void setAdapterBoot0(bool assert_high) override { boot0_high = assert_high; }
+    void setAdapterVbus(bool) override {}
     void setAdapter3v3(bool enable) override {
         const bool was = pwr_3v3;
         pwr_3v3 = enable;

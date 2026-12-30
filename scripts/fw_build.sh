@@ -2,7 +2,7 @@
 # One-command firmware build:
 #   docker compose run --rm -T fw "bash scripts/fw_build.sh [host|adapters|base]"     (default: all three)
 # Produces:
-#   build/firmware/adapters/{makita,milwaukee,hikoki,dewalt}.bin
+#   build/firmware/adapters/{makita,milwaukee,hikoki,dewalt,xgt}.bin
 #   build/firmware/manifest.json
 #   build/firmware/cellbridge-base.bin
 set -euo pipefail

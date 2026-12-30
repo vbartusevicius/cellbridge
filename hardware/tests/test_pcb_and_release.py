@@ -20,7 +20,7 @@ BUILD = ROOT / "hardware" / "build" / "revb" / "cellbridge_base"
 RELEASE = ROOT / "hardware" / "releases" / "evt-reva"
 REL = RELEASE / "cellbridge_base"
 PCB_PATH = REL / "cellbridge_base.kicad_pcb"
-ADAPTERS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v")
+ADAPTERS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "makita_xgt")
 
 sys.path.insert(0, str(ROOT / "hardware" / "scripts"))
 import track_joints
@@ -196,6 +196,7 @@ J2_WIRES = {
     "milwaukee_m18": ("MIL_J1", "MIL_J2"),
     "hikoki_multivolt": ("HIK_T", "HIK_V", "HIK_LS", "HIK_LD"),
     "dewalt_20v_60v": ("DW_C1", "DW_C2", "DW_C3", "DW_C4", "DW_TH"),
+    "makita_xgt": ("XGT_TR", "XGT_DS"),
 }
 
 
@@ -207,7 +208,7 @@ def test_wire_holes_carry_the_contacts_in_order(slug: str) -> None:
 
 
 def test_all_cartridges_share_one_board_outline() -> None:
-    """One printed carrier fits all four."""
+    """One printed carrier fits all of them."""
     outlines = {
         slug: sorted(
             tuple(round(pcbnew.ToMM(v), 2) for v in (*end, *start)) for end, start in (
@@ -270,6 +271,7 @@ def test_pa3_boot0_rom_bootloader_high_all_adapters() -> None:
         "milwaukee_m18": "PA3_PU",       # MIL_RXD moved to pad 8 (PA1)
         "hikoki_multivolt": "PA3_PU",
         "dewalt_20v_60v": "PA3_PU",      # ADC_C4 is on pad 15 (PB0/ADC_IN8)
+        "makita_xgt": "PA3_PU",
     }
     for slug, net10 in expected.items():
         board = _adapter_board(slug)
@@ -465,12 +467,13 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
 
 
 def test_fix8_adapter_eeprom_brand_straps() -> None:
-    """M24C02 E0-E2 hard-strapped = brand ID on I2C 0x50..0x53 (0x56 = AN2606 ROM BL, never strapped)."""
+    """M24C02 E0-E2 hard-strapped = brand ID on I2C 0x50..0x55 (0x56 = AN2606 ROM BL, never strapped)."""
     expect = {  # brand -> (E0,E1,E2) straps; 1 = ADAPT_3V3
         "makita_lxt": (0, 0, 0),        # 0x50
         "milwaukee_m18": (1, 0, 0),     # 0x51
         "hikoki_multivolt": (0, 1, 0),  # 0x52
         "dewalt_20v_60v": (1, 1, 0),    # 0x53
+        "makita_xgt": (1, 0, 1),        # 0x55
     }
     for slug, straps in expect.items():
         board = _adapter_board(slug)

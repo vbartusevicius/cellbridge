@@ -28,6 +28,13 @@
     \ Shell"
   source: DeWalt ServiceNet (servicenet.dewalt.com); Amazon / eBay 'DeWalt N438683
     terminal block'
+- item: Makita XGT 40V max
+  qty: 1
+  part: 632P65-6
+  description: "Tool-Side XGT Terminal Block with Signal Wires (GA005G) \u2014 Clamped\
+    \ in 2-Piece Shell"
+  source: Makita spare parts (Spare Parts World, Beesleys Tool Shop); Makita service
+    centre
 - item: Screws and wires of one adapter
   qty: 1
   part: DIN912-M3x12-A2 + RUTHEX-M3x5.7 + DIN7981-M2.5x6 + 14AWG-SIL-200C

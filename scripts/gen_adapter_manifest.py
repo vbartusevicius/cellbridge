@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRANDS_HPP = ROOT / "firmware" / "adapter" / "Brands.hpp"
 
-STRAP = {"makita": 0x50, "milwaukee": 0x51, "hikoki": 0x52, "dewalt": 0x53}
-BRAND_CODE = {"makita": 1, "milwaukee": 2, "hikoki": 3, "dewalt": 4}
+STRAP = {"makita": 0x50, "milwaukee": 0x51, "hikoki": 0x52, "dewalt": 0x53, "xgt": 0x55}
+BRAND_CODE = {"makita": 1, "milwaukee": 2, "hikoki": 3, "dewalt": 4, "xgt": 6}
 
 
 def parse_versions() -> dict[str, int]:
@@ -32,6 +32,7 @@ def parse_versions() -> dict[str, int]:
     name_map = {
         "MakitaLxt": "makita", "MilwaukeeM18": "milwaukee",
         "HikokiMultiVolt": "hikoki", "DewaltFlexVolt": "dewalt",
+        "Xgt40V": "xgt",
     }
     out = {}
     for cpp_name, ver in rows:
