@@ -37,7 +37,7 @@ def build() -> None:
         mcu_nets={"7": "XGT_DS_RX", "8": "XGT_TR_RX", "9": "XGT_TR_TX", "10": "PA3_PU"},
         # DT and CS are for the charger: both testers that read a pack use TR and B- only
         signals=("XGT_TR", "XGT_DS"),
-        terminal="Makita 632P65-6",
+        pack="Makita XGT",
     )
     res("R1", "10k", "ADAPT_3V3", "PA3_PU")
     _supply_5v()

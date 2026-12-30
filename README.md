@@ -46,14 +46,15 @@ What the hardware of each adapter is made for:
 | **Makita XGT** | 36–40 V | over data link | over data link | over data link | – | no ² |
 | **Milwaukee M18** | 18 V | over data link | over data link | over data link | – | – |
 | **HiKOKI / Hitachi MultiVolt, BSL** | 18 / 36 V | over data link ³ | over data link | over data link | – | some packs ⁴ |
-| **DeWalt 20V MAX / XR** | 20 V | **direct contacts** | sensor contact | the pack has no data | **yes** | not needed |
-| **DeWalt FlexVolt** | read as 20 V ⁵ | **direct contacts** | sensor contact | the pack has no data | **yes** | not needed |
+| **DeWalt 20V MAX / XR** | 20 V | **direct contacts** ⁶ | sensor contact ⁶ | the pack has no data | **yes** ⁶ | not needed |
+| **DeWalt FlexVolt** | read as 20 V ⁵ | **direct contacts** ⁶ | sensor contact ⁶ | the pack has no data | **yes** ⁶ | not needed |
 
 ¹ Packs with an HC908 or STM32 chip. Packs with a Renesas F0513 chip or a blown fuse can only be read.<br>
 ² The published reset also erases the pack's history and can ruin it, so it is left out.<br>
 ³ At 36 V only five of the ten cells one by one; the other five as one voltage. Press the pack's charge-level button before reading. Older packs that use another protocol are not read.<br>
 ⁴ [Another project](https://github.com/TheRepairforge/PocketOBI-BSL) has cleared lockouts on about ten packs. Not written for CellBridge yet.<br>
-⁵ A FlexVolt pack gives 60 V only inside a 60 V tool.
+⁵ A FlexVolt pack gives 60 V only inside a 60 V tool.<br>
+⁶ The board can do it, the case can't connect it yet: these contacts sit in pairs, one above the other, and [need a special part](docs/pack-measurements.md#dewalt-only--and--for-now). Until then the adapter shows only the pack voltage.
 
 <details>
 <summary><strong>How far each adapter is</strong></summary>
@@ -62,11 +63,11 @@ What the hardware of each adapter is made for:
 
 | Battery | Adapter board | Case of the adapter | Data link in the firmware |
 | :--- | :--- | :--- | :--- |
-| **Makita LXT** | ready to order | measure a pack and the terminal block first | reading is written, not tested on a pack; no reset |
-| **Makita XGT** | ready for prototypes | measure first, sizes are estimates | reading is written, not tested on a pack |
-| **Milwaukee M18** | ready for prototypes | measure first | reading is written, not tested on a pack |
-| **HiKOKI** | ready for prototypes | on hold, terminal part not confirmed | reading is written, not tested on a pack; measure the contacts before soldering the wires |
-| **DeWalt 20V and FlexVolt** | ready for prototypes | measure first | not needed; reading the cells is written, not tested on a pack |
+| **Makita LXT** | ready to order | print the fit piece first | reading is written, not tested on a pack; no reset |
+| **Makita XGT** | ready for prototypes | print the fit piece first; two contacts are placed from a photo | reading is written, not tested on a pack |
+| **Milwaukee M18** | ready for prototypes | print the fit piece first | reading is written, not tested on a pack |
+| **HiKOKI** | ready for prototypes | print the fit piece first | reading is written, not tested on a pack; measure the contacts before soldering the wires |
+| **DeWalt 20V and FlexVolt** | ready for prototypes | print the fit piece first; connects only + and − so far ⁶ | not needed; reading the cells is written, not tested on a pack |
 
 </details>
 
@@ -121,7 +122,7 @@ Change the five cell voltages (in mV) and run it again. The first run downloads 
 
 ```mermaid
 flowchart LR
-  PACK["Battery pack"] -->|"rails and<br/>terminal block"| ADAPTER["Brand adapter<br/>own small chip, knows<br/>this brand's contacts"]
+  PACK["Battery pack"] -->|"rails and<br/>flat contacts"| ADAPTER["Brand adapter<br/>own small chip, knows<br/>this brand's contacts"]
   ADAPTER -->|"18-pin dock"| BASE["Base<br/>measures, checks safety,<br/>stores backups"]
   BASE --> UI["Display, buttons, lights<br/>Wi-Fi page, USB-C"]
 ```
@@ -189,12 +190,12 @@ What CellBridge will not do is written down too: [legal limits](docs/compliance/
 ## Build One
 
 1. **Order the boards.** Every folder in [`hardware/releases/evt-reva`](hardware/releases/evt-reva) holds the Gerbers, the parts list and the placement file for JLCPCB. For the base, choose **ENIG** finish, **1 oz inner copper**, **0.25 mm vias** and **Standard** assembly on both sides. With Economic assembly JLCPCB leaves out the relay `K1`.
-2. **Order the other parts:** [`order_elsewhere.csv`](hardware/releases/evt-reva/order_elsewhere.csv) has terminal blocks, display, sockets and screws.
-3. **Print the case** from [`enclosure`](hardware/releases/evt-reva/enclosure). The tray needs nylon powder printing (MJF or SLS) because of its latches. Do not print the shoe and the clamp of an adapter before you have measured a real pack and terminal block.
+2. **Order the other parts:** [`order_elsewhere.csv`](hardware/releases/evt-reva/order_elsewhere.csv) has the flat contacts, display, sockets and screws.
+3. **Print the case** from [`enclosure`](hardware/releases/evt-reva/enclosure). The tray needs nylon powder printing (MJF or SLS) because of its latches. For an adapter, print its [fit piece](docs/pack-measurements.md) first and try it on your pack: the sizes come from other people's adapters.
 4. **Follow [Assembly and first power-up](docs/assembly.md)** step by step. The first tests run without a battery.
 
 > [!WARNING]
-> The contacts of a terminal block carry the full pack voltage. A tool across them is a short circuit that burns and sprays metal.
+> The contacts of a pack carry its full voltage. A tool across them is a short circuit that burns and sprays metal.
 
 ---
 
@@ -225,7 +226,7 @@ docker compose run --rm lint check .
 | [`mechanical/`](mechanical/) | the case as parametric CAD, with fit tests |
 | [`firmware/`](firmware/) | base (ESP32-S3) and adapters (STM32G031); [commands and open points](firmware/README.md) |
 | [`software/`](software/) | battery descriptions, simulator and the Wi-Fi page |
-| [`docs/`](docs/) | [assembly](docs/assembly.md), [architecture](docs/architecture/system-architecture.md), [market](docs/market/competitive-and-pain-analysis.md), [legal limits](docs/compliance/legal-risk-register.md) |
+| [`docs/`](docs/) | [assembly](docs/assembly.md), [battery packs](docs/pack-measurements.md), [architecture](docs/architecture/system-architecture.md), [market](docs/market/competitive-and-pain-analysis.md), [legal limits](docs/compliance/legal-risk-register.md) |
 | [`product/`](product/) | project status, costs and reviews |
 
 ---

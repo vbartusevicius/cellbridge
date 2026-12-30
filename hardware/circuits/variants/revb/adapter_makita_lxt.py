@@ -16,7 +16,7 @@ def build() -> None:
             "12": "MAK_CHG_EN_MCU",
         },
         signals=("MAK_1W", "MAK_STAR", "MAK_CHG_EN", "MAK_TH"),
-        terminal="Makita 643832-8",
+        pack="Makita LXT",
     )
     fet_2n7002("Q1", gate="MAK_1W_TX", source="SGND", drain="MAK_1W")
     res("R1", "4.7k", "ADAPT_3V3", "MAK_1W")

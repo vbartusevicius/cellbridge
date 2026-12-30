@@ -40,7 +40,7 @@ def build() -> None:
             "17": "DW_BP_SNS",
         },
         signals=("DW_C1", "DW_C2", "DW_C3", "DW_C4", "DW_TH"),
-        terminal="DeWalt N438683",
+        pack="DeWalt",
     )
     res("R13", "10k", "ADAPT_3V3", "PA3_PU")
     for cell, bleed in BLEED.items():

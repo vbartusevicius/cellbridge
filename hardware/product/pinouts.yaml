@@ -11,37 +11,37 @@
   pads: { "1": [0, -0], "2": [0, -2.54], "3": [0, -5.08], "4": [0, -7.62], "5": [0, -10.16], "6": [0, -12.7], "7": [0, -15.24], "8": [0, -17.78] }
   names: { "1": GND, "2": VCC, "3": SCL, "4": SDA, "5": RST, "6": DC, "7": CS, "8": BL }
   nets: { "1": GND, "2": P3V3_MAIN, "3": SPI_SCK, "4": SPI_MOSI, "5": LCD_RST_N, "6": LCD_DC, "7": LCD_CS_N, "8": LCD_BL_PWM }
-"14AWG-SILICONE-RED-35MM":
+"14AWG-SILICONE-RED-100MM":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0] }
   nets: { "1": PACK_POS }
-"14AWG-SILICONE-BLK-35MM":
+"14AWG-SILICONE-BLK-100MM":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0] }
   nets: { "1": PACK_NEG }
-"24AWG-SILICONE-x4 (Makita 643832-8)":
+"24AWG-SILICONE-x4 (Makita LXT)":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0] }
   nets: { "1": MAK_1W, "2": MAK_STAR, "3": MAK_CHG_EN, "4": MAK_TH }
-"24AWG-SILICONE-x2 (Milwaukee 4931465347)":
+"24AWG-SILICONE-x2 (Milwaukee M18)":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0] }
   nets: { "1": MIL_J1, "2": MIL_J2 }
-"24AWG-SILICONE-x4 (HiKOKI 339383)":
+"24AWG-SILICONE-x4 (HiKOKI)":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0] }
   nets: { "1": HIK_T, "2": HIK_V, "3": HIK_LS, "4": HIK_LD }
-"24AWG-SILICONE-x2 (Makita 632P65-6)":
+"24AWG-SILICONE-x2 (Makita XGT)":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0] }
   nets: { "1": XGT_TR, "2": XGT_DS }
-"24AWG-SILICONE-x5 (DeWalt N438683)":
+"24AWG-SILICONE-x5 (DeWalt)":
   source: >-
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0], "5": [10, 0] }

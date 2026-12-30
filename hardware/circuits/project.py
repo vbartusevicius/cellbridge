@@ -49,12 +49,12 @@ PASSIVES = {
 
 
 def assembly_parts(_variant: str, _spec: Mapping[str, Any], _parts: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Battery terminal blocks, case hardware and modules: everything that no board's own parts list holds."""
+    """Battery contacts, case hardware and modules: everything that no board's own parts list holds."""
     vendor_parts = yaml.safe_load(VENDOR_PARTS.read_text(encoding="utf-8"))["vendor_connectors"]
     return [
         {
             "item": part["brand"],
-            "qty": 1,
+            "qty": part.get("qty", 1),
             "part": part["oem_mpn"],
             "description": part["part_role"],
             "source": "; ".join(part["order_from"]),

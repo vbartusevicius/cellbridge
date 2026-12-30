@@ -30,7 +30,7 @@ def build() -> None:
         mcu_nets={"8": "MIL_RXD", "9": "MIL_TXD", "10": "PA3_PU"},
         # The fifth contact of the pack is for charging and can carry its voltage: it stays unwired
         signals=("MIL_J1", "MIL_J2"),
-        terminal="Milwaukee 4931465347",
+        pack="Milwaukee M18",
     )
     res("R1", "10k", "ADAPT_3V3", "PA3_PU")
     sense_contact("MIL_J1", "MIL_RXD", series="R2", clamp="D2")

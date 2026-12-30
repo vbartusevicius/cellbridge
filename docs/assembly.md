@@ -1,8 +1,8 @@
 # Assembly and first power-up
 
-For the first units: one base and one Makita adapter. You need a Makita pack twice: in section 6 to find the contacts of the terminal block, and at the very end.
+For the first units: one base and one Makita adapter. The other adapters are built the same way. You need a pack twice: to check the fit piece, and at the very end.
 
-> **Voltage.** A 60 V pack can hurt you and can burn wires. Never connect a pack to an adapter that is not bolted together. The socket of an adapter carries pack voltage as soon as a pack is on it, also without the base. The bare blades of a terminal block do the same: a metal tool across them is a short circuit that burns and sprays metal. Take off rings and watch, and wear glasses.
+> **Voltage.** A 60 V pack can hurt you and can burn wires. Never connect a pack to an adapter that is not bolted together. The socket of an adapter carries pack voltage as soon as a pack is on it, also without the base. The contacts of a pack do the same: a metal tool across them is a short circuit that burns and sprays metal. Take off rings and watch, and wear glasses.
 
 **Left** and **right** are seen from above, with the display facing you and the USB-C socket on the left.
 
@@ -17,25 +17,26 @@ For the first units: one base and one Makita adapter. You need a Makita pack twi
 | Pin header 2×9, LCSC C42372517 | 1 | base board, J1, underside |
 | Socket 2×9, LCSC C22373914 | 1 | adapter board, J1, top side |
 | Tray, lid, bumper (TPU), dock cover (TPU) | 1 each | base |
-| Carrier (`_upper`), shoe (`_lower`), terminal clamp (`_clamp`) | 1 each | adapter |
+| Fit piece (`_fit`), then carrier (`_upper`), shoe (`_lower`), clamp (`_clamp`) | 1 each | adapter |
 | Display GMT024-08-SPI8P, clear lens 52.2 × 40.0 × 0.75 mm, foam gasket 0.45 mm | 1 each | lid |
 | DC socket CUI PJ-002AH | 1 | base board, J5 |
-| Makita charger terminal block 643832-8 | 1 | adapter |
+| Flat tabs TE 62409-1 | Makita LXT 2, Milwaukee 4, HiKOKI 5, DeWalt 2, Makita XGT 4 | adapter |
+| Yellow signal plug with six wires | 1 | adapter for Makita LXT only |
 | Screws M3×16 / M3×6 / M2×4, pan head | 4 / 4 / 4 | lid / base board / display |
 | Screws M3×12, cap head, and heat-set inserts M3×5.7 | 4 / 4 | adapter halves |
 | Screws M2.5×6 for plastic | 4 | adapter board |
 | Silicone wire 26 AWG, 60 mm | 8 | display |
-| Silicone wire 14 AWG, red and black, 60 mm | 1 each | adapter |
-| Silicone wire 24 AWG, 60 mm | 4 | adapter |
+| Silicone wire 14 AWG, red and black, 100 mm | 1 each | adapter |
+| Silicone wire 24 AWG, 100 mm | Milwaukee 2, HiKOKI 3, Makita XGT 2 | adapter |
+| Heat-shrink tube 4.8 mm and 1.6 mm, 15 mm per tab | | adapter |
+| Kapton tape | 40 mm | adapter board |
 | Cable ties 2.5 mm | 2 | adapter |
 
 Tools: soldering iron, flush cutter, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver, a USB-C data cable, and a USB-C lead with bare + and − ends for the bench supply.
 
-The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU. Order the tray as an MJF or SLS print in nylon (PA12): its two latches are printed in place with gaps of 0.6 to 0.7 mm, and with a filament printer they can fuse to the case. The other parts can be PETG or ASA.
+The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU. Order the tray as an MJF or SLS print in nylon (PA12): its two latches are printed in place with gaps of 0.6 to 0.7 mm, and with a filament printer they can fuse to the case. The shoe and the fit piece have lips that hang free: order them in the same nylon, or print them deck down in PETG or ASA with supports in the channel. The other parts can be PETG or ASA.
 
-**Do not print the shoe and the clamp yet.** They have not been compared with a real Makita pack and terminal block. The end stop of the shoe, the opening for the pack's latch and the pocket for the block are the places that can be wrong. Measure them first; everything else can be printed.
-
-The clamp presses on the block's shoulder. Measure from the seat of the block to the top of the shoulder. If it is not 4.0 mm, change `TERMINAL_SHOULDER` in `mechanical/cad/adapters.py`, run `docker compose run --rm -T cad "python3 mechanical/cad/adapters.py"` and print the shoe and the clamp from the new files. Both follow this number.
+**Print the fit piece first** (`adapter_<brand>_fit.stl`), not the whole shoe. Its sizes come from other people's adapters, not from a pack measured for CellBridge. [Battery packs](pack-measurements.md) says what to check on it. Print the shoe and the clamp when it fits.
 
 ## 2. Solder the dock connectors
 
@@ -49,6 +50,7 @@ The base gets the header, the adapter gets the socket. Both must stand square an
 1. Push the part in until its plastic touches the board. Solder **one** pin in the middle.
 2. Look along the board from two sides. If the part leans or stands off, melt that pin again and press it down.
 3. Solder the other 17 pins and look for bridges.
+4. On the adapter board, cut the tails of the socket to less than 1.5 mm and cover them with Kapton tape. The red battery wire passes close to them, and an adapter has no fuse.
 
 **Pin numbers.** They zigzag between the two rows. The number 1 pin has a square pad.
 
@@ -136,34 +138,43 @@ Do not go on if `selftest` reports the INA228 alert as failed: it is what stops 
 
 The screws cut their own thread. Turn them back until they drop into the old thread before you tighten them again.
 
-## 6. Assemble the Makita adapter
+## 6. Assemble the adapter
 
 1. Melt the four inserts into the shoe, flush with its top face.
-2. **Find the contacts of the terminal block.** **This is a live pack: nothing metal may touch two blades.** Put the block on a pack, without any wires. Hold one probe at a time and measure which blades carry the pack voltage: those are + and −. Mark the + blade with a pen and take the block off the pack.
-   The two contacts needed for the pack's data belong to its **yellow connector**. Count its positions from the side of the − contact: position 1 is the one closest to it. **1W is position 2, EN is position 6** ([source](https://github.com/rosvall/makita-lxt-protocol#yellow-connector)). Find the contacts of your block that touch these two, with the block on the pack. If your block has none there, use a separate yellow connector; both halves are sold on AliExpress.
-3. Solder the wires to the adapter board. Put each wire in **from the underside** and solder it on the top side, where the names are printed: the wires leave downwards to the block.
+2. Try a tab in every slot: it must drop in until its shoulders sit, and stand 7 mm out of the deck below. Clean the slot with a small file if it is tight. Take the tabs out again.
+3. Solder the wires to the adapter board. Put each wire in **from the underside** and solder it on the top side, where the names are printed: the wires leave downwards to the tabs.
+
+   **HiKOKI and Makita XGT:** first measure the pack's small contacts as the [architecture](architecture/system-architecture.md) describes. Solder these wires only when the values are right.
 
    | On the board | Wire | To |
    |---|---|---|
-   | B+ | 14 AWG red | + blade |
-   | B− | 14 AWG black | − blade |
-   | 1W | 24 AWG | contact on position 2 of the yellow connector |
-   | EN | 24 AWG | contact on position 6 of the yellow connector |
-   | STAR, TH | – | leave off: no source names their contacts, and the firmware does not need them |
+   | B+ | 14 AWG red | + tab |
+   | B− | 14 AWG black | − tab |
+   | Makita LXT: 1W, EN | wires of the yellow plug | positions 2 and 6 |
+   | Milwaukee: J1, J2 | 24 AWG | tab next to +, tab next to − |
+   | HiKOKI: T, V, LS | 24 AWG | the three tabs from + to −, in this order |
+   | Makita XGT: TR, DS | 24 AWG | TR: single tab, next to the pack's release button; DS: tab in line with + and − |
+
+   Leave every other hole empty, also all of J2 on the DeWalt adapter: [its double contacts](pack-measurements.md#dewalt-only--and--for-now) need a special part. On the yellow plug, position 1 is the one closest to the − tab ([source](https://github.com/rosvall/makita-lxt-protocol#yellow-connector)). Insulate its other four wires.
 
    Cut the ends on the top side to less than 2 mm. On the underside, bend every wire flat close to the board: the clamp starts 6.5 mm below it.
 4. Push the board into the carrier from below, socket up. It has one cut corner and fits one way only. Fix it with four M2.5×6 screws.
-5. Put the terminal block into the shoe, lay the clamp across it and tie the wires to the clamp with the two cable ties.
-6. Solder the wires to the blades.
-7. Put carrier and shoe together without pinching a wire. Fit four M3×12 screws from the dock side.
-8. **Stop here and measure from the blades to the socket.** Swapped + and − do not blow the fuse. They heat the base with about 11 W until something fails. Do not dock before all four lines are right.
+5. Find the + side. Look at the shoe from above, with its open end on the right: + is the upper tab for every brand. This comes from photos and other people's adapters, so section 8 measures it on your pack before the first docking.
+6. Push both cable ties through the clamp: down one slot, along the groove on the underside, up the next.
+7. Thread every wire through the clamp **before** you solder its tab: the clamp is a closed frame and can't go on later. Hold the clamp under the board with its grooves facing down and its cable ties on the right. Lead each wire down through the window, on the right side of the rib of its tab. Lead the red wire around the end of the socket, not across its pins.
+8. Slide a piece of heat-shrink over each wire, solder the wire to the right leg of its tab and shrink the tube over the joint. Shorten a wire if it is too long to fold. Solder outside the shoe: the heat melts the plastic.
+9. Drop the tabs into their slots. Lower the clamp over them, with its ribs between the legs, until it lies flat on the shoe. Close the cable ties around the wires.
+10. Makita LXT only: press the yellow plug into its opening from above, wires up. Try the pack once, take it off, and fix the plug with hot glue: nothing else keeps it from moving up.
+11. Put carrier and shoe together without pinching a wire. Fit four M3×12 screws from the dock side.
+12. **Stop here and measure from the tabs to the socket.** Swapped + and − do not blow the fuse. They heat the base with about 11 W until something fails. Do not dock before all four lines are right.
 
    | Between | Expected |
    |---|---|
-   | + blade and sockets 1–3 | connected |
-   | − blade and sockets 6–8 | connected |
-   | + blade and − blade | not connected |
-   | + blade and sockets 11–18 | not connected |
+   | + tab and sockets 1–3 | connected |
+   | − tab and sockets 6–8 | connected |
+   | + tab and − tab | not connected |
+   | + tab and sockets 11–18 | not connected |
+   | each signal tab and the tabs beside it | not connected |
 
 ## 7. First docking, without a battery
 
@@ -182,13 +193,14 @@ To take the base off, squeeze the two buttons on its long sides with one hand an
 
 Use a bench supply before a real pack.
 
-1. Take the adapter off the base. Connect a bench supply set to **18 V, 0.1 A** to the + and − blades. The current must stay below 5 mA.
+1. Take the adapter off the base. Connect a bench supply set to **18 V, 0.1 A** to the + and − tabs. The current must stay below 5 mA.
 2. Leave the supply at 0.1 A and dock the base, powered through USB-C. If the bench supply goes into current limit, switch it off: + and − are swapped or shorted.
 3. `status` must show `ina_mv` between 17700 and 18300. `pack_mv` is a second, coarser measurement; it must be within 5 % of `ina_mv`.
 4. Type `arm pulse`, then `confirm`. The base must **refuse**: nothing tells it the cell voltages. The current must not jump.
-5. Take the base off and put a healthy, half-charged 18 V pack on the adapter. Before docking, measure 1W and EN to − on the adapter board: stop if one is above 5 V.
-6. Dock again and type `status`. Compare `pack_mv` with the multimeter. A pack that answers also shows `cell_mv`, `temp_c`, `model`, `charges`, `locked`, `fault` and `cell_failure`. The cells must add up to about the pack voltage, and the model must match the label.
-7. If `msg` shows `Pack comms timeout`, check the two wires first. Note the model of the pack and the result either way.
+5. Take the base off. Makita LXT only: on the pack itself, measure contacts 2 and 6 of the yellow connector to −, counted from the − side. Stop if one is above 5 V.
+6. Put a healthy, half-charged pack on the adapter, with the base still off. **Measure its polarity on the socket: red probe on socket 1, black probe on socket 6.** It must read plus 18 V or so (plus 36 V for a Makita XGT or a 36 V HiKOKI pack). A minus sign means that + and − are swapped: take the pack off and never dock this adapter as it is. Do not let the probes touch two sockets.
+7. Dock again and type `status`. Compare `pack_mv` with the multimeter. A pack that answers also shows `cell_mv`, `temp_c`, `model`, `charges`, `locked`, `fault` and `cell_failure`. The cells must add up to about the pack voltage, and the model must match the label.
+8. If `msg` shows `Pack comms timeout`, check the signal wires first. Note the model of the pack and the result either way.
 
 The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
 
@@ -200,12 +212,12 @@ Stop and note what you see if a part gets hot or the voltage differs. Write resu
 
 ### Milwaukee M18: the first pack
 
-Do steps 1 to 4 above first, with `brand 2` instead of `brand 1`. J2 is the pack's contact next to −, J1 the one next to +.
+Use `brand 2` instead of `brand 1`. J2 is the pack's contact next to −, J1 the one next to +. The closed case hides J2, so do step 1 **before** you bolt carrier and shoe together (section 6, step 11), with the tabs hanging free and well apart.
 
-1. Bench supply on the blades, base docked, no pack: J2 to − must read below 0.5 V. Set the meter to MAX and type `status`: J2 goes to about two thirds of the supply voltage (12 V at 18 V) for less than half a second and falls back. If it stays high, stop: a pack would count that as a charge.
-2. Take the base off and put a healthy, half-charged pack on the adapter. J2 to − must read below 1 V.
-3. Dock the base, set the meter on J2 to MAX and type `status` once. **If it shows more than about 13 V, stop** and replace R6 and R7 with higher values. Published adapters reach about 9 to 12 V.
-4. A pack that answers shows `cell_mv`, `temp_c`, `model` and `charges`. The five cells must add up to about `pack_mv`, and `model` must match the label, for example `XC 5.0Ah`. The temperature is a rough estimate.
+1. Dock the base on the carrier alone. Bench supply, 18 V and 0.1 A, on the + and − tabs, never a pack: J2 to − must read below 0.5 V. Set the meter to MAX and type `status`: J2 goes to about two thirds of the supply voltage (12 V at 18 V) for less than half a second and falls back. **If it shows more than about 13 V, stop** and replace R6 and R7 with higher values: published adapters reach about 9 to 12 V. If it stays high, stop too: a pack would count that as a charge.
+2. On the pack itself, measure J2 to − with a 10 kΩ resistor between the two, as on the adapter: below 1 V, or stop.
+3. Bolt the adapter together and do section 6, step 12, then steps 1 to 6 above. The pack must be about half charged: a full one raises J2 above 13 V.
+4. Dock and type `status`. A pack that answers shows `cell_mv`, `temp_c`, `model` and `charges`. The five cells must add up to about `pack_mv`, and `model` must match the label, for example `XC 5.0Ah`. The temperature is a rough estimate.
 5. If `msg` shows `Pack comms timeout`, check that J1 and J2 are not swapped, and note the model of the pack.
 
 **Written, but never tried on a real pack:** reading a Makita LXT, Makita XGT, Milwaukee or HiKOKI pack. Old Makita LXT packs with an F0513 chip can show the charge count and lock state at most, no cell voltages.

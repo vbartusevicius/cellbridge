@@ -89,16 +89,6 @@ def test_all_5_vertical_stack_adapters_single_solid_and_zero_clash_with_base() -
         assert not upper.isInside(cq.Vector(-10.0, 0.0, 0.0)), f"{aspec.slug} vertical 18P PACK+ channel blocked!"
         assert not upper.isInside(cq.Vector(10.0, 0.0, 0.0)), f"{aspec.slug} vertical 18P I2C signal channel blocked!"
 
-        # Verify EVERY SINGLE vendor terminal blade (i = 0 .. n_blades-1) sits 100% unobstructed inside rail bay!
-        pitch = aspec.blade_span_mm / max(aspec.n_blades - 1, 1)
-        y0 = -aspec.blade_span_mm / 2.0
-        for i in range(aspec.n_blades):
-            by = y0 + i * pitch
-            assert not lower.isInside(cq.Vector(aspec.pocket_x_mm, by, -25.0)), (
-                f"{aspec.slug} blade #{i + 1}/{aspec.n_blades} at Y={by:.2f} mm is clipped/buried by rail!"
-            )
-        assert lower.isInside(cq.Vector(aspec.pocket_x_mm - aspec.pocket_l_mm / 2.0 - 3.5, 0.0, -18.0)), f"{aspec.slug} solid rear terminal backstop missing!"
-
         # Verify 0.0 mm3 interference when locked straight-down (-Z) into Base Tray's drop-in bay!
         for part_name, solid in (("upper", upper), ("lower", lower)):
             inter = solid.intersect(base_tray)

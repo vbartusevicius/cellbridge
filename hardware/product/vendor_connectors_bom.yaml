@@ -1,118 +1,129 @@
-# CellBridge EVT Rev B — "Order-Elsewhere" Vendor-Specific Battery Terminal Connectors
-# These OEM / aftermarket replacement tool-side battery terminal blade blocks are NOT carried by LCSC/JLCPCB.
+# Parts that no board's own list holds: contacts for the battery packs, case hardware and modules.
 #
-# HARDENED MECHANICAL & ELECTRICAL INTEGRATION (Zero PCB Stress!):
-#   1. Mechanical: Each OEM terminal block is CLAMPED inside a 2-piece bolted adapter cartridge
-#      (dock carrier and rail shoe, 4x M3x12 from the dock side into inserts in the shoe, with a clamp plate across the block)
-#      with solid 4 mm plastic backstop ribs behind the terminal housing so 100% of pack slam & pull-out
-#      force transfers into the enclosure walls — NEVER into the PCB.
-#   2. Electrical Power (B+, B-): Short (35 mm) flexible 14 AWG (2.5 mm^2) silicone pigtails solder from
-#      the OEM terminal spade tabs into the 2.4 mm plated holes P1/P2; cable ties hold them to the clamp plate.
-#   3. Electrical Signals (COM, TH, ID, C1-C4, HV_WAKE): 22-24 AWG silicone harness terminates in a
-#      24 AWG silicone signal wires soldered into J2 of the adapter PCB (a mated JST-XH plug is too tall).
-#
-# PHYSICAL CALIPER GATE (Mandatory before final DVT adapter prints):
-#   Power-tool OEMs do not publish 3D CAD of spare terminal blocks. Rail profiles below are based on
-#   published community CAD measurements (0.3 mm FDM sliding clearance). Before final DVT shells,
-#   order 1x of each ~EUR 3-4 OEM block (~EUR 17 total) and caliper-verify:
-#     (a) outer housing W x L x H & mounting ear steps,
-#     (b) exact blade X/Y coordinates & Z protrusion, and
-#     (c) battery rail width/neck/latch pocket on a real physical pack.
+# The adapters use flat tabs (TE 62409-1) in slots of the printed shoe, not the terminal blocks of the tool makers.
+# Slot positions and rails: ADAPTER_SPECS in mechanical/cad/adapters.py. Their sources: docs/pack-measurements.md.
+# `pinout` gives the order of the wires on the adapter board.
 
-schema_version: 2
-category: "Order-Elsewhere (Non-LCSC / Hardened Clamped Terminal Blocks)"
+schema_version: 3
+category: "Order elsewhere (not from LCSC)"
 currency: "EUR"
 
 vendor_connectors:
   - adapter_id: "makita_lxt"
-    brand: "Makita 18V LXT (Full Charger-Side — All 6 Pins)"
-    part_role: "6-Pin Charger-Side Battery Terminal Block (DC18RC-Style: B+, Yellow/Star, 1-Wire DATA, TH, CHG_EN, B-) — Clamped in 2-Piece Shell"
-    oem_mpn: "643832-8"
-    alt_mpns: ["DC18RC-TERM-BLOCK", "643852-2 (tool-only, lacks charger comms!)"]
+    brand: "Flat tabs for Makita 18V LXT"
+    part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
+    oem_mpn: "TE 62409-1"
+    qty: 2
     pins: 6
-    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: COM_A (1-Wire DATA)", "J2.2: COM_B (Yellow/Star)", "J2.3: COM_C (CHG_EN/Wake)", "J2.4: NTC (TH)", "P2 (14AWG): B- (0V)"]
+    pinout:
+      - "P1 (14 AWG): B+ (18V/21V)"
+      - "J2.1: COM_A, data, position 2 of the yellow connector"
+      - "J2.2: COM_B (Star), leave unwired"
+      - "J2.3: COM_C (enable), position 6 of the yellow connector"
+      - "J2.4: NTC (TH), leave unwired"
+      - "P2 (14 AWG): B- (0V)"
     voltage_rating_v: 25
-    current_rating_a: 30
-    blade_pitch_mm: "Full charger-side block cleanly inside 37.0 mm clear bay between Makita LXT rails (all 6 pins routed to Base PCB)"
-    rail_profile_mm: "Male outward T-rails: 50.4 mm over tongues, 43.4 mm neck, 3.7 mm lip gap, 2.3 mm tongue (researched CAD; caliper-verify)"
-    pocket_opening_mm: "36.0 x 14.0 mm clamped pocket w/ 4 mm rear backstop"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.50)"
-    order_from: ["Makita OEM Charger Spare Parts (DC18RC / DC18SD terminal block 643832-8)", "AliExpress / eBay 'Makita DC18RC charger battery terminal connector'"]
-    est_unit_price_eur: 3.50
+    current_rating_a: 15
+    fit_status: "not measured on a pack: print the fit piece first"
+    order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
+    est_unit_price_eur: 0.10
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
+  - adapter_id: "makita_lxt_signal_plug"
+    brand: "Yellow signal plug for Makita 18V LXT"
+    part_role: "Tool-side plug of the pack's yellow connector, with six wires"
+    oem_mpn: "no part number: sold as 'Makita BL18xx yellow connector', the half without a housing for the pack"
+    pins: 6
+    pinout: ["position 1 is next to B-", "2: data to J2.1", "6: enable to J2.3", "1, 3, 4, 5: leave unwired"]
+    voltage_rating_v: 5
+    current_rating_a: 1
+    fit_status: "the opening follows a published holder for this plug; try the plug in the fit piece"
+    order_from: ["AliExpress, 'Makita 18V battery yellow connector 6 pin with wire'"]
+    est_unit_price_eur: 2.00
+    lead_time_days: 21
+    adapter_pcb_ref: "J2"
+
   - adapter_id: "milwaukee_m18"
-    brand: "Milwaukee M18 (XC / HO / Forge)"
-    part_role: "5-Blade Tool-Side M18 Battery Terminal Block — Clamped in 2-Piece Shell"
-    oem_mpn: "4931465347"
-    alt_mpns: ["22-56-0210", "M18-TERM-5P"]
+    brand: "Flat tabs for Milwaukee M18"
+    part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
+    oem_mpn: "TE 62409-1"
+    qty: 4
     pins: 5
-    pinout: ["P1 (14AWG): B+ (18V/21V)", "J2.1: J1, data out of the pack", "J2.2: J2, data into the pack", "C: leave unwired", "P2 (14AWG): B- (0V)"]
+    pinout:
+      - "P1 (14 AWG): B+ (18V/21V)"
+      - "J2.1: J1, data out of the pack"
+      - "J2.2: J2, data into the pack"
+      - "C: no tab"
+      - "P2 (14 AWG): B- (0V)"
     voltage_rating_v: 25
-    current_rating_a: 35
-    blade_pitch_mm: "5-blade M18 tool block (outer B+/B- 42.0 mm)"
-    rail_profile_mm: "Male outward T-rails: 54.4 mm over tongues, 46.9 mm neck, 3.9 mm lip gap, 2.5 mm tongue (researched CAD; caliper-verify)"
-    pocket_opening_mm: "39.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.40)"
-    order_from: ["Milwaukee OEM Parts (eReplacementParts / PowerToolSpares)", "AliExpress / eBay 'Milwaukee M18 5-pin battery terminal connector'"]
-    est_unit_price_eur: 3.40
-    lead_time_days: 10
+    current_rating_a: 15
+    fit_status: "not measured on a pack: print the fit piece first"
+    order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
+    est_unit_price_eur: 0.10
+    lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "hikoki_multivolt"
-    brand: "HiKOKI / Hitachi 18V BSL & 36V MultiVolt"
-    part_role: "7-Contact Charger-Side BSL/MV Terminal Block — Clamped in 2-Piece Shell"
-    oem_mpn: "339383"
-    mpn_status: "UNCONFIRMED: no source shows this number with the seven contacts; do not buy before a pack and block are measured"
-    alt_mpns: []
+    brand: "Flat tabs for HiKOKI 18V BSL and 36V MultiVolt"
+    part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
+    oem_mpn: "TE 62409-1"
+    qty: 5
     pins: 7
-    pinout: ["P1 (14AWG): + (18V/36V)", "J2.1: T", "J2.2: V", "J2.3: LS", "J2.4: LD, leave unwired", "C+: leave unwired", "P2 (14AWG): - (0V)"]
+    pinout:
+      - "P1 (14 AWG): + (18V/36V)"
+      - "J2.1: T"
+      - "J2.2: V"
+      - "J2.3: LS"
+      - "J2.4: LD, no tab"
+      - "C+: no tab"
+      - "P2 (14 AWG): - (0V)"
     voltage_rating_v: 45
-    current_rating_a: 30
-    blade_pitch_mm: "7-contact HiKOKI slide block, positions not measured"
-    rail_profile_mm: "Male outward T-rails (open-ended for BSL36B18 8Ah): ~52.0 mm over tongues, 45.0 mm neck, 3.8 mm lip gap (ESTIMATED; caliper-verify)"
-    pocket_opening_mm: "37.5 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.60)"
-    order_from: ["HiKOKI OEM Spare Parts (hikoki-powertools.eu)", "AliExpress / eBay 'Hitachi HiKOKI 18V 36V battery terminal block'"]
-    est_unit_price_eur: 3.60
-    lead_time_days: 10
+    current_rating_a: 15
+    fit_status: "not measured on a pack: print the fit piece first"
+    order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
+    est_unit_price_eur: 0.10
+    lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "dewalt_20v_60v"
-    brand: "DeWalt 20V MAX XR & 60V FlexVolt"
-    part_role: "8-Contact 20 V Tool/Charger Terminal Block — Clamped in 2-Piece Shell"
-    oem_mpn: "N438683"
-    alt_mpns: ["N087371", "N397466"]
+    brand: "Flat tabs for DeWalt 20V MAX XR and 60V FlexVolt"
+    part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
+    oem_mpn: "TE 62409-1"
+    qty: 2
     pins: 8
-    pinout: ["P1 (14AWG): B+ (20V)", "J2.1-J2.4: C1-C4 cell taps", "J2.5: TH", "ID: leave unwired", "P2 (14AWG): B- (0V)"]
+    pinout:
+      - "P1 (14 AWG): B+ (20V)"
+      - "J2.1-J2.4: C1-C4 cell taps, no contact yet"
+      - "J2.5: TH, no contact yet"
+      - "ID: no tab"
+      - "P2 (14 AWG): B- (0V)"
     voltage_rating_v: 25
-    current_rating_a: 30
-    blade_pitch_mm: "8-contact DeWalt XR/FlexVolt block (outer B+/B- 46.0 mm)"
-    rail_profile_mm: "Female inward C-channel rails: 46.6 mm outer channel, 40.6 mm slot opening, 3.1 mm lip, 2.9 mm depth + 3.5 mm latch pocket (researched CAD; caliper-verify)"
-    pocket_opening_mm: "38.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 4.50)"
-    safety_note: "Never bridge C1 and C3: only the slider of a 60 V tool makes that safe, without it the bridge shorts cells (US11133772B2)."
-    order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 terminal block'"]
-    est_unit_price_eur: 4.50
+    current_rating_a: 15
+    fit_status: "follows a published 3D model of a DCB183 pack; print the fit piece first"
+    safety_note: "TH/ID, C1/C2 and C3/C4 share one slot each, one contact above the other. Never put a plain tab there: it joins C1 to C2 and shorts a cell. Never bridge C1 and C3 either: only the slider of a 60 V tool makes that safe (US11133772B2)."
+    order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
+    est_unit_price_eur: 0.10
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
   - adapter_id: "makita_xgt"
-    brand: "Makita XGT 40V max"
-    part_role: "Tool-Side XGT Terminal Block with Signal Wires (GA005G) — Clamped in 2-Piece Shell"
-    oem_mpn: "632P65-6"
-    alt_mpns: ["632P49-4"]
+    brand: "Flat tabs for Makita XGT 40V max"
+    part_role: "Flat tabs 6.35 x 0.81 mm, 7.92 mm blade, 7.50 mm shoulder, two solder legs"
+    oem_mpn: "TE 62409-1"
+    qty: 4
     pins: 6
-    pinout: ["P1 (14AWG): B+ (40V)", "J2.1: TR, serial data", "J2.2: DS, discharge allowed", "DT, CS: leave unwired", "P2 (14AWG): B- (0V)"]
+    pinout:
+      - "P1 (14 AWG): B+ (40V)"
+      - "J2.1: TR, serial data"
+      - "J2.2: DS, discharge allowed"
+      - "DT, CS: no tab"
+      - "P2 (14 AWG): B- (0V)"
     voltage_rating_v: 45
-    current_rating_a: 30
-    blade_pitch_mm: "B-, TR/DS, CS/DT, B+ at equal pitch; TR and CS sit nearest the pack's release button"
-    rail_profile_mm: "Male outward T-rails, taken over from LXT (ESTIMATED: XGT rails differ; caliper-verify)"
-    pocket_opening_mm: "ESTIMATED; measure the block"
-    caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 11); find with a meter which signal wire of the block is TR and which is DS"
-    order_from: ["Makita spare parts (Spare Parts World, Beesleys Tool Shop)", "Makita service centre"]
-    est_unit_price_eur: 11.00
+    current_rating_a: 15
+    fit_status: "power contacts from a published adapter, places of TR and DS scaled from a photo; print the fit piece first"
+    order_from: ["RS 284-8466 (pack of 100)", "DigiKey", "TTI"]
+    est_unit_price_eur: 0.10
     lead_time_days: 7
     adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (24 AWG silicone wires soldered in the holes)"
 
@@ -133,11 +144,11 @@ vendor_connectors:
 
   - adapter_id: "adapter_clamp_hardware"
     brand: "Screws and wires of one adapter"
-    part_role: "4x M3x12 cap screw, 4x M3x5.7 heat-set insert, 4x M2.5x6 screw for plastic (board), 2x cable tie 2.5 mm, 60 mm of 14 AWG silicone wire red and black, 60 mm of 24 AWG silicone wire per signal"
+    part_role: "4x M3x12 cap screw, 4x M3x5.7 heat-set insert, 4x M2.5x6 screw for plastic (board), 2x cable tie 2.5 mm, 100 mm of 14 AWG silicone wire red and black, 100 mm of 24 AWG silicone wire per signal tab, heat-shrink tube 4.8 mm and 1.6 mm, Kapton tape"
     oem_mpn: "DIN912-M3x12-A2 + RUTHEX-M3x5.7 + DIN7981-M2.5x6 + 14AWG-SIL-200C"
     alt_mpns: ["CNC Kitchen M3 Standard"]
     pins: 0
-    pinout: ["Clamps Upper Carrier <-> Lower Brand Shoe around OEM terminal block; flexible silicone pigtails isolate PCB from shock"]
+    pinout: ["hold carrier and shoe together; the clamp between them keeps the tabs down"]
     voltage_rating_v: 600
     current_rating_a: 32
     blade_pitch_mm: "4x M3 clamp screw pattern at X=+/-37.0 mm, Y=+/-25.0 mm"

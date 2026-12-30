@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts, build_terminal_clamp
+from adapters import ADAPTER_SPECS, build_adapter_parts, build_tabs, build_terminal_clamp
 from board_model import board_items
 from enclosure import (
     LCD_ACTIVE_H,
@@ -62,7 +62,7 @@ COL_BATTERY = (38, 44, 52)        # Heavy Charcoal Cordless Battery Pack
 COL_BATT_TEAL = (18, 148, 152)    # Makita Teal Pack Accent
 
 
-def _mock_battery_pack(z_top: float = -29.0) -> tuple[cq.Workplane, cq.Workplane]:
+def _mock_battery_pack(z_top: float = -38.0) -> tuple[cq.Workplane, cq.Workplane]:
     """Reference 18V/5.0Ah cordless tool battery pack + accent band for scale & stack clarity."""
     main = (
         cq.Workplane("XY")
@@ -88,25 +88,6 @@ def _lcd_screen_solid(H: float) -> cq.Workplane:
         .center(LCD_CX, LCD_CY)
         .box(LCD_ACTIVE_W, LCD_ACTIVE_H, 0.8, centered=(True, True, False))
     )
-
-
-def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
-    """Visual Order-Elsewhere brass vendor terminal blades — 100% of full pin set unobstructed inside rail bay."""
-    n_blades = spec.n_blades
-    pitch = spec.blade_span_mm / max(n_blades - 1, 1)
-    y0 = -spec.blade_span_mm / 2.0
-    blades = None
-    for i in range(n_blades):
-        # Outer B+/B- power blades are slightly thicker (1.5mm) than inner signal blades (1.0mm)
-        bw = 1.5 if (i == 0 or i == n_blades - 1) else 1.0
-        b = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 5.8)
-            .center(spec.pocket_x_mm, y0 + i * pitch)
-            .box(7.5, bw, 8.0, centered=(True, True, False))
-        )
-        blades = b if blades is None else blades.union(b)
-    return blades
 
 
 def _adapter_pcb_solid() -> cq.Workplane:
@@ -140,9 +121,9 @@ def generate_stack_assembly_sheet() -> None:
     parts = build_base_parts(spec)
     mak_upper, mak_lower = build_adapter_parts(ADAPTER_SPECS[0])
     mak_clamp = build_terminal_clamp(ADAPTER_SPECS[0])
-    batt_body, batt_teal = _mock_battery_pack(z_top=-29.0)
+    batt_body, batt_teal = _mock_battery_pack()
     lcd_scr = _lcd_screen_solid(H)
-    mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.50)
+    mak_blades = build_tabs(ADAPTER_SPECS[0])
 
     # Export real 3D Exploded STEP assembly with Hardened 2-Piece Makita Adapter into hardware/releases/evt-reva/enclosure/!
     REL_ENC_DIR.mkdir(parents=True, exist_ok=True)
@@ -152,9 +133,9 @@ def generate_stack_assembly_sheet() -> None:
     exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x9_Vertical_Dock")
     exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
     exploded_assy.add(mak_upper.translate((0, 0, -14)), name="05a_Makita_Adapter_Upper_Dock_Carrier")
-    exploded_assy.add(_adapter_pcb_solid().translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
+    exploded_assy.add(_adapter_pcb_solid().translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB")
     exploded_assy.add(mak_clamp.translate((0, 0, -21)), name="05c_Makita_Adapter_Terminal_Clamp")
-    exploded_assy.add(mak_lower.translate((0, 0, -26)), name="06_Makita_Adapter_Lower_Bolted_Rail_Shoe")
+    exploded_assy.add(mak_lower.translate((0, 0, -30)), name="06_Makita_Adapter_Lower_Bolted_Rail_Shoe")
     exploded_assy.add(batt_body.translate((0, 0, -48)), name="07_Cordless_Battery_Pack_Ref")
     exploded_assy.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
 
@@ -168,10 +149,10 @@ def generate_stack_assembly_sheet() -> None:
         RenderItem(mak_upper.translate((0, 0, -16)), COL_ADAPTER, spec=0.28),
         *board_items("adapter_makita_lxt", ADAPTER_PCB_BACK_Z - 52),
         RenderItem(mak_clamp.translate((0, 0, -58)), COL_ORANGE, spec=0.20),
-        RenderItem(mak_lower.translate((0, 0, -72)), COL_SHOE, spec=0.25),
-        RenderItem(mak_blades.translate((0, 0, -72)), COL_GOLD, spec=0.55),
-        RenderItem(batt_body.translate((0, 0, -94)), COL_BATTERY, spec=0.18),
-        RenderItem(batt_teal.translate((0, 0, -94)), COL_BATT_TEAL, spec=0.25),
+        RenderItem(mak_lower.translate((0, 0, -84)), COL_SHOE, spec=0.25),
+        RenderItem(mak_blades.translate((0, 0, -70)), COL_GOLD, spec=0.55),
+        RenderItem(batt_body.translate((0, 0, -98)), COL_BATTERY, spec=0.18),
+        RenderItem(batt_teal.translate((0, 0, -98)), COL_BATT_TEAL, spec=0.25),
     ]
     img_exp = render_shaded_3d(exploded_items, 540, 1080, azim_deg=-52.0, elev_deg=26.0, bg_rgb=(248, 250, 252), pad_frac=0.04)
 
@@ -213,7 +194,7 @@ def generate_stack_assembly_sheet() -> None:
         (535, "4. Base Tray", "3 guide sockets, 3 stops, 2 latches", COL_TRAY, 561),
         (640, "5. Adapter Upper Carrier", "3 guide posts, 2 latch notches, 4x M3x12", COL_ADAPTER, 666),
         (755, "6. Adapter PCB", "STM32G031, 2x9 socket, soldered wires", COL_PCB_GREEN, 781),
-        (860, "7. Adapter Lower Shoe", "Terminal clamp (orange), brand rails", COL_SHOE, 886),
+        (860, "7. Adapter Lower Shoe", "Flat tabs, clamp, channel for the pack", COL_SHOE, 886),
         (1000, "8. Cordless Battery Pack", "Stands flat on the bench", COL_BATTERY, 1026),
     ]
     for cy, heading, sub, rgb, target_y in callouts:
@@ -250,16 +231,16 @@ def generate_adapters_sheet() -> None:
     _draw_header(
         canvas,
         "CellBridge Swappable Brand Adapters — True 3D Renders (Vendor-Specific Connection AT THE TOP)",
-        "Vendor side up to show rails and terminals | The last tile shows the dock side, the same on all of them.",
+        "Vendor side up to show the channel for the pack and the tabs | The last tile shows the dock side, the same on all of them.",
     )
     draw = ImageDraw.Draw(canvas)
 
-    order_mpns = {
-        "adapter_makita_lxt": "Makita Charger 643832-8 (ALL 6 pins: B+, Star, 1W, TH, EN, B-)",
-        "adapter_milwaukee_m18": "Milwaukee 4931465347 (wired: B+, J1, J2, B-)",
-        "adapter_hikoki_multivolt": "HiKOKI, part number not confirmed (wired: +, T, V, LS, LD, -)",
-        "adapter_dewalt_20v_60v": "DeWalt N438683 (wired: B+, C1-C4, TH, B-; 20 V only)",
-        "adapter_makita_xgt": "Makita 632P65-6 (wired: B+, TR, DS, B-; size estimated)",
+    contacts = {
+        "adapter_makita_lxt": "Tabs: B+, B-; opening for the yellow signal plug",
+        "adapter_milwaukee_m18": "Tabs: B+, J1, J2, B-",
+        "adapter_hikoki_multivolt": "Tabs: +, T, V, LS, -",
+        "adapter_dewalt_20v_60v": "Tabs: B+, B-; the double contacts stay covered",
+        "adapter_makita_xgt": "Tabs: B+, TR, DS, B-",
     }
 
     tile_w, tile_h = 488, 456
@@ -272,7 +253,7 @@ def generate_adapters_sheet() -> None:
         up_wp, lo_wp = build_adapter_parts(aspec)
         up_flip = up_wp.rotate((0, 0, 0), (1, 0, 0), 180.0)
         lo_flip = lo_wp.rotate((0, 0, 0), (1, 0, 0), 180.0)
-        blades_wp = _vendor_blades_solid(aspec, -22.50).rotate((0, 0, 0), (1, 0, 0), 180.0)
+        blades_wp = build_tabs(aspec).rotate((0, 0, 0), (1, 0, 0), 180.0)
         items = [
             RenderItem(up_flip, COL_ADAPTER, spec=0.28),
             RenderItem(lo_flip, COL_SHOE, spec=0.25),
@@ -282,7 +263,7 @@ def generate_adapters_sheet() -> None:
         img = render_shaded_3d(items, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=34.0, bg_rgb=(248, 250, 252))
         draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
         draw.text((x0 + 16, y0 + 12), f"{idx + 1}. {aspec.vendor} (VENDOR SIDE UP)", fill=(15, 23, 42), font=_load_font(15, bold=True))
-        draw.text((x0 + 16, y0 + 34), order_mpns[aspec.slug], fill=(180, 83, 9), font=_load_font(11, bold=True))
+        draw.text((x0 + 16, y0 + 34), contacts[aspec.slug], fill=(180, 83, 9), font=_load_font(11, bold=True))
         canvas.paste(img, (x0 + 12, y0 + 58))
         draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/{aspec.slug}/", fill=(71, 85, 105), font=_load_font(11))
 

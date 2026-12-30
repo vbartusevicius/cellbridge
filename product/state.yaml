@@ -15,11 +15,11 @@ positioning:
     - "Tool rental yards & construction equipment fleet managers"
     - "Used-tool resellers & serious DIY / prosumer tradespeople"
   v1_core_vendors:
-    - "Makita LXT 18V (STM32G031 cartridge, full 6-pin DC18RC charger block, 1-Wire data at 3.3 V; reading written, not tested on a real pack)"
+    - "Makita LXT 18V (STM32G031 cartridge, 1-Wire data at 3.3 V; reading written, not tested on a real pack)"
     - "Milwaukee M18 (STM32G031 cartridge, J1/J2 serial data at pack voltage, J2 low when idle; reading written, not tested on a real pack)"
-    - "HiKOKI / Hitachi MultiVolt 36V/18V (STM32G031 cartridge, serial data on T, V and LS; reading written, not tested on a real pack; C+ unwired; terminal block and contact resistances not measured yet)"
-    - "DeWalt 20V MAX / XR, FlexVolt packs in their 20 V state (STM32G031 cartridge, C1-C4 5S sensing/bleed + TH)"
-    - "Makita XGT 40V max (STM32G031 cartridge, 5 V serial data on TR; reading written, not tested on a real pack; terminal block and pack rails not measured yet)"
+    - "HiKOKI / Hitachi MultiVolt 36V/18V (STM32G031 cartridge, serial data on T, V and LS; reading written, not tested on a real pack; C+ unwired; contact resistances not measured yet)"
+    - "DeWalt 20V MAX / XR, FlexVolt packs in their 20 V state (STM32G031 cartridge, C1-C4 5S sensing/bleed + TH on the board; the case connects only B+ and B- until a two-level contact exists)"
+    - "Makita XGT 40V max (STM32G031 cartridge, 5 V serial data on TR; reading written, not tested on a real pack; TR and DS placed from a photo)"
   extended_and_bad_behaving_vendors:
     - "Festool 18V BP 18, EGO 56V / Greenworks 60V, Ryobi ONE+, Metabo CAS, Parkside X20V"
 
@@ -60,7 +60,8 @@ stage_exit_criteria:
 open_blockers:
   - "Firmware images exist (build/firmware) but have never run on hardware; in-dock flashing is unproven"
   - "No board has been built: every bench gate in product/reviews/gate-EVT-2026-12-26.md is open"
-  - "Terminal blocks and rails: no adapter case may be printed before its pack and block are measured; HiKOKI part number unconfirmed"
+  - "Adapter cases redesigned 2026-12-30 from published adapters and photos (docs/pack-measurements.md): print and try the fit piece on a real pack before the whole case"
+  - "DeWalt: TH/ID, C1/C2 and C3/C4 sit one above the other; without a two-level contact the adapter gives only the pack voltage"
   - "HiKOKI: board GO for a prototype order (independent review 2026-12-30); T, V and LS must be measured on a pack before its wires are soldered"
   - "Supply snapshot 2026-12-30 (base and five adapters): product/orders/stock-2026-12-30.csv, every line in stock at JLC for more than 100 sets"
   - "INA228 kill behavior unproven on bench"

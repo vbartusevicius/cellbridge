@@ -39,7 +39,7 @@ def build() -> None:
             "13": "HIK_LS_RX",
         },
         signals=("HIK_T", "HIK_V", "HIK_LS", "HIK_LD"),
-        terminal="HiKOKI 339383",
+        pack="HiKOKI",
     )
     res("R1", "10k", "ADAPT_3V3", "PA3_PU")
     _pull_up("HIK_T", "4.7k", "R2", "D1")

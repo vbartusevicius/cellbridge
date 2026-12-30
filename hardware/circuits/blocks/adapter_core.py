@@ -67,9 +67,9 @@ def _mounting_holes() -> None:
         make_part("HOLE", f"MH{index}", "M2.5", "MountingHole:MountingHole_2.7mm_M2.5", [], mpn="", assembly="none")
 
 
-def adapter_core(brand_code: int, mcu_nets: Mapping[str, str], signals: Sequence[str], terminal: str) -> None:
+def adapter_core(brand_code: int, mcu_nets: Mapping[str, str], signals: Sequence[str], pack: str) -> None:
     """`brand_code` sets the EEPROM address 0x50 + brand_code - 1. `mcu_nets`: the brand's own U1 pins.
-    `signals`: nets of the wires at J2, pin 1 first. `terminal`: the brand's terminal block the wires go to."""
+    `signals`: nets of the wires at J2, pin 1 first. `pack`: the packs the wires go to."""
     _mounting_holes()
     dock = make_part(
         "DOCK_18P_SOCKET",
@@ -83,15 +83,15 @@ def adapter_core(brand_code: int, mcu_nets: Mapping[str, str], signals: Sequence
         source="18-pin dock socket, soldered by hand",
     )
     connect(dock, DOCK)
-    _pack_wire("P1", "B+_14AWG", "PACK_POS", "14AWG-SILICONE-RED-35MM")
-    _pack_wire("P2", "B-_14AWG", "PACK_NEG", "14AWG-SILICONE-BLK-35MM")
+    _pack_wire("P1", "B+_14AWG", "PACK_POS", "14AWG-SILICONE-RED-100MM")
+    _pack_wire("P2", "B-_14AWG", "PACK_NEG", "14AWG-SILICONE-BLK-100MM")
     count = len(signals)
     wires(
         "J2",
         f"SIGNAL_WIRES_{count}",
         count,
         signals,
-        mpn=f"24AWG-SILICONE-x{count} ({terminal})",
+        mpn=f"24AWG-SILICONE-x{count} ({pack})",
         source="24 AWG silicone wires, soldered: a mated XH plug does not fit the cartridge",
     )
 

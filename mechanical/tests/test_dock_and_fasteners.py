@@ -110,40 +110,6 @@ def test_clamp_screws_go_in_from_the_dock_side(adapter) -> None:
         assert shoe.isInside(cq.Vector(x, y, -22.0))
 
 
-def test_terminal_block_is_held_by_the_bolted_carrier(adapter) -> None:
-    spec, carrier, shoe, clamp = adapter
-    assert overlap(clamp, carrier) < 1e-3 and overlap(clamp, shoe) < 1e-3
-    assert overlap(clamp.translate(cq.Vector(0, 0, 0.6)), carrier) > 20.0
-    for sign in (-1, 1):
-        shoulder = cylinder(spec.pocket_x_mm, sign * (spec.pocket_w_mm / 2 - 1.0), -14.25, -13.25, 1.5)
-        assert overlap(shoulder, clamp) == pytest.approx(shoulder.Volume(), rel=0.01)
-
-
-def test_the_terminal_block_goes_down_to_its_seat(adapter) -> None:
-    spec, _, shoe, _ = adapter
-    top = adapters.SHOE_TOP_Z
-    length, width = spec.pocket_l_mm + adapters.SEAT_GAP, spec.pocket_w_mm + adapters.SEAT_GAP
-    path = (
-        cq.Workplane("XY").workplane(offset=top - adapters.TERMINAL_SHOULDER + 0.01).center(spec.pocket_x_mm, 0.0)
-        .box(length - 0.02, width - 0.02, adapters.TERMINAL_SHOULDER + 5.0, centered=(True, True, False)).val()
-    )  # fmt: skip
-    assert overlap(path, shoe) < 1e-3
-
-
-@pytest.mark.parametrize("shoulder", [3.2, 4.0, 5.0])
-def test_shoe_and_clamp_follow_the_measured_shoulder(monkeypatch, shoulder) -> None:
-    monkeypatch.setattr(adapters, "TERMINAL_SHOULDER", shoulder)
-    spec = SPECS["adapter_makita_lxt"]
-    shoe, clamp = adapters.build_adapter_parts(spec)[1].val(), adapters.build_terminal_clamp(spec).val()
-    seat = adapters.SHOE_TOP_Z - adapters.terminal_seat_depth()
-    block = (
-        cq.Workplane("XY").workplane(offset=seat + 0.01).center(spec.pocket_x_mm, 0.0)
-        .box(spec.pocket_l_mm + 2.9, spec.pocket_w_mm + 2.9, shoulder - 0.02, centered=(True, True, False)).val()
-    )  # fmt: skip
-    assert overlap(block, shoe) < 1e-3 and overlap(block, clamp) < 1e-3
-    assert overlap(block.translate(cq.Vector(0, 0, 0.3)), clamp) > 1.0
-
-
 def test_a_reversed_adapter_board_does_not_fit() -> None:
     carrier = adapters.build_adapter_parts(SPECS["adapter_makita_lxt"])[0].val()
     cut = adapters.BOARD_CUT

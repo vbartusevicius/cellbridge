@@ -1,14 +1,14 @@
-"""CellBridge brand adapters: dock carrier, rail shoe and terminal clamp, bolted together.
+"""CellBridge brand adapters: dock carrier, rail shoe and tab clamp, bolted together.
 
 From the top (Z = 0 is the underside of the base):
-  carrier  Z -14.0 .. 6.8    neck and guide posts for the dock (dock.py), adapter board with its top at Z = -2.9
-  clamp    Z -14.25 .. -11.25  plate across the terminal block, held down by the carrier; the wires are tied to it
-  shoe     Z -22.5 .. -14.25  pocket of the terminal block, below it the rails of the brand
-Four M3x12 screws go in from the dock side: heads in the carrier, heat-set inserts in the shoe. The rails would cover
-screws from below.
+  carrier  Z -14.0 .. 6.8     neck and guide posts for the dock (dock.py), adapter board with its top at Z = -2.9
+  clamp    Z -16.6 .. -11.25  frame with a rib across the tabs, held down by the carrier; the wires are tied to it
+  shoe     Z -14.25 .. -37    deck with the tabs, below it a channel whose two lips reach under the rails of the pack
+Four M3x12 screws go in from the dock side: heads in the carrier, heat-set inserts in the shoe.
 
-Tool makers publish no drawings of their terminal blocks. The rail profiles come from published measurements: check them
-and the block with a caliper before printing.
+A pack enters from +X and stops at `stop_x_mm`. Its sizes are given as d = distance from that stop towards +X, and
+half widths. They come from published adapters and photos, not from the makers: docs/pack-measurements.md lists the
+sources and what to measure. Print the fit piece first.
 """
 
 from __future__ import annotations
@@ -29,9 +29,8 @@ CLAMP_SCREW_LEN = 12.0
 CLAMP_HEAD_SEAT_Z = -8.0
 INSERT_R, INSERT_LEN = 2.05, 5.7     # Ruthex M3x5.7
 
-SEAT_GAP = 3.0                       # seat of the terminal block, wider than its blade opening on both axes
 SHOE_TOP_Z = -14.25                  # 0.25 mm below the carrier's split face
-BAFFLE_L = 2.0
+CEILING_Z = -22.5                    # the top of the pack slides along it
 
 BOARD_TOP_Z = -2.9
 BOARD_T = 1.6
@@ -39,131 +38,216 @@ BOARD_BAY = (67.0, 44.5)
 BOARD_HOLES = (26.2, 15.2)          # half the pitch of the screw holes
 BOARD_CUT = 2.5                      # cut corner of the board, KiCad top right
 
-TERMINAL_CLAMP_T = 3.0
-TERMINAL_CLAMP_Y = 52.0
-TERMINAL_SHOULDER = 4.0              # height of the block's shoulder above its seat: measure the real block
-TERMINAL_SEAT_MIN = 4.0              # a lower shoulder gets feet on the clamp, a higher one a deeper seat
+# TE 62409-1, customer drawing C-62409 rev S
+TAB_T = 0.8
+TAB_BLADE = (6.35, 7.92)             # width, length up to the shoulder
+TAB_BODY = (7.50, 4.70)
+TAB_LEG = (1.27, 3.18)
+TAB_LEG_PITCH = 5.08
 
+TAB_LEDGE = 0.8                      # plastic under the shoulder: the blade reaches 7.1 mm into the pack
+TAB_SLOT_T = 1.1
+TAB_BLADE_SLOT, TAB_BODY_SLOT = 6.5, 8.0
+TAB_BODY_TOP_Z = CEILING_Z + TAB_LEDGE + TAB_BODY[1]
+TAB_WELL_X, TAB_WELL_Y = 6.6, 3.3    # room for the soldered wires around the legs, half sizes
+
+CLAMP_T = 3.0
+CLAMP_Y = 52.0
+CLAMP_RIB_W = 2.0                    # passes between the legs of a tab
+CLAMP_RIB_GAP = 0.4                  # the body's height tolerance
+TIE_GROOVE = 1.5                     # depth of the groove for the strap of a cable tie
+FIT_PIECE_SKIN = 2.0
+
+Outline = tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class Tab:
+    name: str
+    d_mm: float
+    y_mm: float
+
+
+@dataclass(frozen=True)
+class SignalPlug:
+    """Yellow plug with six wires: a bar across the pack with two arms that rest on a step in the deck."""
+
+    d_mm: float = 17.1               # side of the bar that faces the stop
+    y_mm: float = -3.45
+    bar_mm: tuple[float, float] = (4.3, 19.8)
+    arm_mm: tuple[float, float] = (6.5, 2.1)
+    span_mm: float = 21.0
+    step_w_mm: float = 1.0
+    step_z_mm: float = 2.05
+    shroud_mm: float = 9.1
+
+    @property
+    def end_mm(self) -> float:
+        return self.d_mm + self.bar_mm[0] + self.arm_mm[0]
 
 
 @dataclass(frozen=True)
 class AdapterSpec:
     slug: str
     vendor: str
-    oem_mpn: str
     deck_len_mm: float
     deck_width_mm: float
-    rail_style: str  # "male_t" | "female_c"
-    rail_outer_mm: float   # Over tongues (male_t) or outer channel width (female_c)
-    rail_inner_mm: float   # Neck under tongues (male_t) or slot opening between lips (female_c)
-    rail_gap_mm: float     # Lip clearance height (male_t) or channel depth (female_c)
-    rail_tongue_mm: float  # Tongue / lip thickness
-    pocket_w_mm: float     # Clamped OEM terminal block pocket width (Y) — strictly inside clear bay between rails!
-    pocket_l_mm: float     # Clamped OEM terminal block pocket length (X)
-    blade_span_mm: float   # Outer B+ to B- blade span cleanly inside clear rail bay (ZERO rail clipping!)
-    n_blades: int = 5      # Full vendor charger/tool blade count (all pins passed through to Base PCB!)
-    pocket_x_mm: float = -18.0  # X center of clamped OEM terminal pocket
-    has_rear_stop: bool = True
+    stop_x_mm: float
+    end_mm: float                    # the shoe ends here, in front of the raised back of the pack
+    groove: Outline                  # half width of the room for the rails
+    groove_depth_mm: float
+    opening: Outline                 # half width between the lips
+    lip_mm: float
+    wall_end_mm: float
+    stop_y_mm: tuple[float, float]
+    stop_depth_mm: float
+    tabs: tuple[Tab, ...]
+    stop_len_mm: float = 8.0
+    horn_mm: float = 0.0             # the pack's rails reach this far past the stop
+    latch_pocket: Outline = ()       # d and depth of the pocket for the pack's latch
+    latch_half_mm: float = 0.0
+    hump: tuple[float, float] | None = None  # the pack rises from this d, at this slope
+    plug: SignalPlug | None = None
+
+    @property
+    def drop_mm(self) -> float:
+        return self.groove_depth_mm + self.lip_mm
+
+    def x(self, d_mm: float) -> float:
+        return self.stop_x_mm + d_mm
 
 
 ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
     AdapterSpec(
         slug="adapter_makita_lxt",
         vendor="Makita 18V LXT",
-        oem_mpn="643832-8 / DC18RC",
         deck_len_mm=94.0,
         deck_width_mm=70.0,
-        rail_style="male_t",
-        rail_outer_mm=50.4,
-        rail_inner_mm=43.4,
-        rail_gap_mm=3.7,
-        rail_tongue_mm=2.3,
-        pocket_w_mm=36.0,
-        pocket_l_mm=14.0,
-        blade_span_mm=31.0,
-        n_blades=6,  # Full Makita charger-side: B+, Yellow/Star, 1-Wire DATA, TH, CHG_EN, B-
+        stop_x_mm=-22.0,
+        end_mm=69.0,
+        groove=((0.0, 30.95), (69.0, 30.95)),
+        groove_depth_mm=9.0,
+        opening=((0.0, 27.3), (48.5, 27.3), (48.5, 30.95), (69.0, 30.95)),
+        lip_mm=6.0,
+        wall_end_mm=52.0,
+        stop_y_mm=(0.0, 30.95),
+        stop_depth_mm=12.0,
+        tabs=(Tab("B-", 28.25, -19.3), Tab("B+", 28.25, 19.7)),
+        latch_pocket=((52.0, 0.0), (60.0, 9.0), (65.0, 9.0), (65.0, 0.0)),
+        latch_half_mm=18.5,
+        hump=(60.0, 0.28),
+        plug=SignalPlug(),
     ),
     AdapterSpec(
         slug="adapter_milwaukee_m18",
         vendor="Milwaukee M18",
-        oem_mpn="4931465347",
         deck_len_mm=98.0,
         deck_width_mm=72.0,
-        rail_style="male_t",
-        rail_outer_mm=54.4,
-        rail_inner_mm=46.9,
-        rail_gap_mm=3.9,
-        rail_tongue_mm=2.5,
-        pocket_w_mm=39.0,
-        pocket_l_mm=14.5,
-        blade_span_mm=34.0,
-        n_blades=5,  # B+, J1, C (unwired), J2, B-
+        stop_x_mm=-12.0,
+        end_mm=61.0,
+        groove=((0.0, 23.75), (44.5, 23.75), (50.5, 28.1), (56.5, 28.1), (56.5, 23.6), (59.5, 23.6), (61.0, 25.0)),
+        groove_depth_mm=8.25,
+        opening=((0.0, 19.0), (42.0, 19.0), (42.0, 22.0), (50.5, 28.1), (56.5, 28.1), (56.5, 23.6), (59.5, 23.6), (61.0, 25.0)),
+        lip_mm=6.25,
+        wall_end_mm=61.0,
+        stop_y_mm=(0.0, 23.75),
+        stop_depth_mm=12.0,
+        tabs=(Tab("B-", 16.4, -11.25), Tab("J2", 16.4, -5.63), Tab("J1", 16.4, 5.63), Tab("B+", 16.4, 11.25)),
     ),
     AdapterSpec(
         slug="adapter_hikoki_multivolt",
         vendor="HiKOKI 18V/36V MultiVolt",
-        oem_mpn="339383",
         deck_len_mm=96.0,
-        deck_width_mm=70.0,
-        rail_style="male_t",
-        rail_outer_mm=52.0,
-        rail_inner_mm=45.0,
-        rail_gap_mm=3.8,
-        rail_tongue_mm=2.5,
-        pocket_w_mm=37.5,
-        pocket_l_mm=14.5,
-        blade_span_mm=32.5,
-        n_blades=7,  # C+ (unwired), B+, T, V, LS, B-, LD
-        has_rear_stop=False,  # Open-ended for tall BSL36B18 8.0Ah overhang
+        deck_width_mm=76.0,
+        stop_x_mm=3.0,
+        end_mm=41.0,
+        groove=((0.0, 34.2), (41.0, 34.2)),
+        groove_depth_mm=6.8,
+        opening=((0.0, 29.0), (22.8, 29.0), (22.8, 32.7), (27.8, 32.7), (27.8, 29.0), (30.0, 29.0), (33.0, 32.0), (41.0, 32.0)),
+        lip_mm=5.5,
+        wall_end_mm=33.0,
+        stop_y_mm=(0.0, 24.3),
+        stop_depth_mm=8.0,
+        horn_mm=26.0,
+        tabs=(
+            Tab("B-", 7.0, -15.4),
+            Tab("LS", 7.0, -9.4),
+            Tab("V", 7.0, -3.4),
+            Tab("T", 7.0, 2.5),
+            Tab("B+", 7.0, 16.4),
+        ),
+        hump=(35.0, 0.7),
     ),
+    # Each inner slot of this pack holds two contacts, one above the other: TH/ID, C1/C2 and C3/C4. A plain tab would
+    # join C1 to C2 and short a cell, so the deck has no slots there
     AdapterSpec(
         slug="adapter_dewalt_20v_60v",
         vendor="DeWalt 20V XR & 60V FlexVolt",
-        oem_mpn="N438683",
         deck_len_mm=100.0,
         deck_width_mm=74.0,
-        rail_style="female_c",  # DeWalt tool foot uses INWARD-FACING C-channel lips!
-        rail_outer_mm=46.6,
-        rail_inner_mm=40.6,
-        rail_gap_mm=2.9,
-        rail_tongue_mm=3.1,
-        pocket_w_mm=38.0,
-        pocket_l_mm=15.0,
-        blade_span_mm=33.6,
-        n_blades=8,  # B+, C1, C2, C3, C4, ID (unwired), TH, B-
+        stop_x_mm=-20.0,
+        end_mm=67.5,
+        groove=((0.0, 25.3), (67.5, 25.3)),
+        groove_depth_mm=4.9,
+        opening=((0.0, 18.9), (39.4, 18.9), (39.4, 31.0), (67.5, 31.0)),
+        lip_mm=4.2,
+        wall_end_mm=67.5,
+        stop_y_mm=(0.0, 25.3),
+        stop_depth_mm=9.5,
+        tabs=(Tab("B-", 5.0, -11.15), Tab("B+", 5.0, 11.15)),
+        latch_pocket=((51.0, 0.0), (56.0, 5.6), (60.3, 5.6), (60.3, 0.0)),
+        latch_half_mm=12.5,
     ),
-    # Every size is estimated from photos. Do not print this shoe before a pack and the block are measured
     AdapterSpec(
         slug="adapter_makita_xgt",
         vendor="Makita XGT 40V max",
-        oem_mpn="632P65-6",
         deck_len_mm=98.0,
-        deck_width_mm=72.0,
-        rail_style="male_t",
-        rail_outer_mm=54.4,
-        rail_inner_mm=46.9,
-        rail_gap_mm=3.9,
-        rail_tongue_mm=2.5,
-        pocket_w_mm=39.0,
-        pocket_l_mm=14.5,
-        blade_span_mm=34.0,
-        n_blades=4,  # in a row across the pack: B-, TR with DS behind it, CS with DT behind it (unwired), B+
+        deck_width_mm=74.0,
+        stop_x_mm=-27.0,
+        end_mm=76.0,
+        groove=((0.0, 32.6), (76.0, 32.6)),
+        groove_depth_mm=8.9,
+        opening=((0.0, 29.3), (53.0, 29.3), (53.0, 32.6), (76.0, 32.6)),
+        lip_mm=6.0,
+        wall_end_mm=60.0,
+        stop_y_mm=(20.3, 32.6),
+        stop_depth_mm=12.0,
+        tabs=(Tab("B-", 22.0, -16.15), Tab("DS", 22.0, -5.3), Tab("TR", 37.2, -5.3), Tab("B+", 22.0, 16.15)),
+        latch_pocket=((60.0, 0.0), (60.3, 7.5), (72.6, 7.5), (72.6, 0.0)),
+        latch_half_mm=18.0,
+        hump=(66.0, 0.4),
     ),
 )
 
 
-def terminal_seat_depth() -> float:
-    return max(TERMINAL_SEAT_MIN, TERMINAL_SHOULDER)
+def _slab(x0: float, x1: float, width_y: float, z0: float, z1: float) -> cq.Workplane:
+    return cq.Workplane("XY").box(x1 - x0, width_y, z1 - z0, centered=(False, True, False)).translate((x0, 0.0, z0))
+
+
+def _tab_rows(spec: AdapterSpec) -> list[float]:
+    return sorted({spec.x(tab.d_mm) for tab in spec.tabs})
+
+
+def _clamp_window(spec: AdapterSpec) -> tuple[float, float, float]:
+    """X range and half width of the opening for the wires."""
+    rows = _tab_rows(spec)
+    x0, x1 = rows[0] - TAB_WELL_X, rows[-1] + TAB_WELL_X
+    if spec.plug:
+        x0 = min(x0, spec.x(spec.plug.d_mm) - 1.0)
+    return x0, x1, max(abs(tab.y_mm) for tab in spec.tabs) + TAB_WELL_Y
 
 
 def _clamp_x(spec: AdapterSpec) -> tuple[float, float]:
-    """The plate covers the seat of the block and 5 mm beside it, where the wires are tied down."""
-    half = spec.pocket_l_mm / 2 + 1.5
-    return spec.pocket_x_mm - half, spec.pocket_x_mm + half + 5.0
+    x0, x1, _ = _clamp_window(spec)
+    return x0 - 2.5, x1 + 5.5
 
 
-def _slab(x0: float, x1: float, width_y: float, z0: float, z1: float) -> cq.Workplane:
-    return cq.Workplane("XY").box(x1 - x0, width_y, z1 - z0, centered=(False, True, False)).translate((x0, 0.0, z0))
+def _latch_pocket(spec: AdapterSpec) -> cq.Workplane | None:
+    if not spec.latch_pocket:
+        return None
+    outline = [(spec.x(d), CEILING_Z + depth) for d, depth in spec.latch_pocket]
+    outline = [(outline[0][0], CEILING_Z - 1.0), *outline, (outline[-1][0], CEILING_Z - 1.0)]
+    return cq.Workplane("XZ").polyline(outline).close().extrude(spec.latch_half_mm, both=True)
 
 
 def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
@@ -230,174 +314,147 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
         body = body.cut(at.workplane(offset=CLAMP_HEAD_SEAT_Z).circle(3.15).extrude(20.0))
 
     x0, x1 = _clamp_x(spec)
-    recess = _slab(x0 - 0.3, x1 + 0.3, TERMINAL_CLAMP_Y + 0.6, z_split - 1.0, z_split - 0.25 + TERMINAL_CLAMP_T)
-    return body.cut(recess)
+    body = body.cut(_slab(x0 - 0.3, x1 + 0.3, CLAMP_Y + 0.6, z_split - 1.0, SHOE_TOP_Z + CLAMP_T))
+    pocket = _latch_pocket(spec)
+    return body.cut(pocket) if pocket else body
 
 
 def build_terminal_clamp(spec: AdapterSpec) -> cq.Workplane:
-    """Plate that keeps the terminal block in its pocket when a pack pushes against it.
-
-    Its feet reach down to the shoulder of the block, whose height is an estimate: measure it, then print this part.
-    """
-    z0 = -14.25
+    """Frame whose ribs keep the tabs down when a pack pushes them; the wires pass beside the ribs."""
     x0, x1 = _clamp_x(spec)
-    seat_half = spec.pocket_w_mm / 2 + 1.5
-    plate = _slab(x0, x1, TERMINAL_CLAMP_Y, z0, z0 + TERMINAL_CLAMP_T)
-    window = _slab(x0 + 2.5, x1 - 5.5, spec.pocket_w_mm - 8.0, z0 - 1.0, z0 + 10.0)
-    plate = plate.cut(window)
-    foot = terminal_seat_depth() - TERMINAL_SHOULDER
-    if foot > 0:
-        for sign in (-1.0, 1.0):
-            pad = cq.Workplane("XY").box(spec.pocket_l_mm - 2.0, 3.0, foot + 0.1, centered=(True, True, False))
-            plate = plate.union(pad.translate((spec.pocket_x_mm, sign * (seat_half - 2.0), z0 - foot)))
+    wx0, wx1, half_y = _clamp_window(spec)
+    z0, z1 = SHOE_TOP_Z, SHOE_TOP_Z + CLAMP_T
+    plate = _slab(x0, x1, CLAMP_Y, z0, z1).cut(_slab(wx0, wx1, 2 * half_y, z0 - 1.0, z1 + 1.0))
+    ribs = cq.Workplane("XY")
+    for x in _tab_rows(spec):
+        half = CLAMP_RIB_W / 2
+        ribs = ribs.union(_slab(x - half, x + half, 2 * half_y - 0.6, TAB_BODY_TOP_Z + CLAMP_RIB_GAP, z1))
+        ribs = ribs.union(_slab(x - half, x + half, 2 * half_y + 1.0, z0, z1))
+    if spec.plug:
+        ribs = ribs.cut(_plug_room(spec, spec.plug))
+    plate = plate.union(ribs)
     for y in (-12.0, -8.0, 8.0, 12.0):
-        if abs(y) + 1.0 < spec.pocket_w_mm / 2 + 6.0:
-            plate = plate.cut(cq.Workplane("XY").box(3.0, 1.6, 20.0).translate((x1 - 2.75, y, z0)))
+        plate = plate.cut(cq.Workplane("XY").box(3.0, 1.6, 20.0).translate((x1 - 2.75, y, z0)))
+    for y in (-10.0, 10.0):
+        plate = plate.cut(cq.Workplane("XY").box(3.0, 4.0, 2 * TIE_GROOVE).translate((x1 - 2.75, y, z0)))
     return plate
 
 
+def _plug_room(spec: AdapterSpec, plug: SignalPlug) -> cq.Workplane:
+    """Free height above the plug, for its wires and to press it in."""
+    x0, x1 = spec.x(plug.d_mm) - 0.5, spec.x(plug.end_mm) + 3.0
+    return _slab(x0, x1, plug.span_mm + 2.0, CEILING_Z, 0.0).translate((0.0, plug.y_mm, 0.0))
+
+
+def _half_outline(spec: AdapterSpec, points: Outline, front_mm: float) -> cq.Workplane:
+    """Closed outline, seen from above, of a channel that starts `front_mm` in front of the stop."""
+    right = [(spec.x(-front_mm), points[0][1]), *((spec.x(d), y) for d, y in points), (spec.x(points[-1][0]) + 5.0, points[-1][1])]
+    if front_mm == 0.0:
+        right = right[1:]
+    return cq.Workplane("XY").polyline(right + [(x, -y) for x, y in reversed(right)]).close()
+
+
+def _channel(spec: AdapterSpec) -> cq.Workplane:
+    """Everything the pack needs below the deck, cut out of a solid block."""
+    bottom = CEILING_Z - spec.drop_mm
+    front = spec.stop_x_mm + spec.deck_len_mm / 2 + 5.0
+    groove = _half_outline(spec, spec.groove, spec.horn_mm).extrude(spec.groove_depth_mm)
+    room = groove.translate((0.0, 0.0, CEILING_Z - spec.groove_depth_mm))
+    room = room.union(_half_outline(spec, spec.opening, spec.horn_mm).extrude(spec.lip_mm).translate((0.0, 0.0, bottom)))
+    if spec.drop_mm > spec.stop_depth_mm:
+        ahead = _slab(spec.x(-front), spec.x(0.1), 2 * spec.opening[0][1], bottom, CEILING_Z - spec.stop_depth_mm)
+        room = room.union(ahead)
+    y_in, y_out = spec.stop_y_mm
+    if y_in > 0.0:
+        room = room.union(_slab(spec.x(-front), spec.x(0.1), 2 * y_in, bottom, CEILING_Z))
+    if spec.horn_mm > 0.0:
+        room = room.cut(_slab(spec.x(-spec.horn_mm), spec.x(0.0), 2 * y_out, CEILING_Z - spec.stop_depth_mm, CEILING_Z))
+    room = room.union(_slab(spec.x(-front), spec.x(-max(spec.stop_len_mm, spec.horn_mm)), 200.0, bottom, CEILING_Z))
+    return room.union(_slab(spec.x(spec.wall_end_mm), spec.x(spec.end_mm) + 5.0, 200.0, bottom, CEILING_Z))
+
+
+def _tab_slots(spec: AdapterSpec) -> cq.Workplane:
+    slots = cq.Workplane("XY")
+    for tab in spec.tabs:
+        at = (spec.x(tab.d_mm), tab.y_mm, 0.0)
+        for length, width, z0 in (
+            (TAB_BLADE_SLOT, TAB_SLOT_T, CEILING_Z - 1.0),
+            (TAB_BODY_SLOT, TAB_SLOT_T, CEILING_Z + TAB_LEDGE),
+            (2 * TAB_WELL_X, 2 * TAB_WELL_Y, TAB_BODY_TOP_Z),
+        ):
+            slots = slots.union(_slab(-length / 2, length / 2, width, z0, SHOE_TOP_Z + 1.0).translate(at))
+    for x in _tab_rows(spec):
+        _, _, half_y = _clamp_window(spec)
+        half = CLAMP_RIB_W / 2 + 0.3
+        slots = slots.union(_slab(x - half, x + half, 2 * half_y, TAB_BODY_TOP_Z, SHOE_TOP_Z + 1.0))
+    return slots
+
+
+def _plug_shroud(spec: AdapterSpec, plug: SignalPlug) -> cq.Workplane:
+    """Guides the plug into the pack: two thin sides and a sloped front."""
+    x_bar, z0 = spec.x(plug.d_mm), CEILING_Z - plug.shroud_mm
+    front = [(x_bar - 3.5, CEILING_Z + 0.5), (x_bar + 3.5, CEILING_Z + 0.5), (x_bar + 3.5, z0), (x_bar - 1.7, z0)]
+    return cq.Workplane("XZ").polyline(front).close().extrude(plug.bar_mm[1] / 2 + 1.55, both=True).translate((0, plug.y_mm, 0))
+
+
+def _plug_opening(spec: AdapterSpec, plug: SignalPlug) -> cq.Workplane:
+    x_bar, x_arm, x_end = spec.x(plug.d_mm), spec.x(plug.d_mm + plug.bar_mm[0]), spec.x(plug.end_mm)
+    top = SHOE_TOP_Z + 1.0
+    opening = _slab(x_bar, x_arm, plug.bar_mm[1], CEILING_Z - plug.shroud_mm - 1.0, top)
+    for sign in (-1.0, 1.0):
+        arm_y = sign * (plug.span_mm - plug.arm_mm[1]) / 2
+        step_y = sign * (plug.span_mm / 2 - plug.arm_mm[1] - plug.step_w_mm / 2)
+        opening = opening.union(_slab(x_arm - 0.9, x_end, plug.arm_mm[1], CEILING_Z - 1.0, top).translate((0, arm_y, 0)))
+        opening = opening.union(_slab(x_arm, x_end, plug.step_w_mm + 0.1, CEILING_Z + plug.step_z_mm, top).translate((0, step_y, 0)))
+    return opening.translate((0.0, plug.y_mm, 0.0))
+
+
 def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
-    """Rail shoe: pocket for the terminal block, rails of the brand and the inserts for the clamping screws."""
-    z_top = SHOE_TOP_Z
-    shoe_h = 8.25
-    z_bot = z_top - shoe_h  # -22.50 mm
-
-    shoe = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - shoe_h)
-        .center(0.0, 0.0)
-        .box(spec.deck_len_mm, spec.deck_width_mm, shoe_h, centered=(True, True, False))
-        .edges("|Z").fillet(3.5)
-    )
-
-    # Heavy 4.0 mm solid plastic clamping perimeter around OEM Terminal Block Pocket!
-    # Upper recess seats the OEM block shoulder; lower through-slot exposes the blades to the battery;
-    # solid 4.0 mm rear & front backstop walls absorb 100% of battery slam / pull-out shear!
-    block_seat = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - terminal_seat_depth())
-        .center(spec.pocket_x_mm, 0.0)
-        .box(spec.pocket_l_mm + SEAT_GAP, spec.pocket_w_mm + SEAT_GAP, terminal_seat_depth() + 0.5, centered=(True, True, False))
-    )
-    blade_thru = (
-        cq.Workplane("XY")
-        .workplane(offset=z_bot - 1.5)
-        .center(spec.pocket_x_mm, 0.0)
-        .box(spec.pocket_l_mm, spec.pocket_w_mm, shoe_h + 2.0, centered=(True, True, False))
-    )
-    seat_end = spec.pocket_x_mm + (spec.pocket_l_mm + SEAT_GAP) / 2.0
-    # Dedicated flexible 14AWG + JST-XH pigtail harness tunnel w/ stepped labyrinth baffle against metal swarf
-    wire_tunnel = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - 3.5)
-        .center(seat_end + 7.5, 0.0)
-        .box(22.0, min(spec.pocket_w_mm - 4.0, 34.0), 4.0, centered=(True, True, False))
-    )
-    shoe = shoe.cut(block_seat).cut(blade_thru).cut(wire_tunnel)
-    # Stepped 2-bend Z-labyrinth swarf baffles fused into BOTH +/-Y walls of the lower shoe!
-    baffle_w = min(spec.pocket_w_mm + 4.0, spec.deck_width_mm - 6.0)
-    baffle_floor = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - 3.6)
-        .center(seat_end + BAFFLE_L / 2.0, 0.0)
-        .box(BAFFLE_L, baffle_w, 1.7, centered=(True, True, False))
-    )
-    baffle_roof = (
-        cq.Workplane("XY")
-        .workplane(offset=z_top - 1.4)
-        .center(seat_end + 7.0, 0.0)
-        .box(BAFFLE_L, baffle_w, 1.4, centered=(True, True, False))
-    )
-    shoe = shoe.union(baffle_floor).union(baffle_roof)
-
-    # Brand-Specific Researched Slide-Rail Interface on Bottom Face (-Z)!
-    rail_len = spec.deck_len_mm - 12.0
-    if spec.rail_style == "female_c":
-        # DeWalt 20V MAX XR / 60V FlexVolt INVERTED FEMALE C-CHANNEL RAILS (inward-facing lips!)
-        # Slot opening between inward lips = 40.6 mm, outer channel = 46.6 mm, channel depth = 2.9 mm, lip = 3.1 mm
-        wall_t = 5.0
-        drop_h = spec.rail_gap_mm + spec.rail_tongue_mm  # 6.0 mm
-        for sign in (-1.0, 1.0):
-            outer_wall = (
-                cq.Workplane("XY")
-                .workplane(offset=z_bot - drop_h)
-                .center(0.0, sign * (spec.rail_outer_mm / 2.0 + wall_t / 2.0))
-                .box(rail_len, wall_t, drop_h + 0.5, centered=(True, True, False))
-            )
-            lip_w = (spec.rail_outer_mm - spec.rail_inner_mm) / 2.0 + wall_t  # 3.0 + 5.0 = 8.0 mm
-            lip_y = sign * (spec.rail_inner_mm / 2.0 + lip_w / 2.0)
-            inward_lip = (
-                cq.Workplane("XY")
-                .workplane(offset=z_bot - drop_h)
-                .center(0.0, lip_y)
-                .box(rail_len, lip_w, spec.rail_tongue_mm, centered=(True, True, False))
-            )
-            shoe = shoe.union(outer_wall).union(inward_lip)
-        # Positive 3.5 mm rear battery spring-latch catch pocket + rear travel stop!
-        latch_pkt = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 0.2)
-            .center(24.0, 0.0)
-            .box(10.0, 14.0, 3.8, centered=(True, True, False))
-        )
-        rear_stop = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - drop_h)
-            .center(rail_len / 2.0 - 2.0, 0.0)
-            .box(4.0, spec.rail_outer_mm + 2.0 * wall_t, drop_h + 0.5, centered=(True, True, False))
-        )
-        # Relief in the rear stop for the terminals
-        stop_relief = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - drop_h - 0.5)
-            .center(rail_len / 2.0 - 2.0, 0.0)
-            .box(5.0, 22.0, drop_h + 1.0, centered=(True, True, False))
-        )
-        shoe = shoe.union(rear_stop).cut(stop_relief).cut(latch_pkt)
-
-    else:
-        # Makita LXT (50.4/43.4), Milwaukee M18 (54.4/46.9), HiKOKI MV (52.0/45.0) — MALE OUTWARD T-RAILS
-        drop_h = spec.rail_gap_mm + spec.rail_tongue_mm
-        stem_t = 3.2  # Rigid 3.2 mm stem keeps full 37-40 mm clear center bay for ALL blades!
-        overhang = (spec.rail_outer_mm - spec.rail_inner_mm) / 2.0
-        for sign in (-1.0, 1.0):
-            stem_y = sign * (spec.rail_inner_mm / 2.0 - stem_t / 2.0)
-            rail_stem = (
-                cq.Workplane("XY")
-                .workplane(offset=z_bot - drop_h)
-                .center(0.0, stem_y)
-                .box(rail_len, stem_t, drop_h + 0.5, centered=(True, True, False))
-            )
-            lip_w = stem_t + overhang
-            lip_y = sign * (spec.rail_outer_mm / 2.0 - lip_w / 2.0)
-            rail_lip = (
-                cq.Workplane("XY")
-                .workplane(offset=z_bot - drop_h)
-                .center(0.0, lip_y)
-                .box(rail_len, lip_w, spec.rail_tongue_mm, centered=(True, True, False))
-            )
-            shoe = shoe.union(rail_stem).union(rail_lip)
-        # Positive battery spring-latch catch pocket on bottom deck
-        latch_pkt = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 0.2)
-            .center(22.0, 0.0)
-            .box(10.0, 14.0, 3.6, centered=(True, True, False))
-        )
-        shoe = shoe.cut(latch_pkt)
-        if spec.has_rear_stop:
-            rear_stop = (
-                cq.Workplane("XY")
-                .workplane(offset=z_bot - drop_h)
-                .center(rail_len / 2.0 - 2.0, 0.0)
-                .box(4.0, spec.rail_inner_mm, drop_h + 0.5, centered=(True, True, False))
-            )
-            shoe = shoe.union(rear_stop)
-
+    """Rail shoe: deck with the tabs, channel for the rails of the pack and the inserts for the clamping screws."""
+    bottom = CEILING_Z - spec.drop_mm
+    x0, x1 = -spec.deck_len_mm / 2, spec.x(spec.end_mm)
+    shoe = _slab(x0, x1, spec.deck_width_mm, bottom, SHOE_TOP_Z).edges("|Z").fillet(3.0).cut(_channel(spec))
+    if spec.plug:
+        shoe = shoe.union(_plug_shroud(spec, spec.plug)).cut(_plug_opening(spec, spec.plug))
+    if spec.hump:
+        start, slope = spec.hump
+        end = spec.x(spec.end_mm) + 5.0
+        rise = CEILING_Z + (end - spec.x(start)) * slope
+        wedge = cq.Workplane("XZ").polyline([(spec.x(start), CEILING_Z), (end, rise), (end, CEILING_Z)]).close()
+        shoe = shoe.cut(wedge.extrude(100.0, both=True))
+    pocket = _latch_pocket(spec)
+    if pocket:
+        shoe = shoe.cut(pocket)
+    shoe = shoe.cut(_tab_slots(spec))
     for bx, by in CLAMP_BOLTS:
-        shoe = shoe.cut(cq.Workplane("XY").workplane(offset=z_top - INSERT_LEN - 1.0).center(bx, by).circle(INSERT_R).extrude(20.0))
-
+        shoe = shoe.cut(cq.Workplane("XY").workplane(offset=SHOE_TOP_Z - INSERT_LEN - 1.0).center(bx, by).circle(INSERT_R).extrude(20.0))
     return shoe
+
+
+def build_fit_piece(spec: AdapterSpec) -> cq.Workplane:
+    """The shoe's channel under a thin deck: a cheap print that shows whether a pack slides in, latches and meets the slots.
+
+    From the latch pocket on, the deck keeps its full height: the pack's latch pulls there.
+    """
+    keep = _slab(spec.stop_x_mm - 6.0, 200.0, 200.0, -100.0, CEILING_Z + FIT_PIECE_SKIN)
+    if spec.latch_pocket:
+        keep = keep.union(_slab(spec.x(spec.latch_pocket[0][0] - 1.5), 200.0, 200.0, -100.0, 0.0))
+    return build_adapter_lower(spec).intersect(keep)
+
+
+def build_tabs(spec: AdapterSpec) -> cq.Workplane:
+    """The flat tabs, seated in the deck."""
+    tabs = cq.Workplane("XY")
+    seat = CEILING_Z + TAB_LEDGE
+    for tab in spec.tabs:
+        blade = _slab(-TAB_BLADE[0] / 2, TAB_BLADE[0] / 2, TAB_T, seat - TAB_BLADE[1], seat)
+        body = _slab(-TAB_BODY[0] / 2, TAB_BODY[0] / 2, TAB_T, seat, TAB_BODY_TOP_Z)
+        legs = _slab(-TAB_LEG[0] / 2, TAB_LEG[0] / 2, TAB_T, TAB_BODY_TOP_Z, TAB_BODY_TOP_Z + TAB_LEG[1])
+        solid = blade.union(body)
+        for sign in (-1.0, 1.0):
+            solid = solid.union(legs.translate((sign * TAB_LEG_PITCH / 2, 0.0, 0.0)))
+        tabs = tabs.add(solid.translate((spec.x(tab.d_mm), tab.y_mm, 0.0)))
+    return cq.Workplane("XY").newObject([cq.Compound.makeCompound(tabs.vals())])
 
 
 def build_adapter_parts(spec: AdapterSpec) -> tuple[cq.Workplane, cq.Workplane]:
@@ -417,26 +474,8 @@ def build_adapter(spec: AdapterSpec) -> cq.Workplane:
     )
     # Keep PCB bay & terminal pocket unobstructed in fused preview
     bay_clear = cq.Workplane("XY").workplane(offset=-14.6).center(0.0, 0.0).box(72.0, 46.0, 1.0, centered=(True, True, False))
-    return upper.union(lower).union(bridge.cut(bay_clear))
-
-
-def build_reference_battery_pack() -> cq.Workplane:
-    """Reference cordless power-tool battery pack solid (118 x 78 x 64 mm) for vertical-stack assembly views."""
-    pack = (
-        cq.Workplane("XY")
-        .workplane(offset=-92.0)
-        .center(0.0, 0.0)
-        .box(118.0, 78.0, 62.0, centered=(True, True, False))
-        .edges("|Z").fillet(5.0)
-    )
-    deck = (
-        cq.Workplane("XY")
-        .workplane(offset=-30.5)
-        .center(0.0, 0.0)
-        .box(86.0, 56.0, 7.5, centered=(True, True, False))
-        .edges("|Z").fillet(2.0)
-    )
-    return pack.union(deck)
+    # Fused in this order: the Makita LXT model is invalid after a STEP round trip when the bridge comes last
+    return upper.union(bridge.cut(bay_clear)).union(lower)
 
 
 def export_all_adapters() -> list[Path]:
@@ -446,7 +485,7 @@ def export_all_adapters() -> list[Path]:
     for spec in ADAPTER_SPECS:
         upper, lower = build_adapter_parts(spec)
         fused = build_adapter(spec)
-        for suffix, wp in (("", fused), ("_upper", upper), ("_lower", lower), ("_clamp", build_terminal_clamp(spec))):
+        for suffix, wp in (("", fused), ("_upper", upper), ("_lower", lower), ("_clamp", build_terminal_clamp(spec)), ("_fit", build_fit_piece(spec))):
             step_p = OUT_DIR / f"{spec.slug}{suffix}.step"
             cq.exporters.export(wp, str(step_p))
             cq.exporters.export(wp, str(REL_DIR / f"{spec.slug}{suffix}.step"))
