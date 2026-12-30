@@ -16,6 +16,13 @@ import enclosure
 import latch
 
 MAX_STRAIN = 0.025
+
+# Heaviest pack: DeWalt DCB615 (15 Ah), 4.55 lb on dewalt.ca; the 12 Ah packs of Milwaukee and DeWalt weigh 1.55 kg
+PACK_KG, ADAPTER_KG = 2.06, 0.15
+SHAKE_G = 3.0
+PACK_CENTRE_DOWN, PACK_CENTRE_ALONG = 72.0, 75.0  # mm from the base's underside and centre, estimated from pack sizes
+EDGE_X, EDGE_Y = 47.0, 33.0                       # where the base presses on the shortest adapter when a pack tilts it
+MAX_STRESS = 25.0                                 # MPa, about half of the strength of printed PA12 and PETG
 SPECS = {spec.slug: spec for spec in adapters.ADAPTER_SPECS}
 
 
@@ -52,6 +59,10 @@ def carrier(request) -> cq.Shape:
 def levers(angle: float) -> cq.Shape:
     one = latch.swing(latch.lever(), angle)
     return cq.Compound.makeCompound([one.val(), turned(one).val()])
+
+
+def test_the_tray_with_its_latches_is_one_piece(base) -> None:
+    assert len(base["cellbridge_base_tray"].Solids()) == 1
 
 
 def test_a_docked_adapter_is_held(base, carrier) -> None:
@@ -119,3 +130,81 @@ def test_latch_pockets_are_closed_towards_the_electronics(base) -> None:
 def test_the_bumper_goes_on_over_the_buttons(base) -> None:
     for height in (0.0, 2.0, 4.0, 8.0):
         assert overlap(base["cellbridge_bumper_frame"].translate(cq.Vector(0, 0, height)), levers(0.0)) < 1e-3
+
+
+def hook_force() -> float:
+    """Largest pull on one hook in N, base held level or on its side and shaken: rigid parts that tilt about an edge."""
+    weight = (PACK_KG + ADAPTER_KG) * 9.81 * SHAKE_G
+    hook_x, hook_y = sum(latch.HOOK_X) / 2, (latch.HOOK_TIP_Y + latch.CATCH_Y) / 2
+
+    def worst(moment: float, edge: float, offset: float) -> float:
+        near, far = edge - offset, edge + offset
+        return moment * far / (near**2 + far**2)
+
+    return max(
+        worst(weight * (EDGE_X + PACK_CENTRE_ALONG), EDGE_X, abs(hook_x)),
+        worst(weight * PACK_CENTRE_DOWN, EDGE_X, abs(hook_x)),
+        worst(weight * PACK_CENTRE_DOWN, EDGE_Y, hook_y),
+    )
+
+
+def section_modulus(part: cq.Shape, normal: str, at: float, x: tuple[float, float], z: tuple[float, float]) -> float:
+    """Of the cut through `part` at `normal` = `at`, for bending up and down."""
+    thin = 0.01
+    size = {"x": (thin, 80.0), "y": (x[1] - x[0], thin)}[normal]
+    centre = {"x": (at, 40.0), "y": ((x[0] + x[1]) / 2, at)}[normal]
+    cutter = cq.Workplane().box(*size, z[1] - z[0]).translate((*centre, (z[0] + z[1]) / 2)).val()
+    cut = part.intersect(cutter)
+    along = 1 if normal == "x" else 0
+    inertia = cq.Shape.matrixOfInertia(cut)[along][along] / thin
+    box = cut.BoundingBox()
+    middle = cut.Center().z
+    return inertia / max(box.zmax - middle, middle - box.zmin)
+
+
+def shelf_contacts(tray: cq.Shape) -> tuple[cq.Shape, cq.Shape]:
+    """Where the loaded arm touches the shelf, left and right of the hook."""
+    sunk = latch.lever().val().translate(cq.Vector(0, 0, latch.SHELF_TOP - latch.ARM_BOTTOM - 0.05))
+    left, right = sorted((s for s in sunk.intersect(tray).Solids() if s.BoundingBox().zlen < 0.2), key=lambda s: s.Center().x)
+    assert left.BoundingBox().xmax < latch.HOOK_X[0] and right.BoundingBox().xmin > latch.HOOK_X[1]
+    return left, right
+
+
+def test_the_hooks_sit_in_the_middle_of_the_long_sides() -> None:
+    assert abs(sum(latch.HOOK_X)) / 2 < 0.5
+
+
+def test_the_latches_carry_the_heaviest_pack(base, carrier) -> None:
+    force = hook_force()
+    contact = (latch.HOOK_TIP_Y + latch.CATCH_Y) / 2
+    one = latch.lever().val()
+
+    root = latch.NOTCH_Y + 0.05
+    tongue = section_modulus(carrier, "y", root, latch.CATCH_X, (latch.NOTCH_TOP - 0.1, 6.0))
+    assert force * (contact - root) / tongue < MAX_STRESS
+
+    hook = section_modulus(one, "y", latch.BODY_Y - 0.1, latch.HOOK_X, (-1.0, latch.HOOK_TOP + 0.05))
+    assert force * (latch.BODY_Y - 0.1 - contact) / hook < MAX_STRESS
+
+    # The arm sags between the edges of the shelf on both sides of the hook
+    on_shelf = shelf_contacts(base["cellbridge_base_tray"])
+    span = on_shelf[1].BoundingBox().xmin - on_shelf[0].BoundingBox().xmax
+    width = latch.HOOK_X[1] - latch.HOOK_X[0]
+    arm = section_modulus(one, "x", sum(latch.HOOK_X) / 2, latch.HOOK_X, (-1.0, 6.0))
+    assert force * (span / 4 - width / 8) / arm < MAX_STRESS
+    assert max(s.BoundingBox().ymin for s in on_shelf) < contact, "the arm tips over the edge of the shelf"
+
+
+def test_the_shelf_under_the_arm_is_strong_enough(base) -> None:
+    """A plate that hangs on the wall beside the dock bay; the other edges count as free.
+
+    The pull on the hook and the shelf's push balance only in one line, so the shelf carries it at the hook's contact.
+    """
+    contact = (latch.HOOK_TIP_Y + latch.CATCH_Y) / 2
+    tray = base["cellbridge_base_tray"]
+    for rest in shelf_contacts(tray):
+        box = rest.BoundingBox()
+        assert box.ymin < contact < box.ymax
+        wall = box.ymin - 0.65
+        plate = section_modulus(tray, "y", wall, (box.xmin, box.xmax), (-0.1, latch.SHELF_TOP + 0.05))
+        assert hook_force() / 2 * (contact - wall) / plate < MAX_STRESS

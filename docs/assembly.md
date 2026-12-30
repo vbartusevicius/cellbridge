@@ -133,7 +133,7 @@ Do not go on if `selftest` reports the INA228 alert as failed: it is what stops 
 7. Fold the display wires flat between lid and board. Keep them away from the three button stems on the right.
 8. Close the lid and fix it with four M3×16 screws.
 9. Press each button. It must click and come back. If one stays down, open the lid and shorten its stem by 0.1 to 0.2 mm.
-10. Press both latch buttons at the bottom of the long sides. They must move about 2 mm and spring back.
+10. Press both latch buttons at the bottom of the long sides, near opposite corners. They must move about 1.5 mm and spring back.
 11. Pull the bumper over the base **from the lid side** until its bead snaps into the grooves on both long sides. Its two windows leave the latch buttons free. Press the buttons again: they must still spring back.
 
 The screws cut their own thread. Turn them back until they drop into the old thread before you tighten them again.
@@ -181,7 +181,7 @@ The screws cut their own thread. Turn them back until they drop into the old thr
 Never have a pack on the adapter during the first docking, and never tilt the base onto the pins.
 
 1. Hold the adapter so that the single guide post points to the left, where the USB-C socket is. Two posts are on the right.
-2. Lower the base straight down and press. The posts go in first, then the pins, then both latches click. It must sit flat. Pull gently: the adapter must stay on.
+2. Lower the base straight down and press. The posts go in first, then the pins, then both latches click. It must sit flat. Pull gently: the adapter must stay on. The hooks are in the middle of the long sides and calculated for packs up to 2.1 kg, not tested yet: until then, carry a heavy pack with a hand under it.
 3. If it stops about 7 mm before it is down, the adapter is the wrong way round. Never force it.
 4. Power the base through USB-C and open the console. A new adapter does not know its brand yet: the display shows `new adapter`. Type `brand 1` (Makita).
 5. The base loads the firmware into the adapter by itself. The display shows the progress. **Do not lift the base or unplug it until the display shows `adapter ok`.** Losing power in the first seconds can lock the adapter's chip for good. If the display shows `adapter flash FAIL`, take the base off and dock again.
