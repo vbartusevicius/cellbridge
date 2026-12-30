@@ -290,7 +290,7 @@
   "rot": 0.0,
   "side": "front",
   "tht": true,
-  "height": 5.9,
+  "height": 3.0,
   "pads": [
    [
     2.5,
@@ -452,7 +452,7 @@
   "rot": 0.0,
   "side": "front",
   "tht": true,
-  "height": 5.9,
+  "height": 3.0,
   "pads": [
    [
     -3.25,

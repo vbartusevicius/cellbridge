@@ -1,20 +1,100 @@
 # Origin: centre of the board; y down, as in KiCad.
 frame:
   size: { x: 86.0, y: 54.0 }
+  y_axis: down
   outline: [[-43.0, -27.0], [43.0, -27.0], [43.0, 27.0], [-43.0, 27.0]]
   copper_layers: 4
   thickness: 1.6
-  power_nets: [P5V_MAIN, P3V3_MAIN, USB_J2_VBUS, VBUS_USB, VIN_RAW, VIN_FUSED, VIN_EXT, VIN_BUS, ADAPT_VBUS_PRE, ADAPT_VBUS_OUT, ADAPT_3V3, BUCK5_SW, BUCK33_LX]
-  power_track_width: 0.3
+  power_nets: [P5V_MAIN, P3V3_MAIN, ADAPT_3V3, BUCK33_LX]
+  power_track_width: 0.4
 
+# Connectors, buttons, LEDs, screw holes and the ESP32 module (antenna at the top edge) are locked in the board file.
 placement:
   front_max_height: 17.8   # top of the board Z = 10.0 mm, inside of the lid Z = 27.8 mm (mechanical/cad/enclosure.py)
   back_max_height: 8.5   # the dock header reaches the bottom plane of the case, 8.4 mm below the board
+  keepouts:
+    - { name: antenna, x0: -34.0, y0: -27.0, x1: -9.0, y1: -20.2, side: both }
+    # Sockets of the adapter's three guide posts, on the walls of the dock bay
+    - { name: post, x0: 26.5, y0: -24.1, x1: 34.1, y1: -16.5, side: back }
+    - { name: post, x0: 26.5, y0: 16.5, x1: 34.1, y1: 24.1, side: back }
+    - { name: post, x0: -34.1, y0: -3.8, x1: -26.5, y1: 3.8, side: back }
+    # Light tubes of the lid
+    - { name: tubes, x0: 21.5, y0: -19.0, x1: 38.5, y1: -14.0, side: front }
+    - { name: legend, x0: -9.0, y0: 23.6, x1: 9.0, y1: 25.5, side: front }
+    - { name: legend, x0: -9.0, y0: -25.5, x1: 9.0, y1: -23.6, side: back }
+  # Largest gap between pads on the same net, in mm
+  close:
+    - { part: C2, to: U1, max: 3.0 }     # ESP32-S3-WROOM-1 datasheet, peripheral schematics: beside 3V3
+    - { part: C1, to: U1, max: 6.0 }
+    - { part: C3, to: U1, max: 6.0 }
+    - { part: C16, to: U1, max: 6.0 }
+    - { part: C4, to: U1, max: 6.0 }
+    - { part: C22, to: U1, max: 8.0 }
+    - { part: C10, to: L1, max: 6.0 }
+    - { part: C7, to: U2, max: 4.0 }
+    - { part: R7, to: U2, max: 3.0 }     # TPS54360B datasheet 10.1: RT and COMP parts beside their pins
+    - { part: R8, to: U2, max: 4.0 }
+    - { part: C8, to: R8, max: 3.0 }
+    - { part: R9, to: U2, max: 4.0 }
+    - { part: R10, to: U2, max: 4.0 }
+    - { part: DZ5, to: U2, max: 6.0 }
+    - { part: R12, to: U3, max: 3.0 }
+    - { part: R13, to: U3, max: 3.0 }
+    - { part: C13, to: U4, max: 2.5 }
+    - { part: C17, to: U5, max: 2.5 }
+    - { part: C18, to: U5, max: 4.0 }
+    - { part: C20, to: U5, max: 5.0 }
+    - { part: U6, to: J2, max: 6.0 }     # surge protection where the cable enters
+    - { part: D12, to: J2, max: 6.0 }
+    - { part: C36, to: U6, max: 3.0 }
+    - { part: C35, to: Q6, max: 6.0 }
+    - { part: C15, to: U7, max: 2.5 }
+    - { part: R39, to: U7, max: 6.0 }    # shunt sense lines
+    - { part: U8, to: J1, max: 8.0 }
+    - { part: C14, to: J1, max: 8.0 }
+    - { part: FB1, to: J2, max: 6.0 }
+    - { part: D3, to: Q14, max: 10.0 }
+    - { part: C33, to: U9, max: 3.0 }
+    - { part: U9, to: Q14, max: 8.0 }    # its pins only sense and drive the gate
+    - { part: C34, to: Q14, max: 6.0 }
+    - { part: C30, to: LED1, max: 3.0 }
+    - { part: C31, to: LED2, max: 3.0 }
+    - { part: C32, to: LED3, max: 3.0 }
+  sketches:
+    - anchor: U2
+      kind: switching stage
+      source: TPS54360B SNVSB93 figure 10-1
+      members:
+        # The switched current runs C6 - U2 - D5 - C6: the grounds of the capacitors and the diode meet
+        - { ref: C6, pads: { C6: ["1"], U2: ["2"] }, side: "-x" }
+        - { ref: D5, pads: { D5: ["1", "2"], U2: ["8"], C6: ["2"] }, side: "-y" }
+        - { ref: C5, pads: { C5: ["1", "2"], C6: ["1"], D5: ["2"] } }
+        - { ref: L1, pads: { L1: ["1"], U2: ["8"] }, side: "+x" }
+        - { ref: C9, pads: { C9: ["1"], L1: ["2"] } }
+    - anchor: U3
+      kind: switching stage
+      source: SY8089A AN_SY8089 page 8
+      members:
+        - { ref: C11, pads: { C11: ["1", "2"], U3: ["4", "2"] }, side: "+y" }
+        - { ref: L2, pads: { L2: ["1"], U3: ["3"] }, side: "-x" }
+        - { ref: C12, pads: { C12: ["1"], L2: ["2"] } }
 
 routing:
-  # The battery path and the 24 V input: wide copper with 75 V and 28 V distances, drawn before everything else.
-  keep_nets: [PACK_POS_RAW, PACK_POS, PACK_NEG, LOAD_SW_NODE, WAKE_DIODE_IN, HV_DIV_TOP, Q_HVS_G, Q_WAKE_G,
-              VIN_RAW, VIN_FUSED, VIN_EXT, VIN_BUS]
+  first_classes: [PACK_PATH, HC_10A, VIN_28V, USB_VBUS]
+  # Copper of at least `min_width` mm has to connect these pads from end to end. The class widths are larger; the router
+  # narrows a track only for the last 1 to 2 mm before a pad.
+  current_paths:
+    - { net: PACK_POS_RAW, pads: [J1.1, J1.2, J1.3, F1.1], min_width: 0.9 }
+    - { net: PACK_POS, pads: [F1.2, D4.1, R35.1, R36.1, R37.1, R38.1, R68.1, R69.1, R70.1, R71.1], min_width: 0.9 }
+    - { net: LOAD_SW_NODE, pads: [Q2.2, R35.2, R36.2, R37.2, R38.2, R68.2, R69.2, R70.2, R71.2], min_width: 0.9 }
+    - { net: PACK_NEG, pads: [J1.6, J1.7, J1.8, R39.1], min_width: 0.9 }
+    - { net: VIN_RAW, pads: [J5.1, F2.1], min_width: 0.59 }
+    - { net: VIN_FUSED, pads: [F2.2, Q1.5, Q1.6, Q1.7, Q1.8], min_width: 0.59 }
+    - { net: VIN_EXT, pads: [Q1.1, Q1.2, Q1.3, D2.2], min_width: 0.59 }
+    - { net: VIN_BUS, pads: [D2.1, D3.1, Q14.5, U2.2, C6.1, Q6.1], min_width: 0.59 }
+    - { net: USB_J2_VBUS, pads: [J2.A4, J2.A9, J2.B4, J2.B9, FB1.1], min_width: 0.37 }
+    - { net: VBUS_USB, pads: [FB1.2, D3.2, Q14.1], min_width: 0.59 }
+    - { net: BUCK5_SW, pads: [U2.8, L1.1, D5.1], min_width: 0.59 }
 
 legends:
   - { text: "CellBridge RevB 0-75V", side: F, x: 0.0, y: 24.5, size: 0.9 }

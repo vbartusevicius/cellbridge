@@ -25,7 +25,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 ### 1. Vertical-Stack Architecture (`Top: Base Console -> Mid: Keyed STM32G031 Cartridge -> Bottom: Battery Pack`)
 ![Vertical Stack Assembly](docs/assets/cellbridge_stack_assembly.svg)
 
-### 2. Compact Console Face (2.4" 320×240 IPS LCD + 3× Hidden 0.40 mm Skin LEDs + 3× C-Shaped ADC-Ladder Buttons)
+### 2. Compact Console Face (2.4" 320×240 IPS LCD + 3× Hidden 0.40 mm Skin LEDs + 3× Spring-Lever Buttons)
 ![2.4-inch IPS LCD Console Face](docs/assets/cellbridge_lcd_2_8in_ui.svg)
 ![Base Console Enclosure Engineering Sheet](docs/assets/cellbridge_enclosure_sheet.svg)
 ![Swappable Vertical-Stack Brand Cartridges](docs/assets/cellbridge_adapters_sheet.svg)
@@ -43,16 +43,20 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 
 ---
 
+**Building one?** Follow [Assembly and first power-up](docs/assembly.md).
+
+---
+
 ## Why CellBridge Rev B Exists (Smart-Edge Brand Isolation)
 
 | Capability | Typical Passive Dongles (`OBI` / `PowerDiag` / `Nabla`) | **CellBridge Rev B (Smart-Edge)** |
 |---|---|---|
 | **Multi-Brand Architecture** | Single brand per dongle | **Single-MCU `ESP32-S3-WROOM-1-N16R2` Base + `18P` Vertical I²C Dock + `STM32G031F8P6` Brand Cartridges** (100% brand isolation; unbrickable `< 1.5 s` ST `AN4221` in-dock I²C flashing — zero ST-Link!) |
-| **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`125 V` `15 A` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs — DeWalt 60 V FlexVolt, EGO 56 V, Makita XGT 40 V, HiKOKI 36 V) |
+| **Voltage & Surge Envelope** | 18 V–20 V only | **0–70 V DC continuous** (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV FETs — DeWalt 60 V FlexVolt, EGO 56 V, Makita XGT 40 V, HiKOKI 36 V) |
 | **Power & HV Boost** | None or fragile base boost | **USB-C (`5 V`) + `12–24 V` `5 A` DC barrel jack** (`AO4421` `-60 V` switches) + **brand-local `42–50 V` boost inside HV cartridges** |
 | **Hardware-Guarded Pulse IR** | Open-circuit voltage only | **Load pulse of about `0.5 A` (18 V pack) to `1.7 A` (63 V), hard-capped at ~`5.2 ms` by a `TLC555IDR` monostable, with the voltage drop read by an `INA228` as approximate pack resistance (not yet calibrated on hardware)** + `2N7002` `5 V` level-shifted trigger + `INA228 ALERT` hard reset |
 | **Li-Ion Fire Protection** | Software-only or blind reset | **Non-bypassable `SafetyHealthGate`** refuses cells `< 2.50 V` (copper-dendrite fire guard), shorted groups, or out-of-window temps (`5–45 °C`) |
-| **Anti-Brick EEPROM Vault** | Direct overwrite | **Mandatory CRC-32 `SnapshotVault`** (`W25Q128JVSIQ` Basic `16 MB` NOR) + automatic rollback |
+| **Anti-Brick EEPROM Vault** | Direct overwrite | **Mandatory CRC-32 `SnapshotVault`** (`MD25Q128SIG` `16 MB` NOR) + automatic rollback |
 | **Garage Console + WebUI** | Laptop + USB drivers | **Standalone `2.4"` SPI IPS LCD (`GMT024-08`) + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs + offline `ESP32-S3` Wi-Fi WebUI + IP54 workshop sealing kit** |
 
 ---
@@ -91,7 +95,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 ├── mechanical/
 │   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
 │   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
-│   └── tests/                           # Single-solid, zero-overlap, sealed-floor isInside()
+│   └── tests/                           # Fit, docking, screws, buttons, drawings
 ├── firmware/
 │   ├── include/cellbridge/              # PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadder
 │   └── tests/                           # Native C++17 ASan/UBSan suite (built in Docker /tmp/fw-build)

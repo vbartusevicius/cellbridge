@@ -18,7 +18,7 @@
 - **EU Battery Regulation (EU 2023/1542):** Art. 3(1)(23) explicitly recognizes makers of battery repair/diagnostic tools as **"independent operators."** Keep CellBridge strictly a *diagnostic/service instrument* (do not resell refurbished battery packs directly, which triggers economic-operator battery conformity obligations).
 - **EU Right to Repair Directive (EU 2024/1799):** Reinforces independent service legitimacy across Europe.
 - **Target CE / FCC Compliance Path (v1 SELV-Powered Base):**
-  - Powered externally via certified SELV USB-C (5 V) or 12–24 V DC PSU; battery port rated `0–70 V DC` continuous (`125 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV MOSFETs — below `75 V DC` LVD normal operating boundary, targeting full EN 61010-1 PD2 safety verification `LAB`).
+  - Powered externally via certified SELV USB-C (5 V) or 12–24 V DC PSU; battery port rated `0–70 V DC` continuous (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV MOSFETs — below `75 V DC` LVD normal operating boundary, targeting full EN 61010-1 PD2 safety verification `LAB`).
   - **EMC 2014/30/EU:** EN 55032 / EN 55035 (radiated/conducted emissions, ESD, EFT, surge) (`LAB`).
   - **Safety / LVD 2014/35/EU:** EN 61010-1 (measurement/test equipment) + EN 60335-2-29 abnormal-operation & reverse-polarity checks for wake/balance path (`LAB`).
   - **RED 2014/53/EU:** Pre-certified `ESP32-S3-WROOM-1-N16R2` module (FCC ID `2AC7Z-ESPS3WROOM1`, Quad PSRAM) + host RED Art. 3 EMC/safety assessment (`LAB`).

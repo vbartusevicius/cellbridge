@@ -88,7 +88,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("Q13", "1")] == "PULSE_TRIG"
     assert pin_to_net[("Q13", "3")] == "TRIG_5V_INV"
 
-    # 7. Low-side Kelvin shunt INA228 (U7) + 16 MB Snapshot Vault W25Q128 (U4) + 125V Fuse / 70V(113V) TVS / 150V HV FETs!
+    # 7. Low-side Kelvin shunt INA228 (U7) + 16 MB Snapshot Vault MD25Q128 (U4) + 250V fuse / 70V(113V) TVS / 150V HV FETs!
     assert comps["U4"].value in ("MD25Q128SIG", "W25Q128JVSIQ"), f"U4 must be 16MB JEDEC SPI NOR: {comps['U4'].value}"
     assert pin_to_net[("U4", "1")] == "FLASH_NCS"
     # INA228 swapped inputs: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge reads positive
@@ -102,7 +102,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     # IO0 recovery pads
     assert pin_to_net[("TP3", "1")] == "ESP_BOOT_N" and pin_to_net[("TP4", "1")] == "GND"
     assert comps["D4"].value == "SMCJ70CA"
-    assert comps["F1"].value == "15A_125V"
+    assert comps["F1"].value == "2A_250V"
     assert comps["Q2"].value == "AOD2544"  # F3: logic-level 150 V, 66 mohm @ Vgs=4.5 V
     assert comps["Q3"].value == "SI2325DS"
     assert pin_to_net[("F1", "1")] == "PACK_POS_RAW"

@@ -27,13 +27,13 @@ mechanical:
     lid_thickness: 2.2
     lid_split_z: 16.0
     pcb_clearance_per_side: 0.30
-    material: "Compact 3-Part Rugged Garage Vertical-Stack Exo-Armor (105x66x30 mm): Night Graphite Base w/ Underside 18P Drop-In Bay & Base-Owned Spring-Click Push-Release Latches + Continuous 0.40 mm Hidden-LED Roof + Signal Orange (#F05A1A) TPU Drop Bumper"
+    material: "Compact 3-Part Rugged Garage Vertical-Stack Exo-Armor (105x66x30 mm): Night Graphite Base w/ Underside 18P Drop-In Bay & 3 Guide Sockets and 3 Stops Against Reversed Docking (no latch yet) + Continuous 0.40 mm Hidden-LED Roof + Signal Orange (#F05A1A) TPU Drop Bumper"
     pcb_mounting_hole_dia: 3.2
     pcb_mounting_pitch_x: 78.0
     pcb_mounting_pitch_y: 46.0
     lcd_module_mm: {width: 70.30, height: 42.72, active_w: 49.66, active_h: 37.42, center_x: -11.12, center_y: 0.0}
     lcd_glass_mm: {width: 60.26, height: 42.72, front_to_pcb_rear: 3.85}
-    lcd_window_mm: {width: 50.3, height: 38.0, center_x: -11.12, center_y: 0.0}
+    lcd_window_mm: {width: 51.3, height: 39.0, center_x: -11.12, center_y: 0.0}
     lcd_lens_recess_mm: {width: 52.56, height: 40.32, depth: 1.20}
     lcd_screw_pitch_x: 65.30
     lcd_screw_pitch_y: 37.72
@@ -70,7 +70,7 @@ safety_contracts:
   pack_tvs_standoff_v: 70.0
   pack_tvs_clamp_max_v: 113.0
   pack_hv_fet_rating_v: 150.0
-  pack_fuse_rating_v: 125.0
+  pack_fuse_rating_v: 250.0
   min_cell_voltage_revive_v: 2.50
   hard_copper_dendrite_floor_v: 2.00
   max_blind_wake_delta_v: 0.50
@@ -79,7 +79,7 @@ safety_contracts:
   pulse_ir_load_max_a: 2.5
   pulse_ir_max_duration_ms: 25
   safe_wake_current_min_ma: 50
-  safe_wake_current_max_ma: 750
+  safe_wake_current_max_ma: 85
   external_input_min_v: 5.0
   external_input_max_v: 28.0
   adapter_id_required_before_relay_close: true
@@ -88,11 +88,11 @@ power_rails:
   VIN_EXT: "External 12-24V 5A DC barrel jack post AO4421 reverse-polarity P-MOSFET + SMCJ26CA TVS + 3A PPTC"
   VBUS_USB: "USB-C 5V input (5.1k Rd pull-downs; no 20V PD) OR-ed via LM74700QDBVRQ1 + AO4266E true ideal diode (<0.75us reverse blocking) + BLM31PG601SN1 bead + SMBJ5.0A TVS; SS56 stays as barrel OR fallback"
   VIN_BUS: "OR-ed DC input bus (5-24V) feeding TPS54360B + controlled <=24V safe-wake stage"
-  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, NE555 pulse guard, RGB LEDs)"
-  P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, W25Q128, INA228, 2.4in IPS LCD, switched ADAPT_3V3)"
-  PACK_POS: "0-70 V battery pack positive rail (15A 125V JFC2410 fuse + SMCJ70CA 113V-clamp TVS + 150V HV FETs + TLC555-capped 24.2ms 2A pulse-IR load)"
+  P5V_MAIN: "TPS54360BDDAR 5.0 V 3.5 A buck (feeds SY8089, K1 relay, TLC555 pulse guard, RGB LEDs)"
+  P3V3_MAIN: "SY8089AAAC 3.3 V 2 A sync buck (ESP32-S3, MD25Q128, INA228, 2.4in IPS LCD, switched ADAPT_3V3)"
+  PACK_POS: "0-70 V battery pack positive rail (2A 250V JFC2410-1200TS fuse + SMCJ70CA 113V-clamp TVS + 150V HV FETs + pulse-IR load of 0.5 A at 18 V to 1.9 A at 70 V, capped at 5.2 ms by the TLC555)"
   ADAPT_VBUS_OUT: "1.5A PPTC-fused 12-24V/5V switched aux supply exported on 18P Pin 12 for adapter-local HV boost/UART"
-  ADAPT_3V3: "Switched 3.3V logic rail exported on 18P Pin 13 for adapter STM32G031 MCU & AT24C02 ID EEPROM"
+  ADAPT_3V3: "Switched 3.3V logic rail exported on 18P Pin 13 for adapter STM32G031 MCU & M24C02 ID EEPROM"
 
 critical_bom:
   U1:
@@ -172,17 +172,17 @@ mcu:
     4:  {gpio: 4,  net: "ADC_PACK_V",    role: "ADC1_CH3 High-Side 0-75V Pack Voltage Sense"}
     5:  {gpio: 5,  net: "ADC_VIN_BUS",   role: "ADC1_CH4 External 5-24V Input Voltage Sense"}
     6:  {gpio: 6,  net: "HV_SENSE_EN",   role: "High-Side Pack Divider Enable"}
-    7:  {gpio: 7,  net: "INA_ALERT_N",   role: "INA228 Over-Current Alert + NE555 Hardware Kill"}
+    7:  {gpio: 7,  net: "INA_ALERT_N",   role: "INA228 Over-Current Alert + TLC555 Hardware Kill"}
     8:  {gpio: 15, net: "I2C_DOCK_SDA",  role: "18P Dock Hardware I2C1 SDA (Telemetry + AN4221 Flash)"}
     9:  {gpio: 16, net: "I2C_DOCK_SCL",  role: "18P Dock Hardware I2C1 SCL (Telemetry + AN4221 Flash)"}
     10: {gpio: 17, net: "ADAPT_NRST",    role: "18P Dock Pin 16 Adapter Hardware Reset"}
     11: {gpio: 18, net: "ADAPT_BOOT0",   role: "18P Dock Pin 17 Adapter AN4221 ROM Bootloader Entry"}
     12: {gpio: 8,  net: "I2C0_SDA",      role: "Internal Base I2C0 SDA (INA228 Isolated)"}
     17: {gpio: 9,  net: "I2C0_SCL",      role: "Internal Base I2C0 SCL (INA228 Isolated)"}
-    18: {gpio: 10, net: "FLASH_NCS",     role: "W25Q128 16MB Snapshot Vault CS"}
-    19: {gpio: 11, net: "SPI_MOSI",      role: "SPI2 MOSI (W25Q128 + 2.4in IPS LCD)"}
-    20: {gpio: 12, net: "SPI_SCK",       role: "SPI2 SCK (W25Q128 + 2.4in IPS LCD)"}
-    21: {gpio: 13, net: "SPI_MISO",      role: "SPI2 MISO (W25Q128)"}
+    18: {gpio: 10, net: "FLASH_NCS",     role: "MD25Q128 16MB Snapshot Vault CS"}
+    19: {gpio: 11, net: "SPI_MOSI",      role: "SPI2 MOSI (MD25Q128 + 2.4in IPS LCD)"}
+    20: {gpio: 12, net: "SPI_SCK",       role: "SPI2 SCK (MD25Q128 + 2.4in IPS LCD)"}
+    21: {gpio: 13, net: "SPI_MISO",      role: "SPI2 MISO (MD25Q128)"}
     22: {gpio: 14, net: "LCD_CS_N",      role: "2.4in IPS LCD Chip Select"}
     23: {gpio: 21, net: "ADAPT_INT_N",   role: "18P Dock Pin 18 Adapter Instant Fault/Event IRQ"}
     25: {gpio: 48, net: "LED_RGB_DIN",   role: "3x Hidden-Under-Plastic SK6805 RGB LED Chain"}
@@ -192,8 +192,8 @@ mcu:
     31: {gpio: 38, net: "LCD_RST_N",     role: "2.4in IPS LCD Reset"}
     32: {gpio: 39, net: "LCD_BL_PWM",    role: "2.4in IPS LCD Backlight PWM"}
     33: {gpio: 40, net: "RLY_K1_WAKE",   role: "Safe-Wake Relay K1 (<=24V VIN_BUS)"}
-    34: {gpio: 41, net: "WAKE_CC_EN",    role: "Safe-Wake Current-Limit P-MOSFET (0.73A)"}
-    35: {gpio: 42, net: "PULSE_TRIG",    role: "Active-HIGH -> Q13 2N7002 5V Level-Shifted AC Edge Trigger -> TLC555 24.2ms Pulse-IR Cap"}
+    34: {gpio: 41, net: "WAKE_CC_EN",    role: "Safe-Wake Current-Limit P-MOSFET (<= 85 mA)"}
+    35: {gpio: 42, net: "PULSE_TRIG",    role: "Active-HIGH -> Q13 2N7002 5V Level-Shifted AC Edge Trigger -> TLC555 5.2 ms Pulse-IR Cap"}
     39: {gpio: 1,  net: "BTN_ADC",       role: "ADC1_CH0 1-Pin 3-Button Resistor Ladder (2.2k/6.8k/22k)"}
 
 # --- BEGIN GENERATED (hardware/scripts/gen_circuits.py) ---

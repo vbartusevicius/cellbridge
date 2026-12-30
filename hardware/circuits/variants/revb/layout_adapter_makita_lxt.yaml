@@ -1,12 +1,39 @@
 # Origin: centre of the board; y down, as in KiCad.
 frame:
   size: { x: 60.0, y: 38.0 }
-  outline: [[-30.0, -19.0], [30.0, -19.0], [30.0, 19.0], [-30.0, 19.0]]
+  y_axis: down
+  # The cut corner meets a filler in the carrier: the board can't be screwed in turned by 180 degrees
+  outline: [[-30.0, -19.0], [27.5, -19.0], [30.0, -16.5], [30.0, 19.0], [-30.0, 19.0]]
   copper_layers: 2
   thickness: 1.6
   power_nets: [ADAPT_3V3]
   power_track_width: 0.2
 
 placement:
-  front_max_height: 8.5   # dock socket J1; the carrier gets a pocket for every part above its cavity (mechanical/cad/adapters.py)
+  front_max_height: 8.5   # dock socket J1; top of the carrier's room for parts: 5.4 mm above the board
   back_max_height: 9.5   # under the board Z = -4.5 mm, joint with the rail shoe Z = -14.0 mm
+  keepouts:
+    - { name: single-sided, x0: -30.0, y0: -19.0, x1: 30.0, y1: 19.0, side: back }
+    - { name: wire names, x0: -7.5, y0: 9.0, x1: 3.5, y1: 12.2, side: front }
+    - { name: wire name, x0: -20.5, y0: 8.6, x1: -16.5, y1: 10.8, side: front }
+    - { name: wire name, x0: 12.0, y0: 8.6, x1: 16.0, y1: 10.8, side: front }
+    - { name: board name, x0: -12.0, y0: 15.6, x1: 10.0, y1: 18.4, side: front }
+    # Low places of the carrier: notches for the stops of the base
+    - { name: notch, x0: -30.0, y0: -19.0, x1: -27.0, y1: -16.8, side: front }
+    - { name: notch, x0: -30.0, y0: 16.8, x1: -27.0, y1: 19.0, side: front }
+    - { name: notch, x0: 27.2, y0: -4.6, x1: 30.0, y1: 4.6, side: front }
+  close:
+    - { part: R6, to: U1, max: 10.0 }
+    - { part: R7, to: U1, max: 10.0 }
+    - { part: D3, to: R8, max: 4.0 }
+
+wire_names:
+  - { text: "B+", side: F, x: -18.5, y: 9.7, size: 1.4 }
+  - { text: "B-", side: F, x: 14.0, y: 9.7, size: 1.4 }
+  - { text: "1W", side: F, x: -5.75, y: 11.4, size: 0.8 }
+  - { text: "STAR", side: F, x: -3.25, y: 9.9, size: 0.8 }
+  - { text: "EN", side: F, x: -0.75, y: 11.4, size: 0.8 }
+  - { text: "TH", side: F, x: 1.75, y: 9.9, size: 0.8 }
+
+legends:
+  - { text: "CellBridge Makita LXT 18V", side: F, x: -1.0, y: 17.0, size: 0.9 }

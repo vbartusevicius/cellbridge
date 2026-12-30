@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-30T06:11:24",
+    "date": "2026-12-30T08:52:23",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -39,8 +39,8 @@
                 {
                     "description": "Footprint F2",
                     "pos": {
-                        "x": 16.075,
-                        "y": -22.425
+                        "x": -37.1278,
+                        "y": 17.0694
                     },
                     "uuid": "02669fe3-31be-4192-8001-d3257761ebbd"
                 }
@@ -69,8 +69,8 @@
                 {
                     "description": "Footprint U2",
                     "pos": {
-                        "x": 30.625,
-                        "y": -21.175
+                        "x": 11.6823,
+                        "y": 19.1684
                     },
                     "uuid": "061ba348-8158-4a7b-85b3-71cef9e16d18"
                 }
@@ -84,8 +84,8 @@
                 {
                     "description": "Footprint D3",
                     "pos": {
-                        "x": -11.375,
-                        "y": 16.375
+                        "x": -11.3763,
+                        "y": 12.1258
                     },
                     "uuid": "115b2760-83ba-448b-b72f-12acc94da5a2"
                 }
@@ -99,10 +99,25 @@
                 {
                     "description": "Footprint R32",
                     "pos": {
-                        "x": -1.095,
-                        "y": 12.255
+                        "x": -5.6394,
+                        "y": -16.174
                     },
                     "uuid": "15735f7c-12b4-4894-838c-bbf6f994246b"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C11",
+                    "pos": {
+                        "x": 17.1226,
+                        "y": 11.5926
+                    },
+                    "uuid": "1894155a-bb44-4fca-a74d-dd817fb3f99a"
                 }
             ],
             "severity": "warning",
@@ -114,8 +129,8 @@
                 {
                     "description": "Footprint DZ4",
                     "pos": {
-                        "x": -13.025,
-                        "y": 12.275
+                        "x": 5.2458,
+                        "y": 10.2686
                     },
                     "uuid": "19abc1f0-1a40-4f90-8dad-e0faad4445ff"
                 }
@@ -144,8 +159,8 @@
                 {
                     "description": "Footprint U8",
                     "pos": {
-                        "x": -23.325,
-                        "y": 3.325
+                        "x": -0.0895,
+                        "y": -5.1991
                     },
                     "uuid": "28af6b42-f73c-4989-9bd9-0a0011df8f2f"
                 }
@@ -174,8 +189,8 @@
                 {
                     "description": "Footprint D11",
                     "pos": {
-                        "x": 37.625,
-                        "y": -7.625
+                        "x": 23.169,
+                        "y": -12.2356
                     },
                     "uuid": "31676733-6a6e-4cc0-a7a8-7163596f74b6"
                 }
@@ -189,8 +204,8 @@
                 {
                     "description": "Footprint L2",
                     "pos": {
-                        "x": 23.575,
-                        "y": -20.025
+                        "x": 20.0576,
+                        "y": 7.7026
                     },
                     "uuid": "3332fe63-e3c3-4b70-a63d-7b187fb15150"
                 }
@@ -204,8 +219,8 @@
                 {
                     "description": "Footprint R70",
                     "pos": {
-                        "x": 6.455,
-                        "y": -5.945
+                        "x": 1.8177,
+                        "y": -22.66
                     },
                     "uuid": "345ecf0b-1abd-4884-8b1d-587519a9cd87"
                 }
@@ -219,8 +234,8 @@
                 {
                     "description": "Footprint U9",
                     "pos": {
-                        "x": 30.175,
-                        "y": -12.675
+                        "x": -10.3279,
+                        "y": 8.1598
                     },
                     "uuid": "40e605d6-443c-47f5-a07a-62e4ec6ff4de"
                 }
@@ -234,8 +249,8 @@
                 {
                     "description": "Footprint U1",
                     "pos": {
-                        "x": -12.0,
-                        "y": -16.5
+                        "x": -21.4,
+                        "y": -14.2
                     },
                     "uuid": "4bc8fa52-381c-4633-a23f-5e45e5275934"
                 }
@@ -249,8 +264,8 @@
                 {
                     "description": "Footprint DZ1",
                     "pos": {
-                        "x": -29.025,
-                        "y": 2.775
+                        "x": -24.6124,
+                        "y": 19.8551
                     },
                     "uuid": "4cb607b9-cdf2-4d20-8c12-d41a2e246e87"
                 }
@@ -264,10 +279,25 @@
                 {
                     "description": "Footprint R39",
                     "pos": {
-                        "x": -17.045,
-                        "y": -3.445
+                        "x": -4.1027,
+                        "y": -7.8874
                     },
                     "uuid": "4fae5ea3-af40-46c8-bcf5-5d994d8a88d4"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'L_Changjiang_FNR5040S' does not match copy in library 'Inductor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint L1",
+                    "pos": {
+                        "x": 18.6423,
+                        "y": 19.1634
+                    },
+                    "uuid": "511a98af-6b7b-4411-b2b8-b24caee228e6"
                 }
             ],
             "severity": "warning",
@@ -279,8 +309,8 @@
                 {
                     "description": "Footprint U4",
                     "pos": {
-                        "x": -26.725,
-                        "y": -2.475
+                        "x": -20.4294,
+                        "y": 11.3204
                     },
                     "uuid": "5175fd5f-aeba-40da-885b-b96949536e8c"
                 }
@@ -309,8 +339,8 @@
                 {
                     "description": "Footprint F1",
                     "pos": {
-                        "x": 8.455,
-                        "y": 22.555
+                        "x": -9.4294,
+                        "y": -10.0893
                     },
                     "uuid": "586a920e-1e04-4e07-bd86-086e9b341adc"
                 }
@@ -324,8 +354,8 @@
                 {
                     "description": "Footprint R36",
                     "pos": {
-                        "x": -19.545,
-                        "y": 8.055
+                        "x": -1.0725,
+                        "y": 16.9889
                     },
                     "uuid": "58a1bf51-6084-43ec-bbbd-94fc86baad73"
                 }
@@ -339,8 +369,8 @@
                 {
                     "description": "Footprint C12",
                     "pos": {
-                        "x": 37.925,
-                        "y": 8.775
+                        "x": 23.3126,
+                        "y": 10.8526
                     },
                     "uuid": "5a9553ff-9df7-46a8-b992-1fc44b953403"
                 }
@@ -354,8 +384,8 @@
                 {
                     "description": "Footprint DZ3",
                     "pos": {
-                        "x": 6.975,
-                        "y": 18.275
+                        "x": 40.0407,
+                        "y": -3.1101
                     },
                     "uuid": "5b4bc0f6-cfe6-4466-a6b2-bb95fcd69c65"
                 }
@@ -369,8 +399,8 @@
                 {
                     "description": "Footprint R37",
                     "pos": {
-                        "x": -30.045,
-                        "y": 19.555
+                        "x": -4.1482,
+                        "y": -24.5697
                     },
                     "uuid": "5c421891-3e20-4dc1-a2f3-99d38cf0981a"
                 }
@@ -384,8 +414,8 @@
                 {
                     "description": "Footprint D12",
                     "pos": {
-                        "x": -29.725,
-                        "y": -9.125
+                        "x": -35.7384,
+                        "y": -0.8605
                     },
                     "uuid": "6736783a-aab8-4092-9b5c-78be1a69e6bd"
                 }
@@ -399,25 +429,10 @@
                 {
                     "description": "Footprint C1",
                     "pos": {
-                        "x": 15.425,
-                        "y": -0.225
+                        "x": -33.294,
+                        "y": -18.1487
                     },
                     "uuid": "74cebc03-f76e-4b5d-9575-ac9e9a97fe11"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'L_Sunlord_SWPA5040S' does not match copy in library 'Inductor_SMD'",
-            "items": [
-                {
-                    "description": "Footprint L1",
-                    "pos": {
-                        "x": 36.925,
-                        "y": 3.375
-                    },
-                    "uuid": "79da12c1-0894-4a2e-a323-ded19e76a16c"
                 }
             ],
             "severity": "warning",
@@ -429,8 +444,8 @@
                 {
                     "description": "Footprint D4",
                     "pos": {
-                        "x": 7.525,
-                        "y": 12.475
+                        "x": 5.2786,
+                        "y": -9.5634
                     },
                     "uuid": "7fbba09d-d551-4ba6-aa86-0cac51cebaca"
                 }
@@ -444,8 +459,8 @@
                 {
                     "description": "Footprint C9",
                     "pos": {
-                        "x": 22.425,
-                        "y": -23.725
+                        "x": 22.7523,
+                        "y": 19.1634
                     },
                     "uuid": "82c5ddcc-852d-4350-b77b-53e08617d7b3"
                 }
@@ -459,8 +474,8 @@
                 {
                     "description": "Footprint U5",
                     "pos": {
-                        "x": 16.825,
-                        "y": -16.675
+                        "x": 13.0794,
+                        "y": -7.7201
                     },
                     "uuid": "83c42488-01a9-41b7-a658-6be0a882ff8c"
                 }
@@ -474,8 +489,8 @@
                 {
                     "description": "Footprint Q2",
                     "pos": {
-                        "x": 20.015,
-                        "y": 9.125
+                        "x": 24.0263,
+                        "y": -22.573
                     },
                     "uuid": "87b6fcb5-00e7-4f11-a94f-310058ea834a"
                 }
@@ -489,8 +504,8 @@
                 {
                     "description": "Footprint D5",
                     "pos": {
-                        "x": 37.625,
-                        "y": -2.625
+                        "x": 9.7073,
+                        "y": 14.5634
                     },
                     "uuid": "88c0dbcb-939e-4556-ae6a-b2e6b3c6d4e6"
                 }
@@ -519,8 +534,8 @@
                 {
                     "description": "Footprint DZ2",
                     "pos": {
-                        "x": -30.025,
-                        "y": 23.775
+                        "x": -3.2038,
+                        "y": -15.4351
                     },
                     "uuid": "8c16bb1e-49d8-415f-a52c-d8144bcfd1e1"
                 }
@@ -534,8 +549,8 @@
                 {
                     "description": "Footprint FB1",
                     "pos": {
-                        "x": -21.525,
-                        "y": 22.325
+                        "x": -32.1257,
+                        "y": -1.4441
                     },
                     "uuid": "9345e4d6-8229-41a2-ad48-58c358631018"
                 }
@@ -549,8 +564,8 @@
                 {
                     "description": "Footprint R68",
                     "pos": {
-                        "x": -30.045,
-                        "y": -20.945
+                        "x": 11.7838,
+                        "y": -21.961
                     },
                     "uuid": "95282f91-b9bb-4fed-9da9-3c9c441b5383"
                 }
@@ -564,8 +579,8 @@
                 {
                     "description": "Footprint K1",
                     "pos": {
-                        "x": 7.275,
-                        "y": -19.625
+                        "x": 21.7366,
+                        "y": -0.3768
                     },
                     "uuid": "95e817bf-f605-4d63-b8f3-68d4276a44ed"
                 }
@@ -579,8 +594,8 @@
                 {
                     "description": "Footprint R69",
                     "pos": {
-                        "x": 6.455,
-                        "y": -10.945
+                        "x": 5.8726,
+                        "y": -22.67
                     },
                     "uuid": "9aab9e25-15ac-46e9-b43e-4d820f429bda"
                 }
@@ -594,8 +609,8 @@
                 {
                     "description": "Footprint Q1",
                     "pos": {
-                        "x": -29.675,
-                        "y": -15.175
+                        "x": -29.7088,
+                        "y": 19.6044
                     },
                     "uuid": "9c6a8884-c316-41f9-bbd3-89433c43fe30"
                 }
@@ -634,13 +649,28 @@
             "type": "lib_footprint_mismatch"
         },
         {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C36",
+                    "pos": {
+                        "x": -32.4239,
+                        "y": -12.2047
+                    },
+                    "uuid": "a2c8dba7-ef75-4b85-8ee3-a5738ba27432"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
             "description": "Footprint 'TestPoint_Pad_D1.0mm' does not match copy in library 'TestPoint'",
             "items": [
                 {
                     "description": "Footprint TP4",
                     "pos": {
-                        "x": 40.79,
-                        "y": -18.55
+                        "x": -8.46,
+                        "y": -4.4
                     },
                     "uuid": "a501080c-af59-4fb1-9b61-453716ad9ced"
                 }
@@ -654,10 +684,25 @@
                 {
                     "description": "Footprint Q5",
                     "pos": {
-                        "x": -2.175,
-                        "y": 6.825
+                        "x": 38.6568,
+                        "y": -7.1615
                     },
                     "uuid": "a905931c-6484-40a9-a22c-357284da8df5"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C35",
+                    "pos": {
+                        "x": 10.4904,
+                        "y": 9.1307
+                    },
+                    "uuid": "afc83993-5ec3-423f-bbf1-6d9910f4cb8c"
                 }
             ],
             "severity": "warning",
@@ -669,8 +714,8 @@
                 {
                     "description": "Footprint U7",
                     "pos": {
-                        "x": 22.225,
-                        "y": -3.125
+                        "x": -0.2474,
+                        "y": -10.8128
                     },
                     "uuid": "b2c9d3d7-af56-4548-a3df-346b2ef095ec"
                 }
@@ -684,8 +729,8 @@
                 {
                     "description": "Footprint D8",
                     "pos": {
-                        "x": 22.625,
-                        "y": 2.375
+                        "x": 38.1703,
+                        "y": -0.0381
                     },
                     "uuid": "b32b1792-dedb-4076-8941-46e02cfbf367"
                 }
@@ -699,8 +744,8 @@
                 {
                     "description": "Footprint TP3",
                     "pos": {
-                        "x": 38.25,
-                        "y": -18.55
+                        "x": -11.0,
+                        "y": -4.4
                     },
                     "uuid": "b43fd1b2-bc60-4dca-959b-e330b64ac3af"
                 }
@@ -714,8 +759,8 @@
                 {
                     "description": "Footprint R35",
                     "pos": {
-                        "x": 6.455,
-                        "y": 6.055
+                        "x": -4.4486,
+                        "y": -20.559
                     },
                     "uuid": "b8596fff-19d4-4e5a-a43d-54163a443d66"
                 }
@@ -729,10 +774,25 @@
                 {
                     "description": "Footprint R71",
                     "pos": {
-                        "x": -20.545,
-                        "y": 13.055
+                        "x": 14.7594,
+                        "y": -15.5842
                     },
                     "uuid": "bafd39d0-a202-4957-9f4a-9ebc66aa91a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C6",
+                    "pos": {
+                        "x": 5.8223,
+                        "y": 19.1634
+                    },
+                    "uuid": "c064ae1c-5702-41e2-b23f-6053ea22460c"
                 }
             ],
             "severity": "warning",
@@ -759,8 +819,8 @@
                 {
                     "description": "Footprint F3",
                     "pos": {
-                        "x": -21.925,
-                        "y": 18.075
+                        "x": 2.2089,
+                        "y": 5.0093
                     },
                     "uuid": "c85f227a-2334-4956-8c16-4d2fdf1b5a51"
                 }
@@ -774,8 +834,8 @@
                 {
                     "description": "Footprint R60",
                     "pos": {
-                        "x": -36.545,
-                        "y": 2.055
+                        "x": 30.9317,
+                        "y": -11.9949
                     },
                     "uuid": "ccb6a7ec-92fd-4bde-9e04-ff18cb436dec"
                 }
@@ -789,8 +849,8 @@
                 {
                     "description": "Footprint U3",
                     "pos": {
-                        "x": 36.505,
-                        "y": 12.925
+                        "x": 20.0576,
+                        "y": 11.5926
                     },
                     "uuid": "cd4e81ee-7b8d-4e84-b57e-6810afcf545a"
                 }
@@ -804,8 +864,8 @@
                 {
                     "description": "Footprint R31",
                     "pos": {
-                        "x": -7.095,
-                        "y": 12.255
+                        "x": 0.394,
+                        "y": -16.7059
                     },
                     "uuid": "d10d6ced-9123-44ab-b743-027e8e644075"
                 }
@@ -819,8 +879,8 @@
                 {
                     "description": "Footprint D2",
                     "pos": {
-                        "x": -16.375,
-                        "y": 1.375
+                        "x": -21.3834,
+                        "y": 18.7188
                     },
                     "uuid": "d4a7ad6b-9a3e-4477-8c61-655cd946e562"
                 }
@@ -834,8 +894,8 @@
                 {
                     "description": "Footprint C5",
                     "pos": {
-                        "x": 37.925,
-                        "y": 17.275
+                        "x": 4.8998,
+                        "y": 15.7234
                     },
                     "uuid": "d4bcd532-4039-4347-afc9-44dda88c9ffa"
                 }
@@ -849,8 +909,8 @@
                 {
                     "description": "Footprint R38",
                     "pos": {
-                        "x": -3.045,
-                        "y": 16.555
+                        "x": 7.2786,
+                        "y": -16.7387
                     },
                     "uuid": "dbd95cfc-e731-4bfd-9a9b-3a84bf374734"
                 }
@@ -879,8 +939,8 @@
                 {
                     "description": "Footprint U6",
                     "pos": {
-                        "x": 24.675,
-                        "y": -12.675
+                        "x": -32.4514,
+                        "y": -8.2919
                     },
                     "uuid": "df273ec0-613e-4999-a1fb-6a4fe64a84c7"
                 }
@@ -894,8 +954,8 @@
                 {
                     "description": "Footprint DZ5",
                     "pos": {
-                        "x": 36.475,
-                        "y": -13.225
+                        "x": 11.3736,
+                        "y": 23.2002
                     },
                     "uuid": "e318766a-51d2-44d5-83b2-d8058dc7e276"
                 }
@@ -909,8 +969,8 @@
                 {
                     "description": "Footprint Q6",
                     "pos": {
-                        "x": -10.675,
-                        "y": 7.325
+                        "x": 9.1132,
+                        "y": 5.2808
                     },
                     "uuid": "e3f56972-19b1-42a8-8af3-30fd1b953467"
                 }
@@ -924,8 +984,8 @@
                 {
                     "description": "Footprint Q14",
                     "pos": {
-                        "x": 30.825,
-                        "y": 20.325
+                        "x": -14.8979,
+                        "y": 4.867
                     },
                     "uuid": "e80adaf4-688e-4114-badc-29b268a51b87"
                 }
@@ -939,8 +999,8 @@
                 {
                     "description": "Footprint C10",
                     "pos": {
-                        "x": -35.075,
-                        "y": -2.225
+                        "x": 17.7042,
+                        "y": 23.2179
                     },
                     "uuid": "f5b63838-d566-4808-9030-6884c22be284"
                 }
@@ -954,8 +1014,8 @@
                 {
                     "description": "Footprint D1",
                     "pos": {
-                        "x": 16.525,
-                        "y": -9.525
+                        "x": -22.928,
+                        "y": 4.4783
                     },
                     "uuid": "fb4f80fd-66f3-48eb-b38d-246e45e83876"
                 }
@@ -969,8 +1029,8 @@
                 {
                     "description": "Footprint D9",
                     "pos": {
-                        "x": 15.475,
-                        "y": -3.725
+                        "x": 23.5111,
+                        "y": -7.2228
                     },
                     "uuid": "ffeb0614-4f3e-4c73-9a9b-8b979bf1b4db"
                 }
@@ -984,8 +1044,8 @@
                 {
                     "description": "Footprint Q10",
                     "pos": {
-                        "x": 8.355,
-                        "y": -22.875
+                        "x": 25.1639,
+                        "y": -5.1149
                     },
                     "uuid": "0061d9cf-8653-4f6e-8568-8664a2ede068"
                 }
@@ -999,8 +1059,8 @@
                 {
                     "description": "Footprint C22",
                     "pos": {
-                        "x": 19.625,
-                        "y": -1.595
+                        "x": -13.8203,
+                        "y": -17.3766
                     },
                     "uuid": "042b3486-452a-4c61-8a5d-bf8754edb8b7"
                 }
@@ -1014,8 +1074,8 @@
                 {
                     "description": "Footprint C31",
                     "pos": {
-                        "x": -3.875,
-                        "y": 4.905
+                        "x": 32.752,
+                        "y": -15.1095
                     },
                     "uuid": "064a2768-5aee-4906-a01a-a1936643ffe6"
                 }
@@ -1029,8 +1089,8 @@
                 {
                     "description": "Footprint C32",
                     "pos": {
-                        "x": 4.125,
-                        "y": -5.095
+                        "x": 36.3092,
+                        "y": -15.6348
                     },
                     "uuid": "08811339-f448-4316-a124-5e5a3f1939a6"
                 }
@@ -1044,8 +1104,8 @@
                 {
                     "description": "Footprint D6",
                     "pos": {
-                        "x": -16.645,
-                        "y": 8.625
+                        "x": -10.7417,
+                        "y": -16.5341
                     },
                     "uuid": "0cec4a10-4bd6-49b0-9852-0bd34fcf15f6"
                 }
@@ -1059,8 +1119,8 @@
                 {
                     "description": "Footprint R40",
                     "pos": {
-                        "x": 19.605,
-                        "y": 1.375
+                        "x": 27.2019,
+                        "y": 9.4831
                     },
                     "uuid": "0fd7a40c-fd2e-4140-9ec6-bf95eca64a49"
                 }
@@ -1074,8 +1134,8 @@
                 {
                     "description": "Footprint R33",
                     "pos": {
-                        "x": -11.895,
-                        "y": -5.125
+                        "x": -7.7109,
+                        "y": -16.1937
                     },
                     "uuid": "15857972-0d03-4bdd-af25-f5a2ebf13e0e"
                 }
@@ -1089,8 +1149,8 @@
                 {
                     "description": "Footprint R17",
                     "pos": {
-                        "x": 5.105,
-                        "y": -10.125
+                        "x": -6.8237,
+                        "y": -9.7198
                     },
                     "uuid": "170654be-1de6-413a-bc78-7c93aa3cb5b1"
                 }
@@ -1104,8 +1164,8 @@
                 {
                     "description": "Footprint R15",
                     "pos": {
-                        "x": -39.395,
-                        "y": -2.625
+                        "x": -37.3491,
+                        "y": -8.6386
                     },
                     "uuid": "1783e9dc-75aa-4c1f-9cee-7f47cef2c9b0"
                 }
@@ -1117,25 +1177,10 @@
             "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
             "items": [
                 {
-                    "description": "Footprint C11",
-                    "pos": {
-                        "x": 0.125,
-                        "y": 7.905
-                    },
-                    "uuid": "1894155a-bb44-4fca-a74d-dd817fb3f99a"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
-            "items": [
-                {
                     "description": "Footprint C19",
                     "pos": {
-                        "x": 17.125,
-                        "y": -19.595
+                        "x": 17.1535,
+                        "y": -9.1098
                     },
                     "uuid": "1f24aa01-169f-4b09-a554-ebe0d6caf38a"
                 }
@@ -1149,8 +1194,8 @@
                 {
                     "description": "Footprint R52",
                     "pos": {
-                        "x": -27.895,
-                        "y": -7.625
+                        "x": -13.0709,
+                        "y": 2.1655
                     },
                     "uuid": "27458fce-2377-4d4e-a860-ef61668784bd"
                 }
@@ -1164,8 +1209,8 @@
                 {
                     "description": "Footprint R28",
                     "pos": {
-                        "x": 21.105,
-                        "y": -19.625
+                        "x": 14.7723,
+                        "y": -3.0471
                     },
                     "uuid": "29e1b25d-d089-4664-bf60-7dbe24e0fd4b"
                 }
@@ -1179,8 +1224,8 @@
                 {
                     "description": "Footprint R27",
                     "pos": {
-                        "x": 17.105,
-                        "y": -16.625
+                        "x": 18.2828,
+                        "y": -4.9535
                     },
                     "uuid": "2d6bc28e-34f4-4d09-82e1-3a940621fbd3"
                 }
@@ -1194,8 +1239,8 @@
                 {
                     "description": "Footprint Q13",
                     "pos": {
-                        "x": -14.645,
-                        "y": 1.625
+                        "x": 10.4925,
+                        "y": -9.488
                     },
                     "uuid": "33f58faa-4b3f-444c-bf72-774be1ba2e68"
                 }
@@ -1209,8 +1254,8 @@
                 {
                     "description": "Footprint Q3",
                     "pos": {
-                        "x": -8.145,
-                        "y": 8.625
+                        "x": 4.0874,
+                        "y": -15.7256
                     },
                     "uuid": "39546914-1d19-4ed2-9866-67abff99613f"
                 }
@@ -1224,8 +1269,8 @@
                 {
                     "description": "Footprint R51",
                     "pos": {
-                        "x": 7.105,
-                        "y": 4.875
+                        "x": -15.9384,
+                        "y": 8.7724
                     },
                     "uuid": "3cdfc8c6-0f59-45fd-9a2b-ea37090015fc"
                 }
@@ -1239,8 +1284,8 @@
                 {
                     "description": "Footprint R46",
                     "pos": {
-                        "x": 4.105,
-                        "y": -16.625
+                        "x": 28.7018,
+                        "y": -6.7276
                     },
                     "uuid": "3d254184-9e93-4896-95a1-40874da03b79"
                 }
@@ -1254,8 +1299,8 @@
                 {
                     "description": "Footprint R26",
                     "pos": {
-                        "x": -3.895,
-                        "y": -5.125
+                        "x": 2.5933,
+                        "y": 9.9227
                     },
                     "uuid": "3d3b094c-79c2-42ed-95c4-3a6942d221cc"
                 }
@@ -1269,8 +1314,8 @@
                 {
                     "description": "Footprint R30",
                     "pos": {
-                        "x": 20.105,
-                        "y": 8.875
+                        "x": 17.04,
+                        "y": -23.0847
                     },
                     "uuid": "3df82104-0be0-4ab0-84d6-2ba2acfd0450"
                 }
@@ -1284,8 +1329,8 @@
                 {
                     "description": "Footprint R53",
                     "pos": {
-                        "x": 9.105,
-                        "y": -12.125
+                        "x": 1.1265,
+                        "y": -9.9605
                     },
                     "uuid": "3dfef4dd-4e8c-42d7-8f95-a2225653a7c0"
                 }
@@ -1299,8 +1344,8 @@
                 {
                     "description": "Footprint C13",
                     "pos": {
-                        "x": 0.125,
-                        "y": 4.905
+                        "x": -19.3116,
+                        "y": 11.0004
                     },
                     "uuid": "3e41d27b-f26f-4cfe-9e38-147b3895c126"
                 }
@@ -1314,8 +1359,8 @@
                 {
                     "description": "Footprint R23",
                     "pos": {
-                        "x": -14.395,
-                        "y": -2.125
+                        "x": -17.3124,
+                        "y": -0.4638
                     },
                     "uuid": "3ee14d05-46b9-4ad0-b3af-2616205699be"
                 }
@@ -1329,8 +1374,8 @@
                 {
                     "description": "Footprint R7",
                     "pos": {
-                        "x": 30.605,
-                        "y": -24.125
+                        "x": 7.566,
+                        "y": 21.6864
                     },
                     "uuid": "45c843b0-4943-4cb6-a556-3461b63c63ad"
                 }
@@ -1344,8 +1389,8 @@
                 {
                     "description": "Footprint C4",
                     "pos": {
-                        "x": -15.875,
-                        "y": -5.095
+                        "x": -26.0767,
+                        "y": -11.7397
                     },
                     "uuid": "45cf5b10-a571-4ffa-8d77-bd4a7963cef0"
                 }
@@ -1359,8 +1404,8 @@
                 {
                     "description": "Footprint R19",
                     "pos": {
-                        "x": -18.895,
-                        "y": 0.875
+                        "x": -0.7286,
+                        "y": -5.4794
                     },
                     "uuid": "49ea24a2-9d4f-49df-a393-949c10ae425e"
                 }
@@ -1374,8 +1419,8 @@
                 {
                     "description": "Footprint R45",
                     "pos": {
-                        "x": -15.895,
-                        "y": 4.875
+                        "x": -18.668,
+                        "y": 20.6247
                     },
                     "uuid": "513cdd0d-3de6-4039-9328-dde77f0cfa4b"
                 }
@@ -1389,8 +1434,8 @@
                 {
                     "description": "Footprint R10",
                     "pos": {
-                        "x": 30.605,
-                        "y": -21.125
+                        "x": 14.5665,
+                        "y": 22.6925
                     },
                     "uuid": "55127053-48f5-4d34-a380-f0a37576ea50"
                 }
@@ -1404,8 +1449,8 @@
                 {
                     "description": "Footprint R44",
                     "pos": {
-                        "x": 7.105,
-                        "y": -19.625
+                        "x": 22.1868,
+                        "y": -17.1578
                     },
                     "uuid": "5e7e0842-85ef-4875-8e1e-1adae4e709da"
                 }
@@ -1419,8 +1464,8 @@
                 {
                     "description": "Footprint R1",
                     "pos": {
-                        "x": -19.895,
-                        "y": -5.125
+                        "x": -26.6192,
+                        "y": -18.1366
                     },
                     "uuid": "5fe07d9e-f984-487f-8b8b-42553b352eb2"
                 }
@@ -1434,8 +1479,8 @@
                 {
                     "description": "Footprint R21",
                     "pos": {
-                        "x": -18.395,
-                        "y": -2.125
+                        "x": -17.3366,
+                        "y": -3.1611
                     },
                     "uuid": "64ad505e-5b8a-4bd4-9015-22e152619b25"
                 }
@@ -1449,8 +1494,8 @@
                 {
                     "description": "Footprint TP2",
                     "pos": {
-                        "x": 3.425,
-                        "y": -19.575
+                        "x": -13.2901,
+                        "y": -13.8274
                     },
                     "uuid": "6d812dd8-f6b3-4135-8a4e-c818dd36e2e1"
                 }
@@ -1464,8 +1509,8 @@
                 {
                     "description": "Footprint R4",
                     "pos": {
-                        "x": 11.105,
-                        "y": -19.625
+                        "x": -22.7302,
+                        "y": -3.2399
                     },
                     "uuid": "6f221994-bd7e-4ae0-ace7-26f1037b0770"
                 }
@@ -1479,8 +1524,8 @@
                 {
                     "description": "Footprint R16",
                     "pos": {
-                        "x": -22.395,
-                        "y": -2.125
+                        "x": -23.7838,
+                        "y": 10.9829
                     },
                     "uuid": "7230a2b4-0811-4358-8d13-183297a034a3"
                 }
@@ -1509,8 +1554,8 @@
                 {
                     "description": "Footprint R48",
                     "pos": {
-                        "x": -34.395,
-                        "y": -17.625
+                        "x": 7.4615,
+                        "y": -7.6255
                     },
                     "uuid": "740d9c8b-b725-4588-95d8-2213b7cb73e2"
                 }
@@ -1524,8 +1569,8 @@
                 {
                     "description": "Footprint R54",
                     "pos": {
-                        "x": -7.895,
-                        "y": 4.875
+                        "x": 0.5496,
+                        "y": -15.2891
                     },
                     "uuid": "7aadfb60-41a5-4855-b755-34e96da8cefd"
                 }
@@ -1539,8 +1584,8 @@
                 {
                     "description": "Footprint C7",
                     "pos": {
-                        "x": 34.125,
-                        "y": -10.595
+                        "x": 10.6983,
+                        "y": 17.2515
                     },
                     "uuid": "7cb3f2ad-7f51-47c9-a174-ad33eb89b0fe"
                 }
@@ -1554,8 +1599,8 @@
                 {
                     "description": "Footprint R42",
                     "pos": {
-                        "x": 30.105,
-                        "y": 3.375
+                        "x": 31.8938,
+                        "y": -0.5901
                     },
                     "uuid": "7fea6186-adc7-4bc5-94dd-e3f43bcb7c26"
                 }
@@ -1569,8 +1614,8 @@
                 {
                     "description": "Footprint D7",
                     "pos": {
-                        "x": 17.355,
-                        "y": -22.875
+                        "x": 21.021,
+                        "y": -2.3225
                     },
                     "uuid": "8007c1e9-c32a-4a9e-9162-348b830a3fb6"
                 }
@@ -1584,8 +1629,8 @@
                 {
                     "description": "Footprint R20",
                     "pos": {
-                        "x": -23.895,
-                        "y": -5.125
+                        "x": 3.4415,
+                        "y": -6.3366
                     },
                     "uuid": "86534ce1-1bc8-445c-8562-49b5d73046df"
                 }
@@ -1599,8 +1644,8 @@
                 {
                     "description": "Footprint R2",
                     "pos": {
-                        "x": -27.395,
-                        "y": -10.625
+                        "x": -14.1121,
+                        "y": -4.5167
                     },
                     "uuid": "8676a565-624a-410e-8141-86995903c4a1"
                 }
@@ -1614,8 +1659,8 @@
                 {
                     "description": "Footprint R58",
                     "pos": {
-                        "x": 12.105,
-                        "y": -16.625
+                        "x": 29.5385,
+                        "y": -9.5272
                     },
                     "uuid": "876c9aa5-528d-4391-bce1-fcf4e13b18e0"
                 }
@@ -1629,8 +1674,8 @@
                 {
                     "description": "Footprint C17",
                     "pos": {
-                        "x": 0.125,
-                        "y": 16.905
+                        "x": 17.5833,
+                        "y": -2.0971
                     },
                     "uuid": "8aa196d2-dce0-44e2-90ec-c6135626e02a"
                 }
@@ -1644,8 +1689,8 @@
                 {
                     "description": "Footprint R50",
                     "pos": {
-                        "x": -27.395,
-                        "y": -22.625
+                        "x": -1.1182,
+                        "y": 8.6217
                     },
                     "uuid": "8e0f0af0-bad9-44ed-9741-1b516b2c1d8f"
                 }
@@ -1659,8 +1704,8 @@
                 {
                     "description": "Footprint R12",
                     "pos": {
-                        "x": 36.605,
-                        "y": 9.875
+                        "x": 21.8345,
+                        "y": 10.0841
                     },
                     "uuid": "90e01c44-974c-4251-80de-dea781ef033b"
                 }
@@ -1674,8 +1719,8 @@
                 {
                     "description": "Footprint R5",
                     "pos": {
-                        "x": -27.395,
-                        "y": -13.625
+                        "x": -25.512,
+                        "y": -4.4889
                     },
                     "uuid": "91807594-938a-4ded-9727-c124c7cd2be2"
                 }
@@ -1689,8 +1734,8 @@
                 {
                     "description": "Footprint R22",
                     "pos": {
-                        "x": -11.895,
-                        "y": 4.875
+                        "x": -13.761,
+                        "y": -1.27
                     },
                     "uuid": "9351d3a6-4eb3-47ea-97fc-7520484d4f1b"
                 }
@@ -1704,8 +1749,8 @@
                 {
                     "description": "Footprint R34",
                     "pos": {
-                        "x": 4.105,
-                        "y": -13.625
+                        "x": -4.5568,
+                        "y": -15.1312
                     },
                     "uuid": "9869763f-7030-4490-bd7e-30e3bbd94a30"
                 }
@@ -1719,8 +1764,8 @@
                 {
                     "description": "Footprint R3",
                     "pos": {
-                        "x": -29.395,
-                        "y": -4.625
+                        "x": -24.625,
+                        "y": 17.7107
                     },
                     "uuid": "9fc41ed7-2910-435f-9dca-d42edc251f6f"
                 }
@@ -1734,8 +1779,8 @@
                 {
                     "description": "Footprint C14",
                     "pos": {
-                        "x": -7.875,
-                        "y": -5.095
+                        "x": 5.08,
+                        "y": 4.901
                     },
                     "uuid": "a2b5007c-47cf-4d27-9664-678927bda770"
                 }
@@ -1749,8 +1794,8 @@
                 {
                     "description": "Footprint C21",
                     "pos": {
-                        "x": 14.625,
-                        "y": 0.405
+                        "x": 24.1322,
+                        "y": -0.6268
                     },
                     "uuid": "aeb16d19-8c1b-4c9c-9b7d-ecd41d25b81a"
                 }
@@ -1764,8 +1809,8 @@
                 {
                     "description": "Footprint R8",
                     "pos": {
-                        "x": 30.605,
-                        "y": -18.125
+                        "x": 14.7735,
+                        "y": 19.8866
                     },
                     "uuid": "b08bc9e0-073e-4284-b06a-25f7accf2bdc"
                 }
@@ -1779,8 +1824,8 @@
                 {
                     "description": "Footprint C33",
                     "pos": {
-                        "x": 14.625,
-                        "y": 3.405
+                        "x": -11.0071,
+                        "y": 9.3111
                     },
                     "uuid": "b28ddd66-4d14-4d6b-b0b0-d1510e07a627"
                 }
@@ -1794,8 +1839,8 @@
                 {
                     "description": "Footprint Q19",
                     "pos": {
-                        "x": 17.355,
-                        "y": -9.875
+                        "x": 18.5022,
+                        "y": -13.1175
                     },
                     "uuid": "b60925ed-556b-41d9-9854-6be42f604d80"
                 }
@@ -1809,8 +1854,8 @@
                 {
                     "description": "Footprint C20",
                     "pos": {
-                        "x": 17.125,
-                        "y": -13.595
+                        "x": 12.9107,
+                        "y": -5.2329
                     },
                     "uuid": "b83892ec-c113-461d-8665-44a862a89f17"
                 }
@@ -1824,8 +1869,8 @@
                 {
                     "description": "Footprint R13",
                     "pos": {
-                        "x": 36.605,
-                        "y": 15.875
+                        "x": 20.8874,
+                        "y": 12.9181
                     },
                     "uuid": "b8f62f9d-5408-4553-a110-b1215b3acd0b"
                 }
@@ -1839,8 +1884,8 @@
                 {
                     "description": "Footprint R62",
                     "pos": {
-                        "x": 14.605,
-                        "y": -2.625
+                        "x": 14.3257,
+                        "y": -9.0641
                     },
                     "uuid": "b9396aaa-38a2-4fca-9d29-66d535d79871"
                 }
@@ -1854,8 +1899,8 @@
                 {
                     "description": "Footprint R67",
                     "pos": {
-                        "x": 12.605,
-                        "y": -5.625
+                        "x": 23.2455,
+                        "y": -10.0973
                     },
                     "uuid": "bab29ebe-089a-49c3-8d33-96a64e80903e"
                 }
@@ -1869,8 +1914,8 @@
                 {
                     "description": "Footprint R57",
                     "pos": {
-                        "x": 4.105,
-                        "y": 13.875
+                        "x": 34.5974,
+                        "y": -9.398
                     },
                     "uuid": "bc7c3057-3fa1-4cdb-9bde-cce4c9245831"
                 }
@@ -1884,8 +1929,8 @@
                 {
                     "description": "Footprint R6",
                     "pos": {
-                        "x": 34.605,
-                        "y": -17.125
+                        "x": 7.9007,
+                        "y": 19.6126
                     },
                     "uuid": "be6e1857-4c04-4704-a1d7-57055d206218"
                 }
@@ -1899,8 +1944,8 @@
                 {
                     "description": "Footprint C34",
                     "pos": {
-                        "x": 11.125,
-                        "y": 6.405
+                        "x": -21.6546,
+                        "y": 1.8259
                     },
                     "uuid": "be94fd89-357f-4a04-83b9-66cf8c98efed"
                 }
@@ -1914,25 +1959,10 @@
                 {
                     "description": "Footprint R11",
                     "pos": {
-                        "x": 36.605,
-                        "y": 12.875
+                        "x": 17.1398,
+                        "y": 10.7629
                     },
                     "uuid": "c04721f1-66e6-4612-ad38-05dc157ea67d"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Footprint 'C_0805_2012Metric' does not match copy in library 'Capacitor_SMD'",
-            "items": [
-                {
-                    "description": "Footprint C6",
-                    "pos": {
-                        "x": -3.875,
-                        "y": 7.905
-                    },
-                    "uuid": "c064ae1c-5702-41e2-b23f-6053ea22460c"
                 }
             ],
             "severity": "warning",
@@ -1944,8 +1974,8 @@
                 {
                     "description": "Footprint Q8",
                     "pos": {
-                        "x": -20.145,
-                        "y": 4.625
+                        "x": -14.1004,
+                        "y": 11.8124
                     },
                     "uuid": "c4e50e91-0590-41c8-9dc6-b629689b6701"
                 }
@@ -1959,8 +1989,8 @@
                 {
                     "description": "Footprint C18",
                     "pos": {
-                        "x": 21.125,
-                        "y": -16.595
+                        "x": 10.0509,
+                        "y": -5.9366
                     },
                     "uuid": "c6a7150e-18bb-4c5d-9a23-3f8f19f86639"
                 }
@@ -1974,8 +2004,8 @@
                 {
                     "description": "Footprint C3",
                     "pos": {
-                        "x": 8.125,
-                        "y": -16.595
+                        "x": -30.1591,
+                        "y": -18.0505
                     },
                     "uuid": "cc6924ac-5b07-4b37-85d5-3e2ab2a25545"
                 }
@@ -1989,8 +2019,8 @@
                 {
                     "description": "Footprint R59",
                     "pos": {
-                        "x": -12.395,
-                        "y": 7.875
+                        "x": 26.5159,
+                        "y": -12.0413
                     },
                     "uuid": "cccd9613-6194-48d5-9a84-9f9a3f1f1869"
                 }
@@ -2004,8 +2034,8 @@
                 {
                     "description": "Footprint C2",
                     "pos": {
-                        "x": 0.125,
-                        "y": 10.905
+                        "x": -32.9993,
+                        "y": -17.216
                     },
                     "uuid": "cd53c849-7572-4581-b675-833722532132"
                 }
@@ -2019,8 +2049,8 @@
                 {
                     "description": "Footprint R29",
                     "pos": {
-                        "x": 18.605,
-                        "y": -4.625
+                        "x": 17.5843,
+                        "y": -18.7464
                     },
                     "uuid": "cfedc485-218a-4a53-838c-d8527004c8f7"
                 }
@@ -2034,8 +2064,8 @@
                 {
                     "description": "Footprint R24",
                     "pos": {
-                        "x": -12.395,
-                        "y": 10.875
+                        "x": 5.3881,
+                        "y": 8.5813
                     },
                     "uuid": "d229ca0a-eb7a-4289-a0a4-d20fc9396e86"
                 }
@@ -2049,8 +2079,8 @@
                 {
                     "description": "Footprint R25",
                     "pos": {
-                        "x": -11.895,
-                        "y": 13.875
+                        "x": 12.5947,
+                        "y": 8.9315
                     },
                     "uuid": "d2ae287f-c966-4427-b24b-24803a46ee4c"
                 }
@@ -2064,8 +2094,8 @@
                 {
                     "description": "Footprint C15",
                     "pos": {
-                        "x": 4.125,
-                        "y": 7.905
+                        "x": -2.8578,
+                        "y": -9.517
                     },
                     "uuid": "d61ecfcb-a68d-44e8-8e7b-2fce669589cd"
                 }
@@ -2079,8 +2109,8 @@
                 {
                     "description": "Footprint C30",
                     "pos": {
-                        "x": 0.125,
-                        "y": -5.095
+                        "x": 22.3023,
+                        "y": -14.3478
                     },
                     "uuid": "d6c69559-7b40-40e1-8672-26ce743b8dde"
                 }
@@ -2094,8 +2124,8 @@
                 {
                     "description": "Footprint R18",
                     "pos": {
-                        "x": 9.105,
-                        "y": -9.125
+                        "x": -11.2513,
+                        "y": -9.7093
                     },
                     "uuid": "da94f859-7388-4826-9f13-7d07f543a1c3"
                 }
@@ -2109,8 +2139,8 @@
                 {
                     "description": "Footprint TP1",
                     "pos": {
-                        "x": -31.075,
-                        "y": -19.575
+                        "x": -16.1383,
+                        "y": -15.4973
                     },
                     "uuid": "e201ee91-d2fd-47cb-b265-12e485c3bb17"
                 }
@@ -2124,8 +2154,8 @@
                 {
                     "description": "Footprint Q18",
                     "pos": {
-                        "x": 8.355,
-                        "y": -5.375
+                        "x": 20.2145,
+                        "y": -10.0598
                     },
                     "uuid": "e2c203b3-80b2-44b8-86f2-dc1d4254b957"
                 }
@@ -2139,8 +2169,8 @@
                 {
                     "description": "Footprint R41",
                     "pos": {
-                        "x": 30.105,
-                        "y": -6.125
+                        "x": 31.7852,
+                        "y": -10.1501
                     },
                     "uuid": "e46a5be7-94ad-46da-b6ab-75d688cf8909"
                 }
@@ -2154,8 +2184,8 @@
                 {
                     "description": "Footprint Q9",
                     "pos": {
-                        "x": -31.645,
-                        "y": -12.875
+                        "x": -14.0548,
+                        "y": 5.7195
                     },
                     "uuid": "e7a190dc-b267-4c99-aeff-e99dec5e55a4"
                 }
@@ -2169,8 +2199,8 @@
                 {
                     "description": "Footprint R55",
                     "pos": {
-                        "x": 4.105,
-                        "y": -22.625
+                        "x": -3.1986,
+                        "y": -17.9408
                     },
                     "uuid": "eaebea25-3e93-4420-82a0-f886896bc05e"
                 }
@@ -2184,8 +2214,8 @@
                 {
                     "description": "Footprint Q7",
                     "pos": {
-                        "x": -4.145,
-                        "y": 12.625
+                        "x": 12.6939,
+                        "y": 12.6947
                     },
                     "uuid": "eca5b8d6-f303-4c78-b67a-83d1eeb19d9b"
                 }
@@ -2199,8 +2229,8 @@
                 {
                     "description": "Footprint Q4",
                     "pos": {
-                        "x": -4.145,
-                        "y": 16.625
+                        "x": -4.9364,
+                        "y": -20.7409
                     },
                     "uuid": "edf00b2d-4ab0-45b6-865a-b4f716944cbd"
                 }
@@ -2214,8 +2244,8 @@
                 {
                     "description": "Footprint R14",
                     "pos": {
-                        "x": -39.395,
-                        "y": -17.625
+                        "x": -35.7959,
+                        "y": -11.2501
                     },
                     "uuid": "f73f15e3-3ce8-4f80-8d01-5b4ffd4432fb"
                 }
@@ -2229,8 +2259,8 @@
                 {
                     "description": "Footprint C16",
                     "pos": {
-                        "x": -31.375,
-                        "y": -22.595
+                        "x": -30.1683,
+                        "y": -15.7866
                     },
                     "uuid": "f7e129ec-d2cd-4153-9705-eb31357a3ef6"
                 }
@@ -2244,8 +2274,8 @@
                 {
                     "description": "Footprint R56",
                     "pos": {
-                        "x": 6.605,
-                        "y": 10.875
+                        "x": 40.7746,
+                        "y": -3.5476
                     },
                     "uuid": "fa063d5c-2f97-4d4d-a6a7-6ea5683b9dca"
                 }
@@ -2259,8 +2289,8 @@
                 {
                     "description": "Footprint R43",
                     "pos": {
-                        "x": 30.105,
-                        "y": 12.875
+                        "x": 31.8329,
+                        "y": 8.9126
                     },
                     "uuid": "fb02460b-602f-45f0-8a66-5ab9c24c9d67"
                 }
@@ -2274,8 +2304,8 @@
                 {
                     "description": "Footprint R9",
                     "pos": {
-                        "x": 26.605,
-                        "y": -21.125
+                        "x": 18.289,
+                        "y": 21.797
                     },
                     "uuid": "fb256dc8-0759-4684-b85a-c74bb44eef05"
                 }
@@ -2289,8 +2319,8 @@
                 {
                     "description": "Footprint R61",
                     "pos": {
-                        "x": -30.395,
-                        "y": -16.625
+                        "x": 0.4758,
+                        "y": -17.8888
                     },
                     "uuid": "fd5ad583-4842-4870-a5ed-0b745676e3c4"
                 }
@@ -2304,8 +2334,8 @@
                 {
                     "description": "Footprint Q12",
                     "pos": {
-                        "x": 15.355,
-                        "y": 7.125
+                        "x": 33.6719,
+                        "y": -6.3665
                     },
                     "uuid": "fe899383-6b95-4a70-bc6d-2111c2e56a16"
                 }
@@ -2319,8 +2349,8 @@
                 {
                     "description": "Footprint C8",
                     "pos": {
-                        "x": 0.125,
-                        "y": 13.905
+                        "x": 17.5845,
+                        "y": 18.9366
                     },
                     "uuid": "fef54a62-dcb2-4d6d-8572-e6c9a5217c84"
                 }

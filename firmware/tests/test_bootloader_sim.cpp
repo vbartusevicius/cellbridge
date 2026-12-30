@@ -20,6 +20,9 @@ using namespace cellbridge;
 constexpr uint32_t kFlashBase = 0x08000000U;
 constexpr std::size_t kFlashSize = 64U * 1024U;
 constexpr uint32_t kOptr = Stm32An4221Flasher::kOptrAddr;
+constexpr uint32_t kOptrFactory = 0xFFFFFEAAU;       // RM0444 Rev6 table 17
+constexpr uint32_t kOptrBoot0Pin = 0xFEFFFEAAU;      // factory with nBOOT_SEL = 0
+constexpr uint32_t kOptionEnd = kOptr + 128U;
 constexpr uint8_t kAck = 0x79U;
 constexpr uint8_t kNack = 0x1FU;
 
@@ -43,9 +46,11 @@ public:
     enum class Expect : uint8_t { kCmd, kAddr, kReadLen, kEraseCode, kWriteData };
 
     std::array<uint8_t, kFlashSize> flash{};
-    uint32_t optr_latched{Stm32An4221Flasher::kOptrFactory};
+    uint32_t optr_latched{kOptrFactory};
     uint32_t optr_pending{0};
     bool optr_dirty{false};
+    std::array<uint8_t, 120> other_options{};  // write and read-out protection, behind FLASH_OPTR and its complement
+    int mass_erases{0};
     bool powered{false};
     bool nreset{false};
     bool boot0{false};
@@ -65,6 +70,8 @@ public:
     uint8_t strap_addr{0x50U};
     uint8_t strap_brand{0U};
     bool eeprom_read_ok{true};
+    bool app_starts{true};
+    int deaf_identity_reads{0};
     uint8_t eeprom_hdr[4]{0xFF, 0xFF, 0xFF, 0xFF};
 
     void programStrap(uint8_t brand) {
@@ -73,7 +80,10 @@ public:
         eeprom_hdr[3] = SmartAdapterProxy::crc8(eeprom_hdr, 3);
     }
 
-    SimG031() { flash.fill(0xFF); }
+    SimG031() {
+        flash.fill(0xFF);
+        for (std::size_t i = 0; i < other_options.size(); ++i) { other_options[i] = static_cast<uint8_t>(0x40U + i); }
+    }
 
     bool flashEmpty() const {
         for (int i = 0; i < 16; ++i) {
@@ -82,7 +92,7 @@ public:
         return true;
     }
     bool nBootSel() const { return (optr_latched & (1U << 24U)) != 0U; }
-    bool nBoot0() const { return (optr_latched & (1U << 27U)) != 0U; }  // RM0444 §3.7.8
+    bool nBoot0() const { return (optr_latched & (1U << 26U)) != 0U; }  // RM0444 3.7.8
 
     void applyPowerOnReset() {
         if (optr_dirty) { optr_latched = optr_pending; optr_dirty = false; }
@@ -93,7 +103,7 @@ public:
         } else if (boot0 || flashEmpty()) {
             in_loader = true;
         }
-        if (!in_loader && !flashEmpty()) { app_running = true; }
+        if (!in_loader && !flashEmpty()) { app_running = app_starts; }
         expect = Expect::kCmd;
         resp.clear();
         pending_cmd = 0;
@@ -150,6 +160,7 @@ public:
             rx[2] = eeprom_hdr[2]; rx[3] = eeprom_hdr[3];
             return true;
         }
+        if (addr7 == 0x60U && deaf_identity_reads > 0) { --deaf_identity_reads; return false; }
         if (addr7 == 0x60U && app_running && tx_len == 1 && tx[0] == 0x00U && rx_len >= 11) {
             rx[0] = flash[4]; rx[1] = 1;
             rx[2] = flash[5]; rx[3] = flash[6];
@@ -179,6 +190,11 @@ public:
             const uint32_t v = optr_dirty ? optr_pending : optr_latched;
             return static_cast<uint8_t>((v >> ((a - kOptr) * 8U)) & 0xFFU);
         }
+        if (a >= kOptr + 4 && a < kOptr + 8) {
+            const uint32_t v = ~(optr_dirty ? optr_pending : optr_latched);
+            return static_cast<uint8_t>((v >> ((a - kOptr - 4) * 8U)) & 0xFFU);
+        }
+        if (a >= kOptr + 8 && a < kOptionEnd) { return other_options[a - kOptr - 8]; }
         return 0xFF;
     }
     void memWriteByte(uint32_t a, uint8_t v) {
@@ -191,6 +207,7 @@ public:
             const uint32_t mask = 0xFFUL << ((a - kOptr) * 8U);
             optr_pending = (optr_pending & ~mask) | (static_cast<uint32_t>(v) << ((a - kOptr) * 8U));
         }
+        if (a >= kOptr + 8 && a < kOptionEnd) { other_options[a - kOptr - 8] = v; }
     }
 
     bool loaderBusy() const { return now_ms < busy_until_ms; }
@@ -240,6 +257,7 @@ public:
             case Expect::kEraseCode:
                 if (len == 3 && xorBytes(d, 3) == 0 && d[0] == 0xFF && d[1] == 0xFF) {
                     flash.fill(0xFF);
+                    ++mass_erases;
                     busy_until_ms = now_ms + 500;  // G0 mass erase is slow
                     resp.push_back(kAck);
                     expect = Expect::kCmd;
@@ -249,6 +267,11 @@ public:
             case Expect::kWriteData: {
                 const std::size_t n = static_cast<std::size_t>(d[0]) + 1U;
                 if (len == n + 2U && xorBytes(d, n + 1U) == d[n + 1U]) {
+                    if (n % 8U != 0U) { return false; }  // the flash takes double words only
+                    if (mem_addr >= kOptr && mem_addr < kOptionEnd) {  // AN4221 2.6: all option bytes are erased first
+                        if (mem_addr != kOptr) { return false; }
+                        other_options.fill(0x00);
+                    }
                     for (std::size_t i = 0; i < n; ++i) { memWriteByte(mem_addr + i, d[1 + i]); }
                     busy_until_ms = now_ms + 5;
                     resp.push_back(kAck);
@@ -377,7 +400,7 @@ void testDockScenarios() {
         sim.strap_addr = 0x50; sim.programStrap(1);
         auto wrong = makeImage(4, 0x0100, 1024);
         std::memcpy(sim.flash.data(), wrong.data(), wrong.size());
-        sim.optr_latched = Stm32An4221Flasher::kOptrBoot0Pin;  // had a first flash
+        sim.optr_latched = kOptrBoot0Pin;  // had a first flash
         sim.powered = true; sim.applyPowerOnReset();
         SmartAdapterIdentity id{}; SyncReport rep{};
         CHECK(proxy.discoverAndSync(id, rep));
@@ -392,7 +415,7 @@ void testDockScenarios() {
         SmartAdapterProxy proxy(sim, fl, store);
         sim.strap_addr = 0x50; sim.programStrap(1);
         sim.flash[0] = 0x00;  // garbage, not a CBFW image
-        sim.optr_latched = Stm32An4221Flasher::kOptrBoot0Pin;
+        sim.optr_latched = kOptrBoot0Pin;
         sim.powered = true; sim.applyPowerOnReset();
         SmartAdapterIdentity id{}; SyncReport rep{};
         CHECK(proxy.discoverAndSync(id, rep));
@@ -408,7 +431,7 @@ void testDockScenarios() {
         SmartAdapterProxy proxy(sim, fl, store);
         sim.strap_addr = 0x50; sim.programStrap(1);
         sim.flash[0] = 0x01;             // "app" present
-        sim.optr_latched = Stm32An4221Flasher::kOptrBoot0Pin;
+        sim.optr_latched = kOptrBoot0Pin;
         sim.powered = true; sim.applyPowerOnReset();
         sim.app_running = false;         // but wedged: mailbox dead
         SmartAdapterIdentity id{}; SyncReport rep{};
@@ -449,6 +472,65 @@ void testDockScenarios() {
         CHECK(rep.action == SyncAction::kNoImage);
         for (int i = 0; i < 16; ++i) { CHECK(sim.flash[i] == 0xFF); }  // untouched
     }
+}
+
+void testOptionBytesKeepEverythingButBootSel() {
+    SimG031 sim;
+    const auto before = sim.other_options;
+    auto img = makeImage(1, 0x0100, 3819);  // not a multiple of 8, like the real images
+    Stm32An4221Flasher fl(sim);
+    CHECK(fl.flashAndVerify(img.data(), img.size()) == FlashStatus::kOk);
+    CHECK(sim.optr_latched == kOptrBoot0Pin);
+    CHECK(sim.other_options == before);
+
+    SimG031 protected_chip;
+    protected_chip.optr_latched = 0xFFFFFEBBU;  // RDP level 1
+    Stm32An4221Flasher fl2(protected_chip);
+    CHECK(fl2.flashAndVerify(img.data(), img.size()) != FlashStatus::kOk);
+    CHECK(protected_chip.optr_latched == 0xFFFFFEBBU);
+}
+
+void testFailedFlashIsNotRepeatedByThePoll() {
+    SimG031 sim;
+    sim.programStrap(1);
+    sim.app_starts = false;
+    OneImageStore store; store.brand = 1; store.img = makeImage(1, 0x0100, 2048);
+    Stm32An4221Flasher fl(sim);
+    SmartAdapterProxy proxy(sim, fl, store);
+    SmartAdapterIdentity id{}; SyncReport rep{};
+    CHECK(!proxy.discoverAndSync(id, rep));
+    const int first = sim.mass_erases;
+    CHECK(first >= 1);
+    for (int poll = 0; poll < 10; ++poll) {
+        CHECK(!proxy.discoverAndSync(id, rep));
+        CHECK(rep.action == SyncAction::kFailed);
+    }
+    CHECK(sim.mass_erases == first);
+    proxy.allowFlashRetry();                 // the user asked for it
+    CHECK(!proxy.discoverAndSync(id, rep));
+    CHECK(sim.mass_erases > first);
+
+    sim.eeprom_read_ok = false;              // taken off
+    CHECK(!proxy.discoverAndSync(id, rep));
+    sim.eeprom_read_ok = true;               // docked again, now healthy
+    sim.app_starts = true;
+    CHECK(proxy.discoverAndSync(id, rep));
+    CHECK(id.brand_code == 1);
+}
+
+void testBriefSilenceDoesNotEraseTheAdapter() {
+    SimG031 sim;
+    sim.programStrap(1);
+    OneImageStore store; store.brand = 1; store.img = makeImage(1, 0x0100, 2048);
+    Stm32An4221Flasher fl(sim);
+    SmartAdapterProxy proxy(sim, fl, store);
+    SmartAdapterIdentity id{}; SyncReport rep{};
+    CHECK(proxy.discoverAndSync(id, rep));
+    const int erases = sim.mass_erases;
+    sim.deaf_identity_reads = 2;
+    CHECK(proxy.discoverAndSync(id, rep));
+    CHECK(rep.action == SyncAction::kKeptCurrent);
+    CHECK(sim.mass_erases == erases);
 }
 
 void testNoAdapter() {
@@ -554,6 +636,9 @@ int main() {
     testExhaustivePowerLoss();
     testDiscoverSync();
     testDockScenarios();
+    testOptionBytesKeepEverythingButBootSel();
+    testFailedFlashIsNotRepeatedByThePoll();
+    testBriefSilenceDoesNotEraseTheAdapter();
     testNoAdapter();
     testBlankEepromAsksOnce();
     testProgressAndOutputsOffDuringFlash();

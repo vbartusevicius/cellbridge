@@ -3,12 +3,11 @@
 #
 # HARDENED MECHANICAL & ELECTRICAL INTEGRATION (Zero PCB Stress!):
 #   1. Mechanical: Each OEM terminal block is CLAMPED inside a 2-piece bolted adapter cartridge
-#      (Upper Dock Carrier + Lower Brand Battery Rail Shoe fastened by 4x M3 bolts into heat-set inserts)
+#      (dock carrier and rail shoe, 4x M3x12 from the dock side into inserts in the shoe, with a clamp plate across the block)
 #      with solid 4 mm plastic backstop ribs behind the terminal housing so 100% of pack slam & pull-out
 #      force transfers into the enclosure walls — NEVER into the PCB.
 #   2. Electrical Power (B+, B-): Short (35 mm) flexible 14 AWG (2.5 mm^2) silicone pigtails solder from
-#      the OEM terminal spade tabs into heavy Ø 2.4 mm plated solder cups P1/P2 WITH built-in PCB
-#      wire-weave strain-relief holes on each Adapter PCB.
+#      the OEM terminal spade tabs into the 2.4 mm plated holes P1/P2; cable ties hold them to the clamp plate.
 #   3. Electrical Signals (COM, TH, ID, C1-C4, HV_WAKE): 22-24 AWG silicone harness terminates in a
 #      24 AWG silicone signal wires soldered into J2 of the adapter PCB (a mated JST-XH plug is too tall).
 #
@@ -54,7 +53,7 @@ vendor_connectors:
     current_rating_a: 35
     blade_pitch_mm: "5-blade M18 tool block (outer B+/B- 42.0 mm)"
     rail_profile_mm: "Male outward T-rails: 54.4 mm over tongues, 46.9 mm neck, 3.9 mm lip gap, 2.5 mm tongue (researched CAD; caliper-verify)"
-    pocket_opening_mm: "45.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
+    pocket_opening_mm: "39.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.40)"
     order_from: ["Milwaukee OEM Parts (eReplacementParts / PowerToolSpares)", "AliExpress / eBay 'Milwaukee M18 5-pin battery terminal connector'"]
     est_unit_price_eur: 3.40
@@ -72,7 +71,7 @@ vendor_connectors:
     current_rating_a: 30
     blade_pitch_mm: "5-blade HiKOKI slide block (outer B+/B- 44.0 mm)"
     rail_profile_mm: "Male outward T-rails (open-ended for BSL36B18 8Ah): ~52.0 mm over tongues, 45.0 mm neck, 3.8 mm lip gap (ESTIMATED; caliper-verify)"
-    pocket_opening_mm: "46.0 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
+    pocket_opening_mm: "37.5 x 14.5 mm clamped pocket w/ 4 mm rear backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.60)"
     order_from: ["HiKOKI OEM Spare Parts (hikoki-powertools.eu)", "AliExpress / eBay 'Hitachi HiKOKI 18V 36V battery terminal block'"]
     est_unit_price_eur: 3.60
@@ -90,7 +89,7 @@ vendor_connectors:
     current_rating_a: 30
     blade_pitch_mm: "8-contact DeWalt XR/FlexVolt block (outer B+/B- 46.0 mm)"
     rail_profile_mm: "Female inward C-channel rails: 46.6 mm outer channel, 40.6 mm slot opening, 3.1 mm lip, 2.9 mm depth + 3.5 mm latch pocket (researched CAD; caliper-verify)"
-    pocket_opening_mm: "48.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop + FlexVolt slide-switch boss"
+    pocket_opening_mm: "38.0 x 15.0 mm clamped pocket w/ 4 mm rear backstop + FlexVolt slide-switch boss"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 4.50)"
     safety_note: "Mechanical slide-switch interlock boss in lower shoe + Omron D2F-01F switch (rod, 0.4 x 4.0 x 5 mm spring, cap; two M2 x 12 pins) wired to J3 MUST verify 20V vs 60V mode before energizing C1-C4!"
     order_from: ["DeWalt ServiceNet (servicenet.dewalt.com)", "Amazon / eBay 'DeWalt N438683 FlexVolt terminal block'"]
@@ -109,12 +108,12 @@ vendor_connectors:
     current_rating_a: 25
     blade_pitch_mm: "Dyson V7/V8 barrel spades (16.5 mm heavy power spacing + 2 signal blades)"
     rail_profile_mm: "Dyson V7/V8 bayonet collar: 33x36 mm bore inside 46x48 mm reinforced sleeve (V10/V11/V15 use different lower shoe; caliper-verify)"
-    pocket_opening_mm: "28.0 x 14.0 mm clamped pocket w/ 4 mm backstop"
+    pocket_opening_mm: "26.0 x 14.0 mm clamped pocket w/ 4 mm backstop"
     caliper_verify_status: "PENDING_PHYSICAL_PART (~EUR 3.10)"
     order_from: ["AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'", "eBay 'Dyson V7 V8 replacement battery dock connector'"]
     est_unit_price_eur: 3.10
     lead_time_days: 10
-    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (B2B-XH-A), J3 (B7B-XH-A 6S Probe)"
+    adapter_pcb_ref: "P1 (B+), P2 (B-), J2 (2 wires), J3 (7 wires, 6S probe), all soldered into the holes"
 
   - adapter_id: "universal_base_dock"
     brand: "CellBridge Base <-> Adapter Universal 18P Vertical I2C + 0-70V Dock (All 5 Adapters)"
@@ -132,15 +131,15 @@ vendor_connectors:
     adapter_pcb_ref: "Base J1 / Adapter J1"
 
   - adapter_id: "adapter_clamp_hardware"
-    brand: "Hardened 2-Piece Adapter Clamp Fasteners & 14AWG Silicone Pigtail Kit (Per Adapter)"
-    part_role: "4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black Silicone Wire + 24AWG Silicone Signal Wires"
-    oem_mpn: "RUTHEX-M3S + DIN912-M3x12-A2 + 14AWG-SIL-200C"
+    brand: "Screws and wires of one adapter"
+    part_role: "4x M3x12 cap screw, 4x M3x5.7 heat-set insert, 4x M2.5x6 screw for plastic (board), 2x cable tie 2.5 mm, 60 mm of 14 AWG silicone wire red and black, 60 mm of 24 AWG silicone wire per signal"
+    oem_mpn: "DIN912-M3x12-A2 + RUTHEX-M3x5.7 + DIN7981-M2.5x6 + 14AWG-SIL-200C"
     alt_mpns: ["CNC Kitchen M3 Standard"]
     pins: 0
     pinout: ["Clamps Upper Carrier <-> Lower Brand Shoe around OEM terminal block; flexible silicone pigtails isolate PCB from shock"]
     voltage_rating_v: 600
     current_rating_a: 32
-    blade_pitch_mm: "4x M3 clamp bolt pattern at X=+/-36.0 mm, Y=+/-24.0 mm"
+    blade_pitch_mm: "4x M3 clamp screw pattern at X=+/-37.0 mm, Y=+/-25.0 mm"
     order_from: ["3DJake / Amazon (Ruthex M3)", "any 24 AWG silicone wire"]
     est_unit_price_eur: 1.45
     lead_time_days: 5
@@ -148,8 +147,8 @@ vendor_connectors:
 
   - adapter_id: "base_display_dc_and_ip54_sealing_kit"
     brand: "CellBridge Rev B Base HandFit Modules (2.4in IPS LCD + 5A DC Jack + Complete IP54 Workshop Sealing Kit)"
-    part_role: "2.4-inch 240x320 SPI IPS TFT LCD (GMT024-08-SPI8P ST7789, 8-pin 2.54mm) + CUI PJ-002AH 5A DC Jack + Clear PC LCD Lens (52.2x40.0x0.75mm, fits 52.56x40.32x1.20mm recess) + Die-Cut 0.45mm 3M VHB Closed-Cell LCD Foam Gasket + 0.30mm TPU Button Slot Membrane + 2x Bumper Latch-Slot TPU Seals (13x6x0.3mm) + Tethered USB-C & 5.5x2.1mm DC Silicone Bungs"
-    oem_mpn: "GMT024-08-SPI8P + CUI PJ-002AH + PC-LENS-52.2x40.0x0.75 + VHB-LCD-GASKET-0.45 + TPU-SEALS-REV-B"
+    part_role: "2.4-inch 240x320 SPI IPS TFT LCD (GMT024-08-SPI8P ST7789, 8-pin 2.54mm) + CUI PJ-002AH 5A DC Jack + Clear PC LCD Lens (52.2x40.0x0.75mm, fits 52.56x40.32x1.20mm recess) + Die-Cut 0.45mm 3M VHB Closed-Cell LCD Foam Gasket + Tethered USB-C & 5.5x2.1mm DC Silicone Bungs"
+    oem_mpn: "GMT024-08-SPI8P + CUI PJ-002AH + PC-LENS-52.2x40.0x0.75 + VHB-LCD-GASKET-0.45"
     alt_mpns: ["Waveshare SKU 18366 (2.4in ST7789 SPI dual-source)", "DigiKey CP-002AH-ND", "LCSC C27438 1x8 socket (113k stk)"]
     pins: 8
     pinout: ["J4 LCD (GMT024-08 1:1): 1:GND, 2:VCC(3.3V), 3:SCL, 4:SDA, 5:RST, 6:DC, 7:CS, 8:BL", "J5 DC: +12..24V (5A), GND"]
@@ -159,4 +158,19 @@ vendor_connectors:
     order_from: ["AliExpress / Amazon / Waveshare (2.4in SPI IPS ST7789)", "Mouser / DigiKey (CUI PJ-002AH 5A & silicone port plugs)"]
     est_unit_price_eur: 4.80
     lead_time_days: 7
-    adapter_pcb_ref: "J4 / J5 / Lid Bezel & Button Slots"
+    adapter_pcb_ref: "J4 / J5 / Lid Bezel"
+
+  - adapter_id: "base_fasteners"
+    brand: "Screws and display wires of the base"
+    part_role: "4x M3x16 (lid), 4x M3x6 (base board), 4x M2x5 (display), all cutting their own thread in plastic; 8x 60 mm of 26 AWG silicone wire (display to J4)"
+    oem_mpn: "M3x16 + M3x6 + M2x5 pan head, thread-forming for plastic"
+    alt_mpns: ["machine screws M3x16, M3x6, M2x5 (pan head, at most 6 mm head diameter)"]
+    pins: 0
+    pinout: ["GMT024-08 1..8 to J4 1..8, straight through"]
+    voltage_rating_v: 0
+    current_rating_a: 0
+    blade_pitch_mm: "lid screws at X=+/-47.7, Y=+/-28.2 mm; board X=+/-39, Y=+/-23 mm"
+    order_from: ["any screw shop", "any 26 AWG silicone wire"]
+    est_unit_price_eur: 0.60
+    lead_time_days: 5
+    adapter_pcb_ref: "Mechanical"

@@ -4,8 +4,8 @@
      Straight-Down (-Z) Vertical Drop-In Stack:
        [TOP]    2.4" IPS LCD Console Lid + Hidden LEDs + C-Buttons
        [MID-1]  Signal Orange Drop Bumper + 4L Base PCB (w/ downward 2x9 gold pins!)
-       [MID-2]  Base Tray (4 corner guide sockets + dual +/-X snap latches)
-       [MID-3]  Brand Adapter Cartridge (4 guide pins + upward 2x9 socket + Adapter PCB)
+       [MID-2]  Base Tray (3 guide sockets, 3 stops against reversed docking)
+       [MID-3]  Brand Adapter (3 guide posts, 2x9 socket, adapter board, terminal clamp)
        [BOTTOM] Cordless Battery Pack sitting flat on the bench
   2. cellbridge_adapters_sheet.png/.svg  — TRUE 3D Shaded Studio Gallery of ALL 5
      Brand Adapters FLIPPED VENDOR-SIDE UP (vendor-specific slide rails, brass blades,
@@ -30,7 +30,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts
+from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts, build_terminal_clamp
 from board_model import board_items
 from enclosure import (
     LCD_ACTIVE_H,
@@ -140,6 +140,7 @@ def generate_stack_assembly_sheet() -> None:
     H = float(spec["mechanical"]["enclosure_mm"]["height"])
     parts = build_base_parts(spec)
     mak_upper, mak_lower = build_adapter_parts(ADAPTER_SPECS[0])
+    mak_clamp = build_terminal_clamp(ADAPTER_SPECS[0])
     batt_body, batt_teal = _mock_battery_pack(z_top=-29.0)
     lcd_scr = _lcd_screen_solid(H)
     mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.50)
@@ -153,6 +154,7 @@ def generate_stack_assembly_sheet() -> None:
     exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
     exploded_assy.add(mak_upper.translate((0, 0, -14)), name="05a_Makita_Adapter_Upper_Dock_Carrier")
     exploded_assy.add(_adapter_pcb_solid().translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
+    exploded_assy.add(mak_clamp.translate((0, 0, -21)), name="05c_Makita_Adapter_Terminal_Clamp")
     exploded_assy.add(mak_lower.translate((0, 0, -26)), name="06_Makita_Adapter_Lower_Bolted_Rail_Shoe")
     exploded_assy.add(batt_body.translate((0, 0, -48)), name="07_Cordless_Battery_Pack_Ref")
     exploded_assy.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
@@ -166,8 +168,9 @@ def generate_stack_assembly_sheet() -> None:
         RenderItem(parts["cellbridge_base_tray"].translate((0, 0, 14)), COL_TRAY, spec=0.25),
         RenderItem(mak_upper.translate((0, 0, -16)), COL_ADAPTER, spec=0.28),
         *board_items("adapter_makita_lxt", ADAPTER_PCB_BACK_Z - 52),
-        RenderItem(mak_lower.translate((0, 0, -68)), COL_SHOE, spec=0.25),
-        RenderItem(mak_blades.translate((0, 0, -68)), COL_GOLD, spec=0.55),
+        RenderItem(mak_clamp.translate((0, 0, -58)), COL_ORANGE, spec=0.20),
+        RenderItem(mak_lower.translate((0, 0, -72)), COL_SHOE, spec=0.25),
+        RenderItem(mak_blades.translate((0, 0, -72)), COL_GOLD, spec=0.55),
         RenderItem(batt_body.translate((0, 0, -94)), COL_BATTERY, spec=0.18),
         RenderItem(batt_teal.translate((0, 0, -94)), COL_BATT_TEAL, spec=0.25),
     ]
@@ -191,7 +194,7 @@ def generate_stack_assembly_sheet() -> None:
     _draw_header(
         canvas,
         "CellBridge Rev B — True 3D Shaded Straight-Down (-Z) Vertical Drop-In Stack",
-        "ZERO horizontal sliding across pins! 4 tapered corner guide posts align +/-0.15mm before 2x9 (18P) gold pins engage -> dual +/-X snap latches CLICK locked.",
+        "Three guide posts enter the bay 1 mm before the 18 pins touch. Turned round, the adapter rests on three stops and no pin touches.",
     )
     draw = ImageDraw.Draw(canvas)
 
@@ -203,10 +206,10 @@ def generate_stack_assembly_sheet() -> None:
         (180, "1. Drop Bumper", "TPU frame around the closed console", COL_ORANGE, 206),
         (300, "2. Top Console Lid", "2.4\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 326),
         (415, "3. Base PCB", "4 layers, 2x9 dock pins on the underside", COL_PCB_GREEN, 441),
-        (535, "4. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches", COL_TRAY, 561),
-        (640, "5. Adapter Upper Carrier", "4 Guide Pins + Passive Notches", COL_ADAPTER, 666),
+        (535, "4. Base Tray", "3 guide sockets, 3 stops", COL_TRAY, 561),
+        (640, "5. Adapter Upper Carrier", "3 guide posts, 4x M3x12 from the top", COL_ADAPTER, 666),
         (755, "6. Adapter PCB", "STM32G031, 2x9 socket, soldered wires", COL_PCB_GREEN, 781),
-        (860, "7. Adapter Lower Shoe", "Brand rails + clamped terminal block", COL_SHOE, 886),
+        (860, "7. Adapter Lower Shoe", "Terminal clamp (orange), brand rails", COL_SHOE, 886),
         (1000, "8. Cordless Battery Pack", "Stands flat on the bench", COL_BATTERY, 1026),
     ]
     for cy, heading, sub, rgb, target_y in callouts:
@@ -219,17 +222,17 @@ def generate_stack_assembly_sheet() -> None:
 
     # Right card
     draw.rounded_rectangle([896, 92, 1496, 1216], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
-    draw.text((916, 106), "B. LOCKED WORKING STACK (TOP-DOWN VIEW)", fill=(15, 23, 42), font=_load_font(15, bold=True))
+    draw.text((916, 106), "B. WORKING STACK (TOP-DOWN VIEW)", fill=(15, 23, 42), font=_load_font(15, bold=True))
     canvas.paste(img_lck, (906, 140))
     # Mating mechanism summary box
     draw.rounded_rectangle([916, 1052, 1476, 1196], radius=10, fill=(241, 245, 249), outline=(148, 163, 184), width=1)
     lines = [
-        "HOW THE PINNED CONNECTOR MATES SAFELY:",
-        "  • Motion is 100% straight-down (-Z) — ZERO lateral pin shear!",
-        "  • 4 corner guide posts engage ~4.3 mm BEFORE the 18 pins touch.",
-        "  • Dual spring-click push-release latches live on the BASE TRAY;",
-        "    all adapters stay 100% rigid with passive recessed catch notches.",
-        "  • Squeeze the Base Tray's +/-X buttons to swap adapters in 1 sec.",
+        "HOW THE BASE DOCKS:",
+        "  • Straight down onto the adapter; it fits one way round only.",
+        "  • 3 guide posts enter the bay 1 mm before the 18 pins touch.",
+        "  • Turned round, 3 stops hold it 1 mm before the pins.",
+        "  • No latch in this version: pins and weight hold the base.",
+        "  • Lift it straight up to change the adapter.",
     ]
     for idx, ln in enumerate(lines):
         draw.text((930, 1062 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))
@@ -289,7 +292,7 @@ def generate_adapters_sheet() -> None:
         canvas.paste(img, (x0 + 12, y0 + 58))
         draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/{aspec.slug}/", fill=(71, 85, 105), font=_load_font(11))
 
-    # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Passive Notches + 2x9 Gold Socket!
+    # 6th Tile: Universal Base-Mating Side (+Z UP) with the guide posts and the 2x9 socket
     x0 = 28 + 2 * (tile_w + 20)
     y0 = 96 + 1 * (tile_h + 22)
     mak_up, mak_lo = build_adapter_parts(ADAPTER_SPECS[0])
@@ -301,7 +304,7 @@ def generate_adapters_sheet() -> None:
     img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
     draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)
     draw.text((x0 + 16, y0 + 12), "6. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
-    draw.text((x0 + 16, y0 + 34), "4 Guide Pins + 4/6mm Keys + Passive Notches + 2x9 Socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
+    draw.text((x0 + 16, y0 + 34), "3 guide posts, 3 notches for the stops, 2x9 socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
     canvas.paste(img6, (x0 + 12, y0 + 58))
     draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on ALL 5 brand adapters!", fill=(2, 132, 199), font=_load_font(11, bold=True))
 
@@ -330,7 +333,7 @@ def generate_enclosure_sheet() -> None:
             -46.0, 38.0,
         ),
         (
-            "2. BASE TRAY UNDERSIDE (Dual Spring-Click Push-Release Latches + 2x9 Port)",
+            "2. BASE TRAY UNDERSIDE (guide sockets, stops, 2x9 port)",
             [RenderItem(parts["cellbridge_base_tray"].rotate((0, 0, 0), (1, 0, 0), 180.0), COL_TRAY, spec=0.28)],
             -46.0, 36.0,
         ),

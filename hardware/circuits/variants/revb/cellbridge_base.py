@@ -1,7 +1,9 @@
 """Base board: ESP32-S3 controller, 12-24 V and USB supplies, 0-70 V pack front end and the 18-pin adapter dock."""
 
 from parts import (
+    block,
     cap,
+    clamp_bat54s,
     connect,
     diode,
     diode_1n4148w,
@@ -17,13 +19,7 @@ from parts import (
 )
 
 
-def _bat54s(ref: str, low: str, high: str, middle: str) -> None:
-    """Clamps `middle` between `low` and `high`."""
-    pins = [("1", "A1"), ("2", "K2"), ("3", "K1/A2")]
-    part = make_part("BAT54S", ref, "BAT54S", "Package_TO_SOT_SMD:SOT-23", pins, mpn="BAT54S", lcsc="C7420333")
-    connect(part, {"1": low, "2": high, "3": middle})
-
-
+@block("mcu")
 def _mcu() -> None:
     # U1 — ESP32-S3-WROOM-1-N16R2, pinout from the module datasheet v1.8; analog inputs use ADC1 only
     esp_pins = [
@@ -150,7 +146,8 @@ def _mcu() -> None:
         )
 
 
-def _power_input_and_rails() -> None:
+@block("input")
+def _barrel_input() -> None:
     # DUAL POWER INPUT (5 V USB-C + 12-24 V 5A Barrel Jack) & 2-RAIL BUCKS
     j5 = make_part(
         "DC_JACK_12_24V",
@@ -195,6 +192,9 @@ def _power_input_and_rails() -> None:
     res("R3", "100k", "Q1_GATE", "GND")
 
     diode("D2", "SS56", anode="VIN_EXT", cathode="VIN_BUS", lcsc="C18199169", mfr="", footprint="Diode_SMD:D_SMA")
+
+@block("usb")
+def _usb_supply_switch() -> None:
     diode("D3", "SS56", anode="VBUS_USB", cathode="VIN_BUS", lcsc="C18199169", mfr="", footprint="Diode_SMD:D_SMA")
 
     # USB 5 V ideal-diode OR: LM74700-Q1 (C2941042, SOT-23-6, 3.2-65 V) driving
@@ -266,10 +266,16 @@ def _power_input_and_rails() -> None:
         },
     )
 
+
+@block("input_sense")
+def _input_voltage_sense() -> None:
     res("R4", "100k", "VIN_BUS", "ADC_VIN_BUS")
     res("R5", "10k", "ADC_VIN_BUS", "GND")
     cap("C4", "100nF", "ADC_VIN_BUS", "GND")
 
+
+@block("buck5")
+def _buck_5v() -> None:
     # U2 — TPS54360BDDAR (VIN_BUS -> P5V_MAIN, 3.5 A)
     u2 = make_part(
         "TPS54360BDDAR",
@@ -322,7 +328,7 @@ def _power_input_and_rails() -> None:
         "L_10uH",
         "L1",
         "10uH",
-        "Inductor_SMD:L_Sunlord_SWPA5040S",
+        "Inductor_SMD:L_Changjiang_FNR5040S",
         [("1", "1"), ("2", "2")],
         mpn="FNR5040S100MT",
         lcsc="C167967",
@@ -338,6 +344,9 @@ def _power_input_and_rails() -> None:
     cap("C9", "22uF", "P5V_MAIN", "GND", pkg="1206")
     cap("C10", "22uF", "P5V_MAIN", "GND", pkg="1206")
 
+
+@block("buck33")
+def _buck_3v3() -> None:
     # U3 — SY8089AAAC (P5V_MAIN -> P3V3_MAIN, 2 A sync buck)
     u3 = make_part(
         "SY8089AAAC",
@@ -383,6 +392,7 @@ def _power_input_and_rails() -> None:
     cap("C12", "22uF", "P3V3_MAIN", "GND", pkg="1206")
 
 
+@block("usb")
 def _usb() -> None:
     # USB-C PORT (J2) & ESD (U6) -> Direct to ESP32-S3 Native USB!
     j2 = make_part(
@@ -452,8 +462,10 @@ def _usb() -> None:
             "4": "USB_CONN_DM",
         },
     )
+    cap("C36", "100nF", "VBUS_USB", "GND")
 
 
+@block("flash")
 def _snapshot_vault() -> None:
     # U4 — 16 MB SPI NOR SNAPSHOT VAULT & ADAPTER .BIN CACHE (W25Q128JVSIQ Basic)
     u4 = make_part(
@@ -492,6 +504,7 @@ def _snapshot_vault() -> None:
     res("R16", "10k", "FLASH_NCS", "P3V3_MAIN")
 
 
+@block("dock")
 def _adapter_dock() -> None:
     # J1 — UNIVERSAL 18P (2x9) STRAIGHT-DOWN BLIND-MATE I2C + 0-75V DOCK (B.Cu!) Centered dead-center at (0, 0) — 0.000 mm 1:1 pin-for-pin match with all 5 Adapters!
     j1 = make_part(
@@ -568,10 +581,16 @@ def _adapter_dock() -> None:
         },
     )
 
+
+@block("adapter_supply")
+def _adapter_supply_12_24v() -> None:
     # Switched 12-24V/5V Aux Power to Adapter (Pin 12, 1.5A PPTC + -60V/6.2A AO4421 shared w/ Q1 & Q5 -> 2.1x Vds margin!)
     pfet_ao4421("Q6", gate="Q6_G", source="VIN_BUS", drain="ADAPT_VBUS_PRE")
-    res("R24", "10k", "VIN_BUS", "Q6_G")
+    # 100k over 10k: the gate also gets -4.5 V from a 5 V USB supply; DZ4 limits it at 24 V
+    res("R24", "100k", "VIN_BUS", "Q6_G")
     zener_12v("DZ4", anode="Q6_G", cathode="VIN_BUS")
+    # Soft start: without it the capacitors of a HiKOKI or DeWalt adapter pull a 5 V USB supply below 4 V
+    cap("C35", "1uF", "VIN_BUS", "Q6_G")
     res("R25", "10k", "Q6_G", "Q6_G_R")
     npn_mmbt5551("Q7", base="Q7_B", emitter="GND", collector="Q6_G_R")
     res("R26", "10k", "ADAPT_VBUS_EN", "Q7_B")
@@ -594,6 +613,9 @@ def _adapter_dock() -> None:
         },
     )
 
+
+@block("adapter_3v3")
+def _adapter_supply_3v3() -> None:
     # Switched 3.3 V Logic Power to Adapter (Pin 13, lets Base hard power-cycle any wedged adapter!)
     pfet_ao3401a("Q8", gate="Q8_G", source="P3V3_MAIN", drain="ADAPT_3V3")
     res("R51", "10k", "P3V3_MAIN", "Q8_G")
@@ -602,16 +624,19 @@ def _adapter_dock() -> None:
     cap("C14", "100nF", "ADAPT_3V3", "GND")
 
 
+@block("pack_input")
 def _pack_front_end() -> None:
-    # 0-70 V HV FRONT-END (125V FUSE, 70V/113V TVS, 150V HV FETs, 10 mOhm KELVIN INA228, HIGH-SIDE PACK VOLTAGE SENSE, TLC555 CMOS 24.2 ms PULSE-IR LOAD w/ 5V LEVEL-SHIFT, & SAFE WAKE)
+    # 0-70 V HV FRONT-END (250V FUSE, 70V/113V TVS, 150V HV FETs, 10 mOhm KELVIN INA228, HIGH-SIDE PACK VOLTAGE SENSE, TLC555 CMOS 5.2 ms PULSE-IR LOAD w/ 5V LEVEL-SHIFT, & SAFE WAKE)
+    # The base takes at most 2 A for 5.2 ms (0.02 A2s) from the pack. The fuse opens at 13.4 A2s, before the copper from
+    # the dock pins does.
     f1 = make_part(
-        "FUSE_15A",
+        "FUSE_2A",
         "F1",
-        "15A_125V",
+        "2A_250V",
         "Fuse:Fuse_2512_6332Metric",
         [("1", "1"), ("2", "2")],
-        mpn="JFC2410-2150TS",
-        lcsc="C136393",
+        mpn="JFC2410-1200TS",
+        lcsc="C136382",
         mfr="JDT Fuse",
     )
     connect(
@@ -671,6 +696,9 @@ def _pack_front_end() -> None:
     res("R18", "4.7k", "I2C0_SCL", "P3V3_MAIN")
     res("R53", "10k", "INA_ALERT_N", "P3V3_MAIN")
 
+
+@block("pack_sense")
+def _pack_voltage_sense() -> None:
     # High-side switched 0-70 V Pack Voltage Sense Divider (150V P-FET SI2325DS >> 113V TVS clamp!)
     fet(
         "Q3",
@@ -692,9 +720,12 @@ def _pack_front_end() -> None:
     res("R61", "30k", "HV_DIV_MID", "ADC_PACK_V")
     res("R55", "2k", "ADC_PACK_V", "GND")
     cap("C16", "10nF", "ADC_PACK_V", "GND")
-    _bat54s("D6", "GND", "P3V3_MAIN", "ADC_PACK_V")
+    clamp_bat54s("D6", "GND", "P3V3_MAIN", "ADC_PACK_V")
 
-    # U5 — TLC555IDR CMOS Rail-to-Rail (4.95V VOH) Hardware 24.2 ms Pulse-IR Safety Monostable!
+
+@block("pulse_timer")
+def _pulse_timer() -> None:
+    # U5 — TLC555IDR CMOS Rail-to-Rail (4.95V VOH) Hardware 5.2 ms Pulse-IR Safety Monostable!
     # Q13 (2N7002) level-shifts 3.3V PULSE_TRIG -> full 5V->0V edge across C19 so NE555_TRIG dips to ~0V (<< 1.67V)!
     u5 = make_part(
         "TLC555IDR",
@@ -735,7 +766,7 @@ def _pack_front_end() -> None:
     res("R62", "10k", "P5V_MAIN", "TRIG_5V_INV")
     res("R27", "100k", "P5V_MAIN", "NE555_TRIG")
     cap("C19", "10nF", "NE555_TRIG_SRC", "NE555_TRIG")
-    _bat54s("D7", "GND", "P5V_MAIN", "NE555_TRIG")
+    clamp_bat54s("D7", "GND", "P5V_MAIN", "NE555_TRIG")
     # Hardware min repeat time (crashed-firmware protection): while NE555_OUT is high,
     # Q19 holds PULSE_BUSY_N discharged; it recharges through R_off 220k/C_off 1uF for
     # ~0.5 s AFTER the pulse ends (100k*10uF, recharge to Q18 Vth ~2.1 V), so Q18 blocks
@@ -751,6 +782,9 @@ def _pack_front_end() -> None:
     res("R28", "4.7k", "P5V_MAIN", "NE555_RC")
     cap("C20", "1uF", "NE555_RC", "GND")
 
+
+@block("pulse_load")
+def _pulse_load() -> None:
     # F3 fix: SUD15N15-95 only characterises RDS(on) at Vgs=6 V and Vth can reach 4 V,
     # leaving the 5 V TLC555 drive unproven at 2 A/70 V. AOD2544 (C485688) is a true
     # logic-level 150 V FET: 66 mohm @ Vgs=4.5 V rated, Vth <= 2.7 V, +/-20 V gate.
@@ -781,6 +815,9 @@ def _pack_front_end() -> None:
     for rname in ("R35", "R36", "R37", "R38", "R68", "R69", "R70", "R71"):
         res(rname, "300R 2W SR", "PACK_POS", "LOAD_SW_NODE", pkg="2512")
 
+
+@block("wake")
+def _wake() -> None:
     # Safe CC Wake Stage (K1 switches <=24 V VIN_BUS -> Q5 -60V/6.2A AO4421 -> 300R 2W (1.7 W into a dead short at 24 V) -> US1M 1000V -> PACK_POS!)
     # KiCad 10 Relay_DPDT_Omron_G6K-2F-Y pad numbers: A1(COIL+), A2(COIL-), 11/12/14(COM1/NC1/NO1), 21/22/24(COM2/NC2/NO2)
     k1 = make_part(
@@ -819,7 +856,7 @@ def _pack_front_end() -> None:
 
     diode("D8", "SS56", anode="WAKE_K1_OUT", cathode="WAKE_PRE", lcsc="C18199169", mfr="", footprint="Diode_SMD:D_SMA")
     pfet_ao4421("Q5", gate="Q_WAKE_G", source="WAKE_PRE", drain="WAKE_SW")
-    res("R56", "10k", "WAKE_PRE", "Q_WAKE_G")
+    res("R56", "100k", "WAKE_PRE", "Q_WAKE_G")
     zener_12v("DZ3", anode="Q_WAKE_G", cathode="WAKE_PRE")
     res("R57", "10k", "Q_WAKE_G", "Q5_G_R")
     npn_mmbt5551("Q12", base="Q12_B", emitter="GND", collector="Q5_G_R")
@@ -829,7 +866,8 @@ def _pack_front_end() -> None:
     diode_us1m("D11", anode="WAKE_DIODE_IN", cathode="PACK_POS")
 
 
-def _console() -> None:
+@block("console")
+def _display() -> None:
     # COMPACT CONSOLE UI: 2.4" SPI IPS LCD (J4, GMT024-08-SPI8P 1:1 Pinout!), 1-PIN ADC1 3-BUTTON LADDER (SW1-3), 3x HIDDEN SK6805 RGB LEDs (LED1-3)
     j4 = make_part(
         "LCD_SPI_8P",
@@ -856,6 +894,9 @@ def _console() -> None:
     )
     res("R45", "10k", "LCD_CS_N", "P3V3_MAIN")
 
+
+@block("buttons")
+def _buttons() -> None:
     # 1-Pin ADC1 Multi-Button Resistor Ladder (10k PU + 100nF + SW1=2.2k / SW2=6.8k / SW3=22k)
     res("R40", "10k", "P3V3_MAIN", "BTN_ADC")
     cap("C22", "100nF", "BTN_ADC", "GND")
@@ -880,6 +921,9 @@ def _console() -> None:
         )
         res(r_ref, r_val, sw_node, "GND")
 
+
+@block("leds")
+def _leds() -> None:
     # 3x Tightly Grouped Hidden-Under-Plastic SK6805-EC20 RGB LEDs (6.0 mm pitch!)
     res("R44", "330R", "LED_RGB_DIN", "LED1_DIN")
     led_in = "LED1_DIN"
@@ -912,6 +956,9 @@ def _console() -> None:
         cap(f"C{29 + idx}", "100nF", "P5V_MAIN", "GND")
         led_in = led_out
 
+
+@block("misc")
+def _mounting_holes() -> None:
     # 4x M3 Grounded Mechanical Mounting Holes (78.0 x 46.0 mm pitch)
     for i in range(1, 5):
         mh = make_part(
@@ -934,12 +981,25 @@ def _console() -> None:
 
 def build() -> None:
     _mcu()
-    _power_input_and_rails()
+    _barrel_input()
+    _usb_supply_switch()
+    _input_voltage_sense()
+    _buck_5v()
+    _buck_3v3()
     _usb()
     _snapshot_vault()
     _adapter_dock()
+    _adapter_supply_12_24v()
+    _adapter_supply_3v3()
     _pack_front_end()
-    _console()
+    _pack_voltage_sense()
+    _pulse_timer()
+    _pulse_load()
+    _wake()
+    _display()
+    _buttons()
+    _leds()
+    _mounting_holes()
 
 
 NET_CLASSES = {

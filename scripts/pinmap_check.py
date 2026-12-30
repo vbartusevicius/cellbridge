@@ -98,7 +98,7 @@ PAD = {  # TSSOP-20 pad -> (port, pin)  per DS12992 Table 12
     17: ("A", 12), 18: ("A", 13), 19: ("A", 14), 20: ("B", 6),
 }
 EXPECTED = {  # net -> U1 pad, r3 boards: pad10 (PA3) = pull-up only everywhere
-    "makita_lxt":   {"MAK_TH": 7, "MAK_SPU_EN": 10},
+    "makita_lxt":   {"MAK_TH_MCU": 7, "MAK_SPU_EN": 10},
     "milwaukee_m18": {"MIL_TH_ID": 7, "MIL_RXD": 8, "MIL_TXD": 9},
     "hikoki_multivolt": {"HIK_T_NTC": 7, "HIK_LD_DATA_MCU": 9, "BST_EN": 11},
     "dewalt_20v_60v": {"ADC_C1": 7, "ADC_C2": 8, "ADC_C3": 9, "ADC_C4": 18,

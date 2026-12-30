@@ -1,22 +1,21 @@
-// STM32G031F8P6 bare-metal IAdapterHal: I2C1 slave @0x60 (PB6/PB7, same pins
+// STM32G031F8P6 IAdapterHal: I2C1 slave @0x60 (PB6/PB7, same pins
 // the AN4221 ROM loader uses), ADC cell taps + NTC, GPIO outputs, TIM2 1 kHz
 // tick, USART2 vendor line. IWDG is armed/fed by main.cpp.
-#include "stm32g031.h"
 #include "hal_stm32.h"
+#include "stm32g031xx.h"
 
 #ifndef ADAPTER_BRAND
 #define ADAPTER_BRAND 0
 #endif
 
 #include <cstddef>
-#include <cstring>
 
 volatile uint32_t g_ms;
-cellbridge::adapter::AdapterCore* g_core;
+cellbridge::adapter::I2cMailbox* g_mailbox;
 
 namespace {
 
-Gpio* portOf(uint8_t port) {
+GPIO_TypeDef* portOf(uint8_t port) {
     switch (port) {
         case 0: return GPIOA;
         case 1: return GPIOB;
@@ -25,41 +24,28 @@ Gpio* portOf(uint8_t port) {
 }
 
 void gpioOutputLow(const apins::GpioRef& g) {   // open-drain-safe: write 0 first
-    Gpio* p = portOf(g.port);
+    GPIO_TypeDef* p = portOf(g.port);
     p->BRR = 1U << g.pin;                       // drive low BEFORE enabling
     p->MODER = (p->MODER & ~(3UL << (g.pin * 2U))) | (1UL << (g.pin * 2U));
 }
 void gpioInput(const apins::GpioRef& g, bool pullup) {
-    Gpio* p = portOf(g.port);
+    GPIO_TypeDef* p = portOf(g.port);
     p->MODER &= ~(3UL << (g.pin * 2U));
     p->PUPDR = (p->PUPDR & ~(3UL << (g.pin * 2U))) |
                (static_cast<uint32_t>(pullup ? 1U : 0U) << (g.pin * 2U));
 }
 void gpioAnalog(const apins::GpioRef& g) {
-    Gpio* p = portOf(g.port);
+    GPIO_TypeDef* p = portOf(g.port);
     p->MODER |= (3UL << (g.pin * 2U));
     p->PUPDR &= ~(3UL << (g.pin * 2U));
 }
 void gpioSet(const apins::GpioRef& g, bool on) {
-    Gpio* p = portOf(g.port);
+    GPIO_TypeDef* p = portOf(g.port);
     if (on) { p->BSRR = 1U << g.pin; } else { p->BRR = 1U << g.pin; }
 }
 bool gpioGet(const apins::GpioRef& g) {
     return (portOf(g.port)->IDR & (1U << g.pin)) != 0U;
 }
-
-// ---------------------------------------------------------------------------
-// I2C1 register-slave @0x60: write frame -> pending reg / core.onWrite;
-// read -> stream core.onRead(reg). ISR-driven, one frame buffered.
-// ---------------------------------------------------------------------------
-constexpr std::size_t kI2cRxCap = 40;
-constexpr std::size_t kI2cTxCap = 24;
-volatile uint8_t i2c_rx[kI2cRxCap];
-volatile std::size_t i2c_rx_len;
-volatile uint8_t i2c_tx[kI2cTxCap];
-volatile std::size_t i2c_tx_len;
-volatile std::size_t i2c_tx_pos;
-volatile bool i2c_write_nak;
 
 // Vendor RX ring (USART2 RDR or PA1 capture decoder — see vendor sections).
 volatile uint8_t usart_rx[32];
@@ -67,61 +53,49 @@ volatile uint8_t usart_rx_len;
 
 }  // namespace
 
+// ---------------------------------------------------------------------------
+// I2C1 slave. The clock is stretched while an interrupt is pending, so the reply can be built after the read address.
+// ---------------------------------------------------------------------------
 void i2cInit(uint8_t addr7) {
-    RCC_APBENR1 |= RCC_APBENR1_I2C1EN;
-    // PB6=SCL pad20, PB7=SDA pad1: AF1 open-drain + pull-up
+    RCC->APBENR1 |= RCC_APBENR1_I2C1EN;
+    // PB6 = SCL (pad 20), PB7 = SDA (pad 1): AF6 (DS12992 table 14), open drain, pull-up
     for (uint8_t pin = 6; pin <= 7; ++pin) {
-        GPIOB->MODER = (GPIOB->MODER & ~(3UL << (pin * 2U))) | (2UL << (pin * 2U));
         GPIOB->OTYPER |= 1U << pin;
         GPIOB->PUPDR = (GPIOB->PUPDR & ~(3UL << (pin * 2U))) | (1UL << (pin * 2U));
-        GPIOB->AFR[0] = (GPIOB->AFR[0] & ~(0xFUL << (pin * 4U))) | (1UL << (pin * 4U));
+        GPIOB->AFR[0] = (GPIOB->AFR[0] & ~(0xFUL << (pin * 4U))) | (6UL << (pin * 4U));
+        GPIOB->MODER = (GPIOB->MODER & ~(3UL << (pin * 2U))) | (2UL << (pin * 2U));
     }
     I2C1->CR1 = 0;
-    // RM0444 rev5 Table 173 (fI2CCLK = 16 MHz, Sm 100 kHz):
-    //   PRESC=0x3 SCLL=0x13 SCLH=0xF SDADEL=0x2 SCLDEL=0x4
-    //   -> TIMINGR = 0x34200F13. BENCH-CHECK vs actual dock bus traffic.
-    I2C1->TIMINGR = 0x34200F13UL;
-    I2C1->OAR1 = (1UL << 15) | (static_cast<uint32_t>(addr7) << 1);  // OA1EN, 7-bit
-    I2C1->CR1 = I2C_CR1_RXIE | I2C_CR1_TXIE | I2C_CR1_ADDRIE |
-                I2C_CR1_STOPIE | I2C_CR1_ERRIE | I2C_CR1_PE;
-    irq_enable(I2C1_IRQn);
+    // RM0444 rev 6 table 173, 16 MHz, 100 kHz
+    I2C1->TIMINGR = (0x3UL << I2C_TIMINGR_PRESC_Pos) | (0x4UL << I2C_TIMINGR_SCLDEL_Pos) |
+                    (0x2UL << I2C_TIMINGR_SDADEL_Pos) | (0xFUL << I2C_TIMINGR_SCLH_Pos) |
+                    (0x13UL << I2C_TIMINGR_SCLL_Pos);
+    I2C1->OAR1 = I2C_OAR1_OA1EN | (static_cast<uint32_t>(addr7) << 1U);
+    I2C1->CR1 = I2C_CR1_RXIE | I2C_CR1_TXIE | I2C_CR1_ADDRIE | I2C_CR1_STOPIE | I2C_CR1_ERRIE | I2C_CR1_PE;
+    NVIC_EnableIRQ(I2C1_IRQn);
 }
 
 extern "C" void I2c1_Irq() {
     const uint32_t isr = I2C1->ISR;
+    I2C1->ICR = isr & (I2C_ICR_BERRCF | I2C_ICR_ARLOCF | I2C_ICR_OVRCF | I2C_ICR_NACKCF);
+    if (g_mailbox == nullptr) {
+        I2C1->ICR = I2C_ICR_ADDRCF | I2C_ICR_STOPCF;
+        return;
+    }
+    // The last byte of a write can still wait here when the next address or the STOP has already arrived.
+    if ((isr & I2C_ISR_RXNE) != 0U) { g_mailbox->onReceived(static_cast<uint8_t>(I2C1->RXDR)); }
+    if ((isr & I2C_ISR_STOPF) != 0U) {
+        I2C1->ICR = I2C_ICR_STOPCF;
+        g_mailbox->onStop();
+    }
     if ((isr & I2C_ISR_ADDR) != 0U) {
-        i2c_rx_len = 0;
-        if ((isr & I2C_ISR_DIR) != 0U) {        // master reads us
-            i2c_tx_pos = 0;
-            if (i2c_tx_pos < i2c_tx_len) { I2C1->TXDR = i2c_tx[i2c_tx_pos++]; }
-        }
+        const bool master_reads = (isr & I2C_ISR_DIR) != 0U;
+        g_mailbox->onAddressed(master_reads);
+        if (master_reads) { I2C1->ISR = I2C_ISR_TXE; }  // drops a byte left over from the last read
         I2C1->ICR = I2C_ICR_ADDRCF;
         return;
     }
-    if ((isr & I2C_ISR_RXNE) != 0U) {
-        if (i2c_rx_len < kI2cRxCap) { i2c_rx[i2c_rx_len++] = static_cast<uint8_t>(I2C1->RXDR); }
-        else { (void)I2C1->RXDR; }
-        return;
-    }
-    if ((isr & I2C_ISR_TXIS) != 0U) {
-        I2C1->TXDR = (i2c_tx_pos < i2c_tx_len) ? i2c_tx[i2c_tx_pos++] : 0xFFU;
-        return;
-    }
-    if ((isr & I2C_ISR_STOPF) != 0U) {
-        I2C1->ICR = I2C_ICR_STOPCF;
-        if (i2c_rx_len >= 1U && g_core != nullptr) {
-            if (i2c_rx_len == 1U) {
-                // register select: build read response for next read phase
-                const std::size_t n = g_core->onRead(i2c_rx[0], const_cast<uint8_t*>(i2c_tx), kI2cTxCap);
-                i2c_tx_len = n;
-                i2c_tx_pos = 0;
-            } else {
-                i2c_write_nak = !g_core->onWrite(const_cast<const uint8_t*>(i2c_rx), i2c_rx_len);
-            }
-        }
-        i2c_rx_len = 0;
-        return;
-    }
+    if ((isr & I2C_ISR_TXIS) != 0U) { I2C1->TXDR = g_mailbox->nextToSend(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -129,14 +103,21 @@ extern "C" void I2c1_Irq() {
 // periodic compare; CC2 = input capture on PA1 (Milwaukee MIL_RXD — DS12992:
 // PA1 has no USART2_RX/LPUART1_RX AF, so RX is a capture + software UART).
 // ---------------------------------------------------------------------------
+namespace {
+constexpr uint32_t kTimerTop = 0xFFFFU;
+constexpr uint32_t kTickUs = 1000U;
+}  // namespace
+
 void tim2Init() {
-    RCC_APBENR1 |= RCC_APBENR1_TIM2EN;
+    RCC->APBENR1 |= RCC_APBENR1_TIM2EN;
     TIM2->PSC = 15U;
-    TIM2->ARR = 0xFFFFU;
-    TIM2->CCR1 = 1000U;
+    TIM2->ARR = kTimerTop;
+    TIM2->CCR1 = kTickUs;
+    TIM2->EGR = TIM_EGR_UG;              // loads the prescaler now, not after the first overflow
+    TIM2->SR = 0;
     TIM2->DIER = 2U;                     // CC1IE
     TIM2->CR1 = 1U;
-    irq_enable(TIM2_IRQn);
+    NVIC_EnableIRQ(TIM2_IRQn);
 }
 
 // 8N1 software UART on a capture pin: bit cells are reconstructed from edge
@@ -179,7 +160,7 @@ void uartRxOnCapture(uint16_t cnt) {
 
 void uartRxCaptureInit(const apins::GpioRef& rx, uint32_t baud) {
     rx_gpio = rx;
-    Gpio* p = portOf(rx.port);
+    GPIO_TypeDef* p = portOf(rx.port);
     p->MODER = (p->MODER & ~(3UL << (rx.pin * 2U))) | (2UL << (rx.pin * 2U));
     p->AFR[rx.pin >> 3] = (p->AFR[rx.pin >> 3] & ~(0xFUL << ((rx.pin & 7U) * 4U))) |
                           (2UL << ((rx.pin & 7U) * 4U));   // TIM2_CH2 = AF2 on PA1
@@ -192,9 +173,9 @@ void uartRxCaptureInit(const apins::GpioRef& rx, uint32_t baud) {
 
 extern "C" void Tim2_Irq() {
     const uint32_t sr = TIM2->SR;
-    TIM2->SR = 0;
+    TIM2->SR = ~sr;
     if ((sr & 2U) != 0U) {               // CC1IF: 1 kHz tick
-        TIM2->CCR1 += 1000U;
+        TIM2->CCR1 = (TIM2->CCR1 + kTickUs) & kTimerTop;  // TIM2 has 32-bit registers, the counter wraps at 16
         ++g_ms;
     }
     if ((sr & 4U) != 0U) {               // CC2IF: vendor RX edge
@@ -208,7 +189,7 @@ extern "C" void Tim2_Irq() {
 // is the PA1 TIM2_CH2 capture software UART above. Vendor ops EXPERIMENTAL.
 // ---------------------------------------------------------------------------
 void usart2Init(uint32_t baud) {
-    RCC_APBENR1 |= RCC_APBENR1_USART2EN;
+    RCC->APBENR1 |= RCC_APBENR1_USART2EN;
     GPIOA->MODER = (GPIOA->MODER & ~(3UL << 4U)) | (2UL << 4U);   // PA2 AF
     GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFUL << 8U)) | (1UL << 8U);
     USART2->BRR = 16000000U / baud;
@@ -218,30 +199,43 @@ void usart2Init(uint32_t baud) {
 #endif
 }
 extern "C" void Usart2_Irq() {
-    if ((USART2->ISR & USART_ISR_RXNE) != 0U) { (void)USART2->RDR; }
+    if ((USART2->ISR & USART_ISR_RXNE_RXFNE) != 0U) { (void)USART2->RDR; }
 }
 
 // ---------------------------------------------------------------------------
-// ADC: PCLK clock, calibrate once, single-channel read (12-bit, VDDA=3.3 V).
+// ADC on HSI16, 12 bit, reference VDDA = 3.3 V. Order of the steps: RM0444 15.3.2 to 15.3.6.
 // ---------------------------------------------------------------------------
+namespace {
+constexpr uint32_t kLoopsPer20Us = 20U * 16U;  // at least one 16 MHz clock per loop; tADCVREG_STUP is 20 us at most
+constexpr uint32_t kCalibrationMax = 0x7FU;
+
+void adcSelect(uint32_t channels) {
+    if (ADC1->CHSELR == channels) { return; }  // no CCRDY without a change
+    ADC1->ISR = ADC_ISR_CCRDY;
+    ADC1->CHSELR = channels;
+    while ((ADC1->ISR & ADC_ISR_CCRDY) == 0U) { }
+}
+}  // namespace
+
 void adcInit() {
-    RCC_APBENR2 |= RCC_APBENR2_ADCEN;
-    ADC1->CFGR2 = 0;                       // PCLK clock
-    ADC1->CR = ADC_CR_ADCAL;
+    RCC->APBENR2 |= RCC_APBENR2_ADCEN;
+    ADC1->CR = ADC_CR_ADVREGEN;
+    for (volatile uint32_t i = 0; i < kLoopsPer20Us; i = i + 1U) { }
+    ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_ADCAL;
     while ((ADC1->CR & ADC_CR_ADCAL) != 0U) { }
+    const uint32_t factor = (ADC1->CALFACT & kCalibrationMax) + 1U;
     ADC1->SMPR = 0x7U;                     // 160.5 cycles: slow taps + 10 nF
-    ADC1->CR = ADC_CR_ADEN;
+    ADC1->ISR = ADC_ISR_ADRDY;
+    ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_ADEN;
     while ((ADC1->ISR & ADC_ISR_ADRDY) == 0U) { }
-    ADC1->CCR = ADC_CCR_TSEN;              // internal temp sensor available
+    ADC1->CALFACT = factor < kCalibrationMax ? factor : kCalibrationMax;
 }
 
 uint16_t adcReadMv(uint8_t ch) {
-    ADC1->CHSELR = 1UL << ch;
-    ADC1->CR |= ADC_CR_ADSTART;
+    adcSelect(1UL << ch);
+    ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_ADSTART;
     while ((ADC1->ISR & ADC_ISR_EOC) == 0U) { }
-    const uint32_t dr = ADC1->DR;
-    ADC1->ISR = ADC_ISR_EOC;
-    return static_cast<uint16_t>((dr * 3300U) / 4095U);  // VDDA=3.3 V ratiometric
+    return static_cast<uint16_t>((ADC1->DR * 3300U) / 4095U);  // reading DR clears EOC
 }
 
 // NTC 10k/Beta=3950 to 3.3 V pull-up: R = Rpu * mv/(3300-mv); LUT interp.
@@ -283,6 +277,7 @@ void Stm32AdapterHal::init() {
     // ADAPT_INT_N (PC15): open-drain, released high = no fault at boot
     GPIOC->OTYPER |= 1U << 15;
     GPIOC->BSRR = 1U << 15;
+    GPIOC->MODER = (GPIOC->MODER & ~(3UL << 30U)) | (1UL << 30U);
 }
 
 void Stm32AdapterHal::lateAnalogInit() {

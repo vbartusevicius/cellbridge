@@ -225,18 +225,18 @@
       },
       "has_board_cutout": false
     },
-    "C136393": {
+    "C136382": {
       "record": {
-        "componentModelEn": "JFC2410-2150TS",
+        "componentModelEn": "JFC2410-1200TS",
         "componentBrandEn": "Shenzhen JDT Fuse",
         "componentSpecificationEn": "2410",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2305151204_Shenzhen-JDT-Fuse-JFC2410-2150TS_C136393.pdf",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2305151203_Shenzhen-JDT-Fuse-JFC2410-1200TS_C136382.pdf",
         "componentLibraryType": "expand",
         "componentProductType": 0,
         "attributes": [
           {
             "attribute_name_en": "Operating Temperature",
-            "component_code": "C136393",
+            "component_code": "C136382",
             "attribute_value_name": "-55℃~+125℃"
           }
         ]

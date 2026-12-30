@@ -13,7 +13,7 @@ CXXFLAGS := -mcpu=cortex-m0plus -mthumb -Os -std=c++17 \
     -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti \
     -fno-use-cxa-atexit -fno-threadsafe-statics \
     -Wall -Wextra -Wpedantic -Werror \
-    -I../.. -I.
+    -DSTM32G031xx -I../.. -I. -isystem ../../third_party/cmsis
 LDFLAGS  := -mcpu=cortex-m0plus -mthumb -nostdlib \
     -T stm32g031.ld -Wl,--gc-sections -Wl,-Map=$(OUT)/$*.map -lgcc
 
@@ -36,7 +36,7 @@ $(foreach line,$(ADAPTER_VERSIONS),$(eval $(line)))
 
 all: $(addprefix $(OUT)/,$(addsuffix .bin,$(BRANDS))) $(SRCHASH_DEPS)
 
- $(OUT)/%.elf: main.cpp hal_stm32.cpp startup.cpp runtime.cpp ../../adapter/AdapterCore.cpp | $(OUT)
+ $(OUT)/%.elf: main.cpp hal_stm32.cpp startup.cpp runtime.cpp ../../adapter/AdapterCore.cpp ../../adapter/I2cMailbox.cpp | $(OUT)
 	$(CXX) $(CXXFLAGS) -DADAPTER_BRAND=$(IDX_$*) -DADAPTER_BRAND_CODE=$(CODE_$*) \
 	    -DADAPTER_FW_VERSION=$(VER_$*) $^ -o $@ $(LDFLAGS)
 

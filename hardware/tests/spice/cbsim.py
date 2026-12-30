@@ -159,6 +159,7 @@ def copper_r(slug: str | None, net: str, src: tuple[str, set[str]], dst: tuple[s
     return float(v[idx[a]] - v[idx[find(("pad", *probe))] if probe else idx[e]])
 
 
+PACK_FUSE_OHM = 0.0356  # JDT JFC2410-1200TS datasheet, typical cold resistance
 BANK = "R35,R36,R37,R38,R68,R69,R70,R71"
 
 
@@ -175,7 +176,7 @@ def pulse_path(slug: str) -> dict[str, float]:
 
 def fixture_mohm(slug: str, wire: float = 0.012, dock: float = 0.02) -> float:
     """What the firmware subtracts: wires, dock contacts, fuse, copper and the 10 mOhm shunt (INA228 reads against GND)."""
-    return 1e3 * (sum(pulse_path(slug).values()) + wire + 2 * dock / 3 + 0.006 + 0.010)
+    return 1e3 * (sum(pulse_path(slug).values()) + wire + 2 * dock / 3 + PACK_FUSE_OHM + 0.010)
 
 
 def num(v: str) -> float:
@@ -247,7 +248,7 @@ class Deck:
         elif ref == "FB1":
             self.add(f"R{t} {p['1']} {t}_x 80m", f"L{t} {t}_x {p['2']} 0.6u", f"R{t}p {t}_x {p['2']} 600")
         elif re.match(r"F\d", ref):
-            self.add(f"R{t} {p['1']} {p['2']} {({'15A': 0.006, '3A_': 0.02, '1.5': 0.06})[v[:3]]}")
+            self.add(f"R{t} {p['1']} {p['2']} {({'2A_': PACK_FUSE_OHM, '3A_': 0.02, '1.5': 0.06})[v[:3]]}")
         elif re.match(r"L\d", ref):
             if v.startswith("47uH"):           # YNR1050-470M: 163 mOhm, -30 % at 3.3 A
                 self.add(f"B{t} {t}_i {p['2']} I = v({t}_f)/47u*(1+0.1*(v({t}_f)/47u/3.3)**4)", f"G{t} 0 {t}_f {t}_i {p['2']} 1",

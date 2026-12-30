@@ -161,18 +161,18 @@ public:
     static constexpr std::size_t kChunkBytes = 256U;     // AN4221 p21: max N+1 = 256
     static constexpr uint8_t kMaxFlashAttempts = 3U;
 
-    // STM32G031 option bytes (RM0444 Rev6 §3.7.8 FLASH_OPTR @0x1FFF7800,
-    // p102): bit24 nBOOT_SEL (0=BOOT0 pin legacy, 1=nBOOT0 bit),
-    // bit26 nBOOT1, bit27 nBOOT0. Factory 0xFFFFF0AA (RDP=0xAA, nBOOT_SEL=1).
-    // We program nBOOT_SEL=0 BEFORE the app image so ADAPT_BOOT0 always
-    // recovers a half-written cartridge (AN2606 Table 2 p36, Pattern 11:
-    // "BOOT_LOCK=0, nBoot1=1, Boot0(pin)=1 and nBOOT0_SEL=0").
-    // Empty-check note: AN2606 Pattern 11 row "nBOOT0_SEL=1, nBoot0=1, flash
-    // empty" and the known-limitation that the empty flag can be cleared by a
-    // reset — recovery always uses a real ADAPT_3V3 power cycle.
+    // STM32G031 option bytes (RM0444 Rev6 table 17, 3.7.8): FLASH_OPTR is the first word, bit 24 nBOOT_SEL
+    // (0 = BOOT0 pin, 1 = nBOOT0 bit), bit 25 nBOOT1, bit 26 nBOOT0, bits 27-28 NRST_MODE, bits 0-7 RDP.
+    // nBOOT_SEL is cleared BEFORE the app image is written, so ADAPT_BOOT0 always recovers a half-written cartridge
+    // (AN2606 table 2, pattern 11). Writing one option byte erases all of them (AN4221 2.6): the whole block is read,
+    // changed and written back. Each word is followed by its complement (RM0444 table 16).
+    // Empty-check note: the empty flag can be cleared by a reset, so recovery always uses a real ADAPT_3V3 power cycle.
     static constexpr uint32_t kOptrAddr = 0x1FFF7800U;
-    static constexpr uint32_t kOptrFactory = 0xFFFFF0AAU;
-    static constexpr uint32_t kOptrBoot0Pin = 0xFEFFF0AAU;  // nBOOT_SEL=0, nBOOT1=1, nBOOT0=1
+    static constexpr std::size_t kOptionBlockBytes = 128U;
+    static constexpr uint32_t kOptrBootSelBit = 1U << 24U;
+    static constexpr uint32_t kOptrReadProtectionMask = 0xFFU;
+    static constexpr uint32_t kOptrUnprotected = 0xAAU;
+    static constexpr std::size_t kFlashWordBytes = 8U;  // the flash is programmed in double words (RM0444 3.3.8)
 
     // AN4221 Rev16 Table 2 (p6-7) command codes — verified against the PDF:
     //   Get 0x00, GetVersion 0x01, GetID 0x02, ReadMem 0x11, Go 0x21,
@@ -257,6 +257,10 @@ public:
     SmartAdapterProxy(II2cBus& bus, IAdapterFlasher& flasher, const IAdapterFirmwareStore& store) noexcept
         : bus_(bus), flasher_(flasher), store_(store) {}
 
+    // A failed flash is not repeated by the 1 Hz dock poll: each try erases the chip again. Taking the adapter off, or
+    // this call on the user's request, allows the next try.
+    void allowFlashRetry() noexcept { flash_failed_ = false; }
+
     void setObserver(IFlashObserver* obs) noexcept { obs_ = obs; }
     void setBrandSelector(IBrandSelector* sel) noexcept { brand_sel_ = sel; }
 
@@ -278,6 +282,7 @@ private:
     // strap addr; 0 when none found.
     [[nodiscard]] uint8_t findBlankIdEeprom();
     [[nodiscard]] bool readRuntimeIdentity(SmartAdapterIdentity& out_id);
+    [[nodiscard]] bool readRuntimeIdentityPatiently(SmartAdapterIdentity& out_id);
     void report(FlashStage stage, uint8_t pct) const noexcept {
         if (obs_ != nullptr) { obs_->onFlashStage(stage, pct); }
     }
@@ -287,6 +292,7 @@ private:
     const IAdapterFirmwareStore& store_;
     IFlashObserver* obs_{nullptr};
     IBrandSelector* brand_sel_{nullptr};
+    bool flash_failed_{false};
 };
 
 }  // namespace cellbridge

@@ -382,6 +382,18 @@ def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
             assert fp_pads[p] == expected_net, f"Copper net mismatch on {ref}.{p}: expected {expected_net}, got {fp_pads[p]}"
 
 
+def test_makita_wire_names_stand_at_their_holes() -> None:
+    board = _adapter_board("makita_lxt")
+    names = {"B+": "PACK_POS", "B-": "PACK_NEG", "1W": "MAK_1W", "STAR": "MAK_STAR", "EN": "MAK_CHG_EN", "TH": "MAK_TH"}
+    holes = [p for ref in ("P1", "P2", "J2") for p in board.FindFootprintByReference(ref).Pads()]
+    texts = {d.GetText(): d for d in board.GetDrawings() if d.GetLayer() == pcbnew.F_SilkS and d.GetClass() == "PCB_TEXT"}
+    for name, net in names.items():
+        at = texts[name].GetPosition()
+        nearest = min(holes, key=lambda p: math.hypot(p.GetPosition().x - at.x, p.GetPosition().y - at.y))
+        assert nearest.GetNetname() == net, f"{name} stands at {nearest.GetNetname()}"
+        assert abs(pcbnew.ToMM(nearest.GetPosition().x - at.x)) < 0.6, f"{name} is beside its hole"
+
+
 def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
     """Verify clean short RefDes (R1, C10, U1, J1), pad-joining lines on 2-pin passives & Pin-1 dots on all chips."""
     import re

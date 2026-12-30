@@ -18,6 +18,16 @@ uint32_t readLe32(const uint8_t* p) noexcept {
            (static_cast<uint32_t>(p[3]) << 24U);
 }
 
+void writeLe32(uint8_t* p, uint32_t v) noexcept {
+    p[0] = static_cast<uint8_t>(v & 0xFFU);
+    p[1] = static_cast<uint8_t>((v >> 8U) & 0xFFU);
+    p[2] = static_cast<uint8_t>((v >> 16U) & 0xFFU);
+    p[3] = static_cast<uint8_t>((v >> 24U) & 0xFFU);
+}
+
+constexpr int kIdentityReads = 5;        // a starting or briefly disturbed adapter must not be erased
+constexpr uint32_t kIdentityRetryMs = 10U;
+
 }  // namespace
 
 // ============================================================================
@@ -149,10 +159,12 @@ bool Stm32An4221Flasher::writeMemory(uint32_t addr, const uint8_t* data, std::si
         if (!sendCmd(mapCmd(kCmdWriteMem)) || !sendAddr(addr)) {
             return false;
         }
-        pkt[0] = static_cast<uint8_t>(chunk - 1U);
+        const std::size_t padded = (chunk + kFlashWordBytes - 1U) / kFlashWordBytes * kFlashWordBytes;
+        pkt.fill(0xFFU);
+        pkt[0] = static_cast<uint8_t>(padded - 1U);
         std::memcpy(&pkt[1], data, chunk);
-        pkt[1U + chunk] = xorChecksum(pkt.data(), 1U + chunk);
-        if (!bus_.write(kRomBootloaderAddr, pkt.data(), chunk + 2U) || !waitAck()) {
+        pkt[1U + padded] = xorChecksum(pkt.data(), 1U + padded);
+        if (!bus_.write(kRomBootloaderAddr, pkt.data(), padded + 2U) || !waitAck()) {
             return false;
         }
         addr += static_cast<uint32_t>(chunk);
@@ -163,40 +175,28 @@ bool Stm32An4221Flasher::writeMemory(uint32_t addr, const uint8_t* data, std::si
 }
 
 bool Stm32An4221Flasher::ensureBoot0PinSelectable() {
-    // Read FLASH_OPTR. If nBOOT_SEL already 0 nothing to do (idempotent —
-    // safe to call on every flash attempt).
-    uint8_t optr[4]{};
-    if (!readMemory(kOptrAddr, optr, sizeof(optr))) {
+    std::array<uint8_t, kOptionBlockBytes> block{};
+    if (!readMemory(kOptrAddr, block.data(), block.size())) {
         return false;
     }
-    const uint32_t cur = readLe32(optr);
-    if ((cur & (1U << 24U)) == 0U) {
-        return true;  // nBOOT_SEL already 0
+    const uint32_t current = readLe32(block.data());
+    if ((current & kOptrBootSelBit) == 0U) {
+        return true;
     }
-    const uint32_t next = kOptrBoot0Pin;
-    uint8_t bytes[4]{};
-    bytes[0] = static_cast<uint8_t>(next & 0xFFU);
-    bytes[1] = static_cast<uint8_t>((next >> 8U) & 0xFFU);
-    bytes[2] = static_cast<uint8_t>((next >> 16U) & 0xFFU);
-    bytes[3] = static_cast<uint8_t>((next >> 24U) & 0xFFU);
-    if (!writeMemory(kOptrAddr, bytes, sizeof(bytes))) {
-        return false;
+    if ((current & kOptrReadProtectionMask) != kOptrUnprotected) {
+        return false;  // a misread here would lock the chip, for RDP level 2 for good
     }
-    // Option bytes apply only after OBL_LAUNCH/reset; verify the programmed
-    // word reads back, then power-cycle so the new OBs are latched before
-    // ANY application bytes exist (empty check -> BOOT0 pin now honored).
-    uint8_t verify[4]{};
+    const uint32_t wanted = current & ~kOptrBootSelBit;
+    writeLe32(block.data(), wanted);
+    writeLe32(block.data() + 4U, ~wanted);
+    // The loader reloads the option bytes, so its last answer can be missing. The read-back decides.
+    (void)writeMemory(kOptrAddr, block.data(), block.size());
     bus_.setAdapterReset(true);
     bus_.delayMs(5U);
     bus_.setAdapterReset(false);
     bus_.delayMs(15U);
-    if (!probeBootloader()) {
-        return false;
-    }
-    if (!readMemory(kOptrAddr, verify, sizeof(verify))) {
-        return false;
-    }
-    return readLe32(verify) == next;
+    std::array<uint8_t, 4U> verify{};
+    return probeBootloader() && readMemory(kOptrAddr, verify.data(), verify.size()) && readLe32(verify.data()) == wanted;
 }
 
 FlashStatus Stm32An4221Flasher::eraseWriteVerifyOnce(
@@ -352,6 +352,14 @@ bool SmartAdapterProxy::readRuntimeIdentity(SmartAdapterIdentity& out_id) {
     return true;
 }
 
+bool SmartAdapterProxy::readRuntimeIdentityPatiently(SmartAdapterIdentity& out_id) {
+    for (int i = 0; i < kIdentityReads; ++i) {
+        if (i > 0) { bus_.delayMs(kIdentityRetryMs); }
+        if (readRuntimeIdentity(out_id)) { return true; }
+    }
+    return false;
+}
+
 bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id) {
     SyncReport ignored{};
     return discoverAndSync(out_id, ignored);
@@ -371,6 +379,7 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
         // ONCE (UI/console), never guess from the strap address.
         const uint8_t blank_addr = findBlankIdEeprom();
         if (blank_addr == 0U) {
+            allowFlashRetry();
             report.action = SyncAction::kNoAdapter;
             this->report(FlashStage::kFailedStage, 0U);
             return false;
@@ -396,7 +405,7 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
     const bool have_img = store_.findImage(hw_brand, target_img);
 
     SmartAdapterIdentity live_id{};
-    const bool live_ok = readRuntimeIdentity(live_id);
+    const bool live_ok = readRuntimeIdentityPatiently(live_id);
     if (live_ok && live_id.brand_code == hw_brand) {
         if (!have_img || live_id.fw_version == target_img.fw_version) {
             report.action = SyncAction::kKeptCurrent;  // same version: no write
@@ -417,6 +426,11 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
         report.action = SyncAction::kNoImage;
         return false;
     }
+    if (flash_failed_) {
+        report.action = SyncAction::kFailed;
+        report.hint = "take adapter off, dock again";
+        return false;
+    }
     const FlashStatus st = flasher_.flashAndVerify(target_img.bytes, target_img.size);
     report.flash_status = st;
     if (st == FlashStatus::kNoBootloaderAck) {
@@ -424,12 +438,14 @@ bool SmartAdapterProxy::discoverAndSync(SmartAdapterIdentity& out_id, SyncReport
                       "must be HIGH during BOOT0 (AN2606 p.258 V5.2 wedge)";
     }
     if (st != FlashStatus::kOk) {
+        flash_failed_ = readHardwareBrandCode(hw_brand);  // taken off while flashing: the next docking may try again
         report.action = SyncAction::kFailed;
         this->report(FlashStage::kFailedStage, 0U);
         return false;
     }
     this->report(FlashStage::kStartApp, 95U);
-    if (!readRuntimeIdentity(live_id) || live_id.brand_code != hw_brand) {
+    if (!readRuntimeIdentityPatiently(live_id) || live_id.brand_code != hw_brand) {
+        flash_failed_ = true;
         report.flash_status = FlashStatus::kIdentityMismatch;
         report.action = SyncAction::kFailed;
         this->report(FlashStage::kFailedStage, 0U);

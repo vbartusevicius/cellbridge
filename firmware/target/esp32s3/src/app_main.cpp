@@ -180,6 +180,7 @@ bool flashAdapter() {
     SmartAdapterIdentity id{};
     SyncReport rep{};
     g_web_flash_armed = false;
+    g_proxy.allowFlashRetry();
     return g_proxy.discoverAndSync(id, rep);
 }
 

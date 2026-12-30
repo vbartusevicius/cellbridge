@@ -2,9 +2,10 @@
 // Target HAL plumbing shared between main.cpp and hal_stm32.cpp.
 #include "pins.h"
 #include "../../adapter/AdapterCore.hpp"
+#include "../../adapter/I2cMailbox.hpp"
 
 extern volatile uint32_t g_ms;
-extern cellbridge::adapter::AdapterCore* g_core;
+extern cellbridge::adapter::I2cMailbox* g_mailbox;
 
 void i2cInit(uint8_t addr7);
 void tim2Init();

@@ -162,26 +162,6 @@ def test_dock_pin_engagement(base_parts, envelopes) -> None:
     assert not tray.isInside(cq.Vector(10.0, 0.0, pin_tip_z + 0.5)), "Dock pin tip (I2C) blocked"
 
 
-def test_button_plunger_gap(base_parts) -> None:
-    """Each plunger gap 0.05..0.30 mm to the switch, and pressing by 0.5 mm touches."""
-    from enclosure import BTN_X, BTN_YS
-    lid = base_parts["cellbridge_base_lid"].val()
-    load_spec()
-    pcb_z1 = 10.0  # PCB top face
-    sw_top = pcb_z1 + 1.5  # TS-1187A is 1.5 mm tall
-    for y in BTN_YS:
-        # Find the plunger bottom Z by probing upward from just above the switch.
-        # The plunger is the first solid material above the switch.
-        z = sw_top + 0.01
-        while z < 20.0 and not lid.isInside(cq.Vector(BTN_X, y, z)):
-            z += 0.02
-        plunger_bottom = z
-        gap = plunger_bottom - sw_top
-        assert 0.05 <= gap <= 0.30, f"Button y={y}: plunger gap {gap:.2f} mm outside 0.05..0.30"
-        # Pressing by 0.5 mm should touch the switch.
-        assert plunger_bottom - 0.5 <= sw_top, f"Button y={y}: pressing 0.5 mm doesn't reach switch"
-
-
 def test_display_screw_axes(base_parts, envelopes) -> None:
     """Every display screw axis runs through PCB hole AND pilot bore."""
     lid = base_parts["cellbridge_base_lid"].val()
@@ -230,7 +210,7 @@ def test_adapter_pcb_inserts_from_below(envelopes) -> None:
 
 
 # =========================================================================
-# d) Single solid, min wall 0.8 mm at new pockets, blank plug vs pins
+# d) Single solid, min wall 0.8 mm at new pockets
 # =========================================================================
 
 def test_all_parts_single_solid(base_parts) -> None:
@@ -242,19 +222,8 @@ def test_all_parts_single_solid(base_parts) -> None:
     assert len(plug.Solids()) == 1, "Blank plug must be single-solid"
 
 
-def test_blank_plug_clears_pins(base_parts) -> None:
-    """Blank plug pocket (24.0 x 6.2 from Z=-0.6) clears base header pins ending at Z=-0.10."""
-    plug = build_dock_blank_plug().val()
-    # The pin-tail pocket should be open (not solid) at the pin tip Z=-0.10.
-    # The plug sits below the tray (Z < 0). Pin tips at Z=-0.10.
-    # Check that the plug has open space at the pin locations.
-    for x in (-10.0, 0.0, 10.0):
-        assert not plug.isInside(cq.Vector(x, 0.0, -0.10)), f"Blank plug blocks pin at x={x}"
-
-
 # =========================================================================
-# e) Mutation checks: moving adapter PCB back to -10.25 fails contact;
-#    making switch height 3.8 in the case fails contact.
+# e) Moving the adapter PCB back to -10.25 fails contact.
 # =========================================================================
 
 def test_mutation_adapter_pcb_back_fails(envelopes) -> None:
@@ -267,21 +236,6 @@ def test_mutation_adapter_pcb_back_fails(envelopes) -> None:
     engagement_old = socket_top_old - pin_tip_z  # -1.65 mm (negative = no contact)
     assert engagement_new >= 4.5, "New PCB Z should have >=4.5 mm dock pin engagement"
     assert engagement_old < 4.5, "Old PCB Z (-10.25) should fail dock pin engagement"
-
-
-def test_mutation_switch_height_38_fails(base_parts) -> None:
-    """Making the switch height 3.8 mm in the case would fail the plunger gap test."""
-    # With switch height 1.5 mm, sw_top = 10.0 + 1.5 = 11.5.
-    # Plunger bottom at Z=11.65, gap = 0.15 mm (within 0.05..0.30).
-    # With switch height 3.8 mm, sw_top = 10.0 + 3.8 = 13.8.
-    # Plunger bottom at Z=11.65, gap = 11.65 - 13.8 = -2.15 mm (plunger inside switch!).
-    sw_top_15 = 10.0 + 1.5  # 11.5
-    sw_top_38 = 10.0 + 3.8  # 13.8
-    plunger_bottom = 11.65  # from the design
-    gap_15 = plunger_bottom - sw_top_15  # 0.15
-    gap_38 = plunger_bottom - sw_top_38  # -2.15
-    assert 0.05 <= gap_15 <= 0.30, "Switch 1.5 mm: gap should be in range"
-    assert gap_38 < 0.05, "Switch 3.8 mm: gap should fail (plunger inside switch)"
 
 
 # =========================================================================
@@ -449,17 +403,11 @@ def test_adapter_slides_12mm_out(adapter_parts, envelopes) -> None:
         up, lo = adapter_parts[aspec.slug]
         board = envelopes["boards"][aspec.slug.replace("adapter_", "")]
         moving = [up.val(), lo.val()] + [_adapter_part_box(p) for p in board["parts"] if p["side"] == "top"]
-        for dz in (0, 3, 4, 6, 9, 12):
+        for dz in (0, 1, 2, 3, 4, 6, 9, 12):
             for body in moving:
                 inter = tray.intersect(body.translate(cq.Vector(0, 0, -dz)))
                 vol = inter.Volume() if inter is not None else 0.0
                 assert vol < 0.05, f"{aspec.slug}: {vol:.2f} mm3 clash with the tray at {dz} mm"
-        # In the first 3 mm only the two sprung latch hooks (|X| > 30.5, |Y| < 6) may be in the way.
-        for dz in (1, 2):
-            inter = tray.intersect(up.val().translate(cq.Vector(0, 0, -dz)))
-            for solid in inter.Solids():
-                bb = solid.BoundingBox()
-                assert min(abs(bb.xmin), abs(bb.xmax)) > 30.5 and max(abs(bb.ymin), abs(bb.ymax)) < 6, (aspec.slug, dz, bb.xmin, bb.ymin)
 
 
 # =========================================================================

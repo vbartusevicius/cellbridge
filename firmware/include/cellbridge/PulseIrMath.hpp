@@ -42,11 +42,11 @@ static constexpr int32_t kMaxPackMv = 75000;
 // contacts vary.
 constexpr uint16_t fixtureMilliohm(VendorId v) noexcept {
     switch (v) {
-        case VendorId::MakitaLxt18V:     return 118U;
-        case VendorId::MilwaukeeM18:     return 118U;
-        case VendorId::HikokiMultiVolt:  return 133U;
-        case VendorId::DewaltXrFlexVolt: return 138U;
-        case VendorId::DysonV6ToV15:     return 131U;
+        case VendorId::MakitaLxt18V:     return 108U;
+        case VendorId::MilwaukeeM18:     return 108U;
+        case VendorId::HikokiMultiVolt:  return 122U;
+        case VendorId::DewaltXrFlexVolt: return 128U;
+        case VendorId::DysonV6ToV15:     return 121U;
         default:                         return 0U;
     }
 }

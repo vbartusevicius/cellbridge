@@ -94,7 +94,7 @@ def test_ina228_alert_cuts_an_overcurrent_pulse(delay):
 K_BUS = 0.50826            # INA228 VBUS pin / pack voltage, same constant as the firmware
 ADC_MULT = 31.48           # pack voltage / ESP32 ADC pin
 # mOhm the firmware subtracts per cartridge (wires, dock, fuse, copper, shunt); from fixture_mohm(), calibrate on the bench
-FIXTURE_MOHM = {"makita_lxt": 118, "milwaukee_m18": 118, "hikoki_multivolt": 133, "dewalt_20v_60v": 138, "dyson_v6_v15": 131}
+FIXTURE_MOHM = {"makita_lxt": 108, "milwaukee_m18": 108, "hikoki_multivolt": 122, "dewalt_20v_60v": 128, "dyson_v6_v15": 121}
 
 
 @pytest.mark.parametrize("brand", BRANDS)
@@ -190,9 +190,9 @@ def test_usb_only_supply_holds_3v3(v_usb):
 def test_adapter_supply_switch_on_does_not_brown_out_the_base(brand, volts):
     d = Deck(brand).rails(4.9).quiet("ADAPT_VBUS_EN").gpio("ADAPT_VBUS_EN", "PWL(0 0 20u 0 21u 3.3 1 3.3)").relay_k1()
     d.add(f"Rl vin_bus 0 {volts**2 / 2.2:.1f}")
-    r = (usb_port(d, False) if volts < 6 else brick(d, volts)).run(".tran 0.2u 600u 0 0.2u")
+    r = (usb_port(d, False) if volts < 6 else brick(d, volts)).run(".tran 2u 15m 0 2u")
     assert r.v("vin_bus").min() > 4.5
-    assert np.abs(r.i("vq6d")).max() < 40, "AO4421 IDM / PPTC Imax"
+    assert np.abs(r.i("vq6d")).max() < 6.2, "AO4421 continuous drain current"
     assert r.v("a_adapt_vbus")[-1] > 0.97 * r.v("vin_bus")[-1]
 
 

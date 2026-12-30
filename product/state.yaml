@@ -9,7 +9,7 @@ units_sold: 0
 
 positioning:
   archetype: "Rev B Smart-Edge Architecture: Compact Single-MCU ESP32-S3-N16R2 Universal Base + 18P I2C Dock + STM32G031 Brand Cartridges (0-70V Continuous)"
-  form_factor: "Compact 105x66x30 mm IP54-hardened garage console (86x54 mm 4L Base PCB, 0805 SMDs) with 2.4-inch SPI IPS LCD (1.20 mm PC lens recess), 3x tightly grouped hidden 0.40 mm RGB LEDs, 3x C-shaped living-hinge buttons on 1-pin ADC1 resistor ladder, USB-C + 5.5x2.1mm 5A DC jack, closed-floor Base spring-click latches, captive 18P blanking plug, and straight-down (-Z) 18P (2x9) blind-mate I2C dock"
+  form_factor: "Compact 105x66x30 mm IP54-hardened garage console (86x54 mm 4L Base PCB, 0805 SMDs) with 2.4-inch SPI IPS LCD (1.20 mm PC lens recess), 3x tightly grouped hidden 0.40 mm RGB LEDs, 3x spring-lever buttons on 1-pin ADC1 resistor ladder, USB-C + 5.5x2.1mm 5A DC jack, a dock that takes an adapter one way round only (no latch yet), a cover for the empty dock, and straight-down (-Z) 18P (2x9) blind-mate I2C dock"
   target_customers:
     - "Independent power-tool & cordless battery repair workshops"
     - "Tool rental yards & construction equipment fleet managers"
@@ -27,9 +27,9 @@ positioning:
 
 binding_pain_pillars:
   - "NON_BYPASSABLE_SAFETY_HEALTH_GATE: Hardware TLC555IDR + Q13 5V level-shifted <=25ms pulse-IR monostable + INA228 ALERT hard reset + firmware SafetyHealthGate refusal to wake/reset cells <2.50V, shorted groups, excessive delta-V, or out-of-window temperature"
-  - "TRANSACTIONAL_SNAPSHOT_VAULT: Mandatory CRC-32 verified pre-write EEPROM backup into onboard 16 MB SPI NOR (W25Q128JVSIQ Basic) before any BMS mutation"
-  - "TRUE_BRAND_ENCAPSULATION_18P_I2C_DOCK: Universal 18P (2x9) vertical blind-mate dock (C22373914) with dual 70V NC guards, I2C + NRST + BOOT0 + INT_N; each brand cartridge runs its own STM32G031F8P6 + M24C02 and auto-flashes unbrickably over I2C via ST AN4221 (<1.5s, zero ST-Link)"
-  - "ACTIVE_LOAD_IR_AND_SAFE_WAKE: V_pack/37.7 Ohm load pulse (hardware cap ~5.2 ms) with INA228 resistance reading (125V fuse + SMCJ70CA + 150V FETs) + <=85mA K1 safe-wake pre-charge + brand-encapsulated cell tap balancing"
+  - "TRANSACTIONAL_SNAPSHOT_VAULT: Mandatory CRC-32 verified pre-write EEPROM backup into onboard 16 MB SPI NOR (MD25Q128SIG) before any BMS mutation"
+  - "TRUE_BRAND_ENCAPSULATION_18P_I2C_DOCK: Universal 18P (2x9) vertical blind-mate dock (header C42372517, socket C22373914) with dual 70V NC guards, I2C + NRST + BOOT0 + INT_N; each brand cartridge runs its own STM32G031F8P6 + M24C02 and auto-flashes unbrickably over I2C via ST AN4221 (<1.5s, zero ST-Link)"
+  - "ACTIVE_LOAD_IR_AND_SAFE_WAKE: V_pack/37.7 Ohm load pulse (hardware cap ~5.2 ms) with INA228 resistance reading (2A 250V fuse + SMCJ70CA + 150V FETs) + <=85mA K1 safe-wake pre-charge + brand-encapsulated cell tap balancing"
   - "COMPACT_GARAGE_READY_CONSOLE: 105x66x30 mm Exo-Armor console with 2.4-inch SPI IPS LCD, 1-pin ADC1 3-button ladder, hidden through-plastic RGB LEDs, IP54 workshop sealing kit, and zero-app ESP32-S3-N16R2 USB-C / Wi-Fi Web-UI"
   - "HONEST_LEGAL_AND_PROTOCOL_BOUNDARIES: Zero crypto-auth bypasses, zero OEM binary dumps, zero Hilti Fleet unlock, explicit read-only flags on Makita F0513 / blown pyro-fuses"
 
@@ -43,13 +43,13 @@ stage_exit_criteria:
     status: "PASS"
     evidence: "compose.yaml, scripts/drun.py, .gitignore, README.md (/tmp/fw-build)"
   - id: "S1-1"
-    description: "Rev B single-MCU ESP32-S3-N16R2 Base PCB (86x54mm, 4L, 144 parts, 0805 SMDs, TLC555+Q13 <=25ms pulse guard, 125V fuse, SMCJ70CA+150V FETs, 1-pin ADC ladder, 18P I2C dock C22373914) + 5 Smart-Edge STM32G031F8P6 Adapter PCBs (58x38mm) all passing ERC=0, ngspice, DRC=0, 0 unrouted, 1:1 18P chirality & jlc_cpl_audit 0 FAILs"
+    description: "Rev B single-MCU ESP32-S3-N16R2 Base PCB (86x54mm, 4L, 148 parts, 0805 SMDs, TLC555+Q13 <=25ms pulse guard, 2A 250V fuse, SMCJ70CA+150V FETs, 1-pin ADC ladder, 18P I2C dock C22373914) + 5 Smart-Edge STM32G031F8P6 Adapter PCBs (58x38mm) all passing ERC=0, ngspice, DRC=0, 0 unrouted, 1:1 18P chirality & jlc_cpl_audit 0 FAILs"
     status: "PASS"
     evidence: "hardware/tests/ (9/9 PASS), jlc_cpl_audit PASS (Base + all 5 Adapters 0 FAILs), hardware/releases/evt-reva/"
   - id: "S1-2"
     description: "Compact 105x66x30 mm IP54-hardened CadQuery Base enclosure (2.4in IPS LCD 1.2mm lens recess, 0.80mm closed latch floor, 0.75mm clamshell T&G, captive 18P blanking plug, tighter USB/DC) + 5 hardened 2-piece bolted Adapter Cartridges w/ 2-bend Z-labyrinth wire tunnel (Solids=1, 0.0 mm3 interference, cad_audit PASS)"
     status: "CONDITIONAL-PASS"
-    evidence: "mechanical/tests/ (27 PASS, real part envelopes of the released boards), cad_audit.py PASS; printed fit unproven"
+    evidence: "mechanical/tests/ (53 PASS, real part envelopes of the released boards), cad_audit.py PASS; printed fit unproven"
   - id: "S1-3"
     description: "Modular SOLID/OOP C++17 Firmware (auto-generated ESP32-S3 PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadderDecoder + 9 vendor protocols) + Companion Workbench + HIL Simulator passing ASan/UBSan (/tmp/fw-build), pytest & ruff"
     status: "PASS"

@@ -40,7 +40,7 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 
 ## Bring-up order (no battery pack needed)
 
-1. Base on bench PSU via USB-C; all power outputs must be off at boot
+1. Base on a bench supply set to 5.0 V, 0.3 A, through USB-C; all power outputs must be off at boot
    (scope: PULSE_TRIG, RLY_K1_WAKE, WAKE_CC_EN, ADAPT_VBUS_EN, ADAPT_3V3_EN).
 2. `status` on USB console → INA228 + NOR JEDEC + I2C scan result.
 3. `selftest` → INA228 alert read-back, NOR, dock scan.
@@ -64,9 +64,12 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   V5.2 bug = **PA3 held LOW wedges USART2 detection → I2C dead** (adapter
   must never strap PA3 low), V5.4 = latest.
 - RM0444 Rev6 §3.7.8 (p102): FLASH_OPTR `0x1FFF7800`, bit24 `nBOOT_SEL`
-  (0=BOOT0 pin), bit26 `nBOOT1`, bit27 `nBOOT0`; factory `0xFFFFF0AA`.
-  We program `0xFEFFF0AA` (nBOOT_SEL=0) before the app image — Pattern 11
-  guarantees BOOT0-pin recovery of any half-written cartridge.
+  (0=BOOT0 pin), bit25 `nBOOT1`, bit26 `nBOOT0`; factory `0xFFFFFEAA`.
+  Writing any option byte erases all of them, so the base reads the whole
+  128-byte block, clears bit 24 only and writes the block back with its
+  complements, before the app image. Pattern 11 then guarantees BOOT0-pin
+  recovery of any half-written cartridge. A block with read protection is
+  never written.
 - Erratum honoured: empty-check flag can be cleared by a bare reset, so
   re-entry always uses a real `ADAPT_3V3` power cycle.
 - **PA3 wedge (LEAD ADDENDUM):** PA3 (TSSOP20 pin 10) LOW during BOOT0 entry
@@ -106,7 +109,7 @@ bits2-3), `AdapterTelemetryStale` (NTC older than 2 s; a fresh cached value
 is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
 the first op after boot is refused). Pack temperature is read ONLY from the
 adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
-pads (pins.h): Makita P7/MAK_TH, Milwaukee P7/MIL_TH_ID (combined TH/ID line
+pads (pins.h): Makita P7/MAK_TH_MCU, Milwaukee P7/MIL_TH_ID (combined TH/ID line
 — bench-verify), HiKOKI P7/HIK_T_NTC, DeWalt P16/DW_TH, Dyson P7/DYS_TH.
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.

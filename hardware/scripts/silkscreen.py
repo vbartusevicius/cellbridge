@@ -54,13 +54,15 @@ def redraw_clean_silkscreen(
     bw: float,
     bh: float,
     legends: Iterable[tuple[str, str, float, float, float]] = (),
+    wire_names: Iterable[tuple[str, str, float, float, float]] = (),
 ) -> dict[str, int]:
     """Scrap ALL F.SilkS & B.SilkS items and redraw clean, DRC-zero silkscreen from scratch.
 
     Args:
         board: Routed KiCad board.
         bw, bh: Board width and height in mm (centered at origin).
-        legends: Optional iterable of (text, side 'F'|'B', x_mm, y_mm, size_mm).
+        legends: Optional iterable of (text, side 'F'|'B', x_mm, y_mm, size_mm); moved aside when the place is taken.
+        wire_names: The same, but a name beside the wrong hole gets a wire soldered wrong: they never move.
 
     Returns:
         Summary metrics dict (labels_placed, labels_total, passive_joined, dots_placed).
@@ -373,6 +375,11 @@ def redraw_clean_silkscreen(
         if r.startswith(("Q", "D", "DZ")):
             return (1, r)
         return (2, r)
+
+    for text, side, lx, ly, lsize in wire_names:
+        silk_lyr = pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS
+        if not _try_place_text(text, lx, ly, 0.0, lsize, 0.15, silk_lyr, side):
+            raise ValueError(f"no room for wire name {text!r} at ({lx}, {ly})")
 
     labels_placed = 0
     for fp in sorted(all_fps, key=_priority):

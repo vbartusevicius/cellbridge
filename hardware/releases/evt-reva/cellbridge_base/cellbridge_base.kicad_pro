@@ -304,7 +304,7 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": -1,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.65,
+        "track_width": 1.2,
         "tuning_profile": "",
         "via_diameter": 0.65,
         "via_drill": 0.35,
@@ -323,10 +323,29 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": -1,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.5,
+        "track_width": 0.25,
         "tuning_profile": "",
         "via_diameter": 0.6,
         "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.52,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "PACK_PATH",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.2,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
         "wire_width": 6
       },
       {
@@ -342,10 +361,29 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": -1,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.3,
+        "track_width": 0.4,
         "tuning_profile": "",
         "via_diameter": 0.5,
         "via_drill": 0.25,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "USB_VBUS",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.5,
+        "tuning_profile": "",
+        "via_diameter": 0.55,
+        "via_drill": 0.3,
         "wire_width": 6
       },
       {
@@ -361,7 +399,7 @@
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": -1,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.35,
+        "track_width": 0.8,
         "tuning_profile": "",
         "via_diameter": 0.55,
         "via_drill": 0.3,
@@ -375,20 +413,12 @@
     "netclass_assignments": {},
     "netclass_patterns": [
       {
-        "netclass": "HV_75V",
-        "pattern": "PACK_LOAD_DRAIN"
-      },
-      {
-        "netclass": "HV_75V",
+        "netclass": "PACK_PATH",
         "pattern": "PACK_POS"
       },
       {
-        "netclass": "HV_75V",
+        "netclass": "PACK_PATH",
         "pattern": "PACK_POS_RAW"
-      },
-      {
-        "netclass": "HV_75V",
-        "pattern": "PACK_WAKE_SRC"
       },
       {
         "netclass": "VIN_28V",
@@ -415,7 +445,7 @@
         "pattern": "HV_DIV_TOP"
       },
       {
-        "netclass": "HV_75V",
+        "netclass": "PACK_PATH",
         "pattern": "LOAD_SW_NODE"
       },
       {
@@ -435,11 +465,11 @@
         "pattern": "ADAPT_3V3"
       },
       {
-        "netclass": "SUPPLY",
+        "netclass": "VIN_28V",
         "pattern": "ADAPT_VBUS_OUT"
       },
       {
-        "netclass": "SUPPLY",
+        "netclass": "VIN_28V",
         "pattern": "ADAPT_VBUS_PRE"
       },
       {
@@ -447,7 +477,7 @@
         "pattern": "BUCK33_LX"
       },
       {
-        "netclass": "SUPPLY",
+        "netclass": "VIN_28V",
         "pattern": "BUCK5_SW"
       },
       {
@@ -459,12 +489,16 @@
         "pattern": "P5V_MAIN"
       },
       {
-        "netclass": "SUPPLY",
+        "netclass": "USB_VBUS",
         "pattern": "USB_J2_VBUS"
       },
       {
-        "netclass": "SUPPLY",
+        "netclass": "VIN_28V",
         "pattern": "VBUS_USB"
+      },
+      {
+        "netclass": "HV_75V",
+        "pattern": "Q3_G_R"
       }
     ]
   },

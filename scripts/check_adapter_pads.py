@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXPECTED = {
     "makita_lxt": {
         1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
-        6: "ADAPT_NRST", 7: "MAK_TH", 8: "MAK_1W_RX", 9: "MAK_1W_TX",
-        10: "MAK_SPU_EN", 11: "MAK_STAR", 12: "MAK_CHG_EN",
+        6: "ADAPT_NRST", 7: "MAK_TH_MCU", 8: "MAK_1W_RX", 9: "MAK_1W_TX",
+        10: "MAK_SPU_EN", 11: "MAK_STAR_MCU", 12: "MAK_CHG_EN_MCU",
         19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
     "milwaukee_m18": {

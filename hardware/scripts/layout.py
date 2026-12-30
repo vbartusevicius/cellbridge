@@ -123,8 +123,11 @@ def route(name: str, seconds: int) -> None:
 def tidy_silk(name: str) -> None:
     path, plan = project.layout_path(name), load_plan(name)
     board = pcbnew.LoadBoard(str(path))
-    legends = [(item["text"], item["side"], item["x"], item["y"], item["size"]) for item in plan.get("legends", [])]
-    silkscreen.redraw_clean_silkscreen(board, plan["frame"]["size"]["x"], plan["frame"]["size"]["y"], legends=legends)
+    legends, wire_names = (
+        [(item["text"], item["side"], item["x"], item["y"], item["size"]) for item in plan.get(key, [])]
+        for key in ("legends", "wire_names")
+    )
+    silkscreen.redraw_clean_silkscreen(board, plan["frame"]["size"]["x"], plan["frame"]["size"]["y"], legends=legends, wire_names=wire_names)
     board.Save(str(path))
 
 

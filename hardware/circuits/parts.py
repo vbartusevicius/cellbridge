@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 
 from boardkit.common import passive_source
 from skidl import SKIDL, TEMPLATE, Net, Part, Pin
@@ -19,6 +20,19 @@ CAPACITOR_FOOTPRINTS = {
     "0805": "Capacitor_SMD:C_0805_2012Metric",
     "1206": "Capacitor_SMD:C_1206_3216Metric",
 }
+
+
+_open_blocks = ["misc"]
+
+
+@contextmanager
+def block(name: str) -> Iterator[None]:
+    """Parts made inside belong together: the placer keeps a block's parts beside each other."""
+    _open_blocks.append(name)
+    try:
+        yield
+    finally:
+        _open_blocks.pop()
 
 
 def net(name: str) -> Net:
@@ -58,6 +72,7 @@ def make_part(
             "Assembly": assembly,
             "Source": source,
             "Footprint_Reference": footprint_ref,
+            "Place": _open_blocks[-1],
         }
     )
     return part
@@ -166,6 +181,13 @@ def zener_12v(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
 
 def zener_4v3(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:
     return diode(ref, "BZT52C4V3", anode=anode, cathode=cathode, lcsc="C2115", mfr="")
+
+
+def clamp_bat54s(ref: str, low: str, high: str, middle: str) -> None:
+    """Clamps `middle` between `low` and `high`."""
+    pins = [("1", "A1"), ("2", "K2"), ("3", "K1/A2")]
+    part = make_part("BAT54S", ref, "BAT54S", "Package_TO_SOT_SMD:SOT-23", pins, mpn="BAT54S", lcsc="C7420333")
+    connect(part, {"1": low, "2": high, "3": middle})
 
 
 def diode_1n4148w(ref: str, *, anode: NetLike, cathode: NetLike) -> Part:

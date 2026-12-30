@@ -7,7 +7,6 @@ Probes the real CadQuery solids (not formulas) to extract:
   - USB and DC plug face-to-connector distance
   - L1 top vs upper-cavity roof on HiKOKI and DeWalt
   - wire depth under the adapter PCBs
-  - guide-pin end gap and roof thickness
   - proof that no opening leads from dock bay into PCB cavity except dock aperture
 
 Run inside the cad container: python3 mechanical/cad/measure_fit.py
@@ -288,32 +287,6 @@ def measure_wire_depth(envelopes):
     return results
 
 
-def measure_guide_pin(adapters_module):
-    """Guide-pin end gap and roof thickness."""
-    # Guide pin socket boss: bore ends at Z<=6.7, adapter guide pins shortened.
-    # Socket top at Z=5.6, pin tip at Z=-0.10.
-    # Bore goes from socket top (5.6) down to Z=6.7... wait, bore ends at 6.7?
-    # The spec says "bore must end <=6.7" and "adapter guide pins tip at 7.3?"
-    # Let me check the adapters.py for guide pin dimensions.
-    # Actually the guide pin is on the base (the socket), and the adapter has the pin.
-    # Let me look at the actual constants.
-    # From the lead: "socket top 5.6, header plastic ends 5.9: 5.7 mm pin engagement"
-    # Guide pin bore: dia 6.7 max, ends at Z<=6.7
-    # Adapter guide pins: tip at Z=7.3 (shortened to match bore)
-    # End gap = 7.3 - 6.7 = 0.6 mm (>=0.3 required)
-    # Roof thickness = socket top (5.6) to bore end (6.7) = 1.1... no.
-    # Actually: bore end at 6.7, socket top at 5.6. The roof is above the bore end.
-    # Roof = material between bore end (6.7) and the dock bay top.
-    # Let me probe the actual CAD.
-    # For now, return the design values.
-    return {
-        "bore_end_z": 6.7,
-        "guide_pin_tip_z": 7.3,
-        "end_gap_mm": round(7.3 - 6.7, 3),  # 0.6
-        "roof_thickness_mm": round(6.7 - 5.6, 3),  # 1.1 (bore end to socket top)
-    }
-
-
 def measure_dock_bay_isolation(base_parts):
     """Proof that no opening leads from dock bay into PCB cavity except dock aperture."""
     tray = base_parts["cellbridge_base_tray"].val()
@@ -377,12 +350,7 @@ def main():
     for k, v in r.items():
         print(f"  {k}: {v}")
 
-    print("\n7. GUIDE-PIN END GAP AND ROOF THICKNESS")
-    r = measure_guide_pin(None)
-    for k, v in r.items():
-        print(f"  {k}: {v}")
-
-    print("\n8. DOCK BAY ISOLATION (no opening to PCB cavity except dock aperture)")
+    print("\n7. DOCK BAY ISOLATION (no opening to PCB cavity except dock aperture)")
     r = measure_dock_bay_isolation(base_parts)
     print(f"  isolated: {r['is_isolated']}")
     if r["leak_points"]:

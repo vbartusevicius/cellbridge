@@ -1,0 +1,139 @@
+# Assembly and first power-up
+
+For the first units: one base and one Makita adapter. No battery is needed until the last section.
+
+> **Voltage.** A 60 V pack can hurt you and can burn wires. Never connect a pack to an adapter that is not bolted together. The socket of an adapter carries pack voltage as soon as a pack is on it, also without the base.
+
+**Left** and **right** are seen from above, with the display facing you and the USB-C socket on the left.
+
+![Exploded view](assets/cellbridge_stack_assembly.png)
+
+## 1. Parts
+
+| Part | Quantity | For |
+|---|---|---|
+| Base board, assembled | 1 | |
+| Makita adapter board, assembled | 1 | |
+| Tray, lid, bumper (TPU), dock cover (TPU) | 1 each | base |
+| Carrier (`_upper`), shoe (`_lower`), terminal clamp (`_clamp`) | 1 each | adapter |
+| Display GMT024-08-SPI8P, clear lens 52.2 × 40.0 × 0.75 mm, foam gasket 0.45 mm | 1 each | lid |
+| DC socket CUI PJ-002AH | 1 | base board, J5 |
+| Makita charger terminal block 643832-8 | 1 | adapter |
+| Screws M3×16 / M3×6 / M2×5, pan head | 4 / 4 / 4 | lid / base board / display |
+| Screws M3×12, cap head, and heat-set inserts M3×5.7 | 4 / 4 | adapter halves |
+| Screws M2.5×6 for plastic | 4 | adapter board |
+| Silicone wire 26 AWG, 60 mm | 8 | display |
+| Silicone wire 14 AWG, red and black, 60 mm | 1 each | adapter |
+| Silicone wire 24 AWG, 60 mm | 4 | adapter |
+| Cable ties 2.5 mm | 2 | adapter |
+
+Tools: soldering iron, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver.
+
+**Measure the terminal block before you print the clamp.** The clamp presses on the block's shoulder. Measure from the seat of the block to the top of the shoulder. If it is not 4.0 mm, change `TERMINAL_SHOULDER` in `mechanical/cad/adapters.py` and export the clamp again. Check the rails and the block's pocket against your real parts at the same time.
+
+## 2. Test the base board before it goes into the case
+
+1. Look at the board under a lamp. Check the direction of the parts against the picture of the board in the [README](../README.md).
+2. Solder the DC socket into J5. Leave the display out.
+3. With the multimeter, measure resistance on the dock pins on the underside. Pin 1 has a square pad.
+
+   | Between | Expected |
+   |---|---|
+   | pins 1–3 (battery +) and pins 6–8 (battery −) | more than 50 kΩ after a few seconds |
+   | pins 1–3 (battery +) and pin 11 (ground) | more than 50 kΩ after a few seconds |
+   | pin 13 (adapter 3.3 V) and pin 11 | no short |
+
+   Pins 6–8 and pin 11 are joined by the 10 mΩ shunt, so they read as connected.
+4. Set the bench supply to **5.0 V, 0.3 A** and feed it through the USB-C socket. If the supply goes into current limit, switch off and look for a hot part.
+5. Measure on the board, against TP4 (GND):
+
+   | Point | Expected |
+   |---|---|
+   | output side of L2 | 3.2 to 3.4 V |
+   | pin 12 and pin 13 of the dock | 0 V |
+   | pins 1–3 of the dock | 0 V |
+
+6. Raise the limit to 1 A: with Wi-Fi on, the board takes short peaks of about 0.5 A.
+
+## 3. Load the firmware
+
+1. Build it: `docker compose run --rm -T fw "bash scripts/fw_build.sh"`.
+2. Connect the board to the computer with a USB-C data cable and run the first-load command from [firmware/README.md](../firmware/README.md#commands).
+3. If the computer finds no port, short TP3 to TP4 while you plug in the cable.
+4. Open the console. `status` must show the INA228 and the flash chip, `selftest` must pass. No adapter is found yet, which is correct.
+5. With the scope or multimeter, check again that dock pins 12 and 13 are at 0 V.
+
+Do not go on if `selftest` reports the INA228 alert as failed: it is what stops a load pulse that goes wrong.
+
+## 4. Assemble the base
+
+1. **Display wires.** Compare the names printed on the display with this table. If they differ, follow the names, not the numbers.
+
+   | J4 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+   |---|---|---|---|---|---|---|---|---|
+   | Signal | GND | VCC | SCL | SDA | RST | DC | CS | BL |
+
+   Solder the eight wires straight into the holes of J4 and of the display. Plugs are too tall.
+2. Power the board again. The display must show the start screen.
+3. **Protective lacquer.** After the test, coat the board with acrylic lacquer. Mask J1, J2, J5, the three buttons, the three LEDs and TP1 to TP4. Let it dry as its label says.
+4. Put the gasket and the lens into the window from outside.
+5. Hold the display from inside against the lid, connector edge to the right, and fix it with four M2×5 screws. Tighten them by hand only.
+6. Lay the board into the tray, dock pins down, USB-C to the left. Fix it with four M3×6 screws.
+7. Fold the display wires flat between lid and board. Keep them away from the three button stems on the right.
+8. Close the lid and fix it with four M3×16 screws.
+9. Press each button. It must click and come back. If one stays down, open the lid and shorten its stem by 0.1 to 0.2 mm.
+10. Pull the bumper over the base until its bead snaps into the grooves on both long sides.
+
+The screws cut their own thread. Turn them back until they drop into the old thread before you tighten them again.
+
+## 5. Assemble the Makita adapter
+
+1. Melt the four inserts into the shoe, flush with its top face.
+2. **Find the contacts of the terminal block.** Put the block on a pack, without any wires. Measure which blades carry the pack voltage: those are + and −. The names of the four small contacts are not confirmed yet. Leave their wires off until you have identified them on your block.
+3. Solder the wires to the adapter board. The names are printed on it.
+
+   | On the board | Wire | To |
+   |---|---|---|
+   | B+ | 14 AWG red | + blade |
+   | B− | 14 AWG black | − blade |
+   | 1W, STAR, EN, TH | 24 AWG | small contacts, once identified |
+
+   Cut the tails on the back to less than 2.8 mm. Bend the four thin wires flat right above their holes, at most 3 mm high.
+4. Push the board into the carrier from below, socket up. It has one cut corner and fits one way only. Fix it with four M2.5×6 screws.
+5. Put the terminal block into the shoe, lay the clamp across it and tie the wires to the clamp with the two cable ties.
+6. Solder the wires to the blades.
+7. Put carrier and shoe together without pinching a wire. Fit four M3×12 screws from the dock side.
+8. Measure from the blades to the socket. Pin 1 of the socket has a square pad on the back of the board.
+
+   | Between | Expected |
+   |---|---|
+   | + blade and sockets 1–3 | connected |
+   | − blade and sockets 6–8 | connected |
+   | + blade and − blade | not connected |
+   | + blade and sockets 11–18 | not connected |
+
+## 6. First docking, without a battery
+
+1. Hold the adapter so that the single guide post points to the left, where the USB-C socket is. Two posts are on the right.
+2. Press the base straight down. The posts go in first, then the pins. It must sit flat.
+3. If it stops about 7 mm before it is down, the adapter is the wrong way round. Never force it.
+4. Power the base through USB-C and open the console. A new adapter does not know its brand yet: type `brand 1` (Makita) when it asks.
+5. The base loads the firmware into the adapter by itself. The display shows the progress.
+6. `status` must now show the adapter.
+
+There is no latch in this version. Hold the adapter with one hand when you lift the base off, and put the cover on the empty dock.
+
+## 7. First tests with power on the pack side
+
+Use a bench supply before a real pack.
+
+1. Take the adapter off the base. Connect a bench supply set to **18 V, 0.1 A** to the + and − blades. The current must stay below 5 mA.
+2. Dock the base. `status` in the console must show `pack_mv` between 17700 and 18300.
+3. Type `arm pulse`, then `confirm`. The base must **refuse**: a bench supply reports no cell voltages and no temperature. The current must not jump.
+4. Only then connect a healthy, half-charged 18 V pack, and read its state with `status`.
+
+The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
+
+Stop and note what you see if a part gets hot or the voltage differs. Write results into `bench/results/`.
+
+**Not proven yet:** reading and resetting real packs, the fit of the printed rails, and the resistance reading, which is only a computed estimate until it is calibrated.

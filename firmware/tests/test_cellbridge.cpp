@@ -51,18 +51,17 @@ public:
         if (pulse_raw_set) { return pulse_raw; }
         // Default: simulate a healthy 50 mOhm pack consistent with pwr.pack_v.
         // V_VBUS = pack_v * k = pack_v * 0.50826 (in µV).
-        // R_total = 50 + fixture(Dyson=131) = 181 mOhm.
-        // I = V_pack / (37.5 + 0.181 + 0.066) = V_pack / 37.747 A.
+        // R_total = 50 + fixture(Dyson); I = V_pack / (37.5 + R_total + 0.066).
         // V_shunt = I * 10 mOhm (in µV) = I * 10000 µV/A.
-        // dV_pack = I * 0.181 V. dV_bus = dV_pack * 0.50826 (in µV).
+        // dV_pack = I * R_total. dV_bus = dV_pack * 0.50826 (in µV).
+        const int32_t total_mohm = 50 + fixtureMilliohm(VendorId::DysonV6ToV15);
         IPowerStageHal::PulseIrRaw r{};
         const int32_t v_pack_mv = pack_v.value;
         const int32_t bus_before_uv = static_cast<int32_t>(
             static_cast<int64_t>(v_pack_mv) * 1000LL * 50826LL / 100000LL);
-        // I in mA = V_pack(mV) / 37.747 (Ohm) = V_pack * 1000 / 37747 mA.
-        const int32_t current_ma = v_pack_mv * 1000 / 37747;
+        const int32_t current_ma = v_pack_mv * 1000 / (37566 + total_mohm);
         r.shunt_during_uv = current_ma * 10;  // µV = mA * mOhm
-        const int32_t dv_pack_uv = current_ma * 181;  // mOhm * mA = µV
+        const int32_t dv_pack_uv = current_ma * total_mohm;  // mOhm * mA = µV
         const int32_t dv_bus_uv = static_cast<int32_t>(
             static_cast<int64_t>(dv_pack_uv) * 50826LL / 100000LL);
         r.bus_before_uv = bus_before_uv;
@@ -409,7 +408,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
     uint32_t rom_addr{0U};
     uint8_t rom_read_len{0U};
     std::array<uint8_t, 512> flash_mem{};
-    uint32_t optr{Stm32An4221Flasher::kOptrFactory};
+    uint32_t optr{0xFFFFFEAAU};  // factory value, RM0444 table 17
     bool pa3_low{false};  // AN2606 p.258: PA3 low wedges BL in USART2 detect
     uint16_t live_fw_ver{0x0102U};
     uint32_t live_caps{adapter_cap::kExternalCellTap | adapter_cap::kFlexVoltSwitch | adapter_cap::kLocalHvBoost};
@@ -455,7 +454,7 @@ struct FakeSmartAdapterI2cBus final : public II2cBus {
         pwr_3v3 = enable;
         if (pwr_3v3 && !was) {  // real power-on: empty check / BOOT0 select
             const bool sel = (optr & (1U << 24U)) != 0U;
-            in_rom_boot = sel ? (mcu_blank || !((optr >> 27U) & 1U)) : boot0_high;
+            in_rom_boot = sel ? (mcu_blank || !((optr >> 26U) & 1U)) : boot0_high;
             rom_state = 0U;
         }
         if (!pwr_3v3) { in_rom_boot = false; rom_state = 0U; }
@@ -669,14 +668,14 @@ void testPulseIrHealthGateAndCooldown() {
     primePackSample(svc, 500U);
 
     // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse.
-    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 131 mOhm).
-    // R_total = 50 + 131 = 181 mOhm. I = 18/37.747 = 0.4768 A. V_shunt = 4768 µV.
-    // dV_pack = 0.4768*0.181 = 86.30 mV = 86300 µV.
-    // dV_bus = 86300*0.50826 = 43863 µV. bus_during = 9148680-43863 = 9104817.
+    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 121 mOhm).
+    // R_total = 50 + 121 = 171 mOhm. I = 18/37.737 = 0.4770 A. V_shunt = 4770 µV.
+    // dV_pack = 0.4770*0.171 = 81.57 mV = 81570 µV.
+    // dV_bus = 81570*0.50826 = 41459 µV. bus_during = 9148680-41459 = 9107221.
     pwr.pulse_raw_set = true;
     pwr.pulse_raw.bus_before_uv = 9148680;
-    pwr.pulse_raw.bus_during_uv = 9104817;
-    pwr.pulse_raw.shunt_during_uv = 4768;
+    pwr.pulse_raw.bus_during_uv = 9107221;
+    pwr.pulse_raw.shunt_during_uv = 4770;
     pwr.pulse_raw.rail_drift_mv = 2;
     pwr.pulse_raw.alert_tripped = false;
     pwr.pulse_raw.read_ok = true;

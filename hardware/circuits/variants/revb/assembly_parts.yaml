@@ -36,22 +36,26 @@
     Internal 6S Probe
   source: AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'; eBay 'Dyson
     V7 V8 replacement battery dock connector'
-- item: Hardened 2-Piece Adapter Clamp Fasteners & 14AWG Silicone Pigtail Kit (Per
-    Adapter)
+- item: Screws and wires of one adapter
   qty: 1
-  part: RUTHEX-M3S + DIN912-M3x12-A2 + 14AWG-SIL-200C
-  description: 4x M3x12 SHCS + 4x M3x5.7 Ruthex Brass Heat-Set Inserts + 14AWG Red/Black
-    Silicone Wire + 24AWG Silicone Signal Wires
+  part: DIN912-M3x12-A2 + RUTHEX-M3x5.7 + DIN7981-M2.5x6 + 14AWG-SIL-200C
+  description: 4x M3x12 cap screw, 4x M3x5.7 heat-set insert, 4x M2.5x6 screw for
+    plastic (board), 2x cable tie 2.5 mm, 60 mm of 14 AWG silicone wire red and black,
+    60 mm of 24 AWG silicone wire per signal
   source: 3DJake / Amazon (Ruthex M3); any 24 AWG silicone wire
 - item: CellBridge Rev B Base HandFit Modules (2.4in IPS LCD + 5A DC Jack + Complete
     IP54 Workshop Sealing Kit)
   qty: 1
   part: GMT024-08-SPI8P + CUI PJ-002AH + PC-LENS-52.2x40.0x0.75 + VHB-LCD-GASKET-0.45
-    + TPU-SEALS-REV-B
   description: 2.4-inch 240x320 SPI IPS TFT LCD (GMT024-08-SPI8P ST7789, 8-pin 2.54mm)
     + CUI PJ-002AH 5A DC Jack + Clear PC LCD Lens (52.2x40.0x0.75mm, fits 52.56x40.32x1.20mm
-    recess) + Die-Cut 0.45mm 3M VHB Closed-Cell LCD Foam Gasket + 0.30mm TPU Button
-    Slot Membrane + 2x Bumper Latch-Slot TPU Seals (13x6x0.3mm) + Tethered USB-C &
+    recess) + Die-Cut 0.45mm 3M VHB Closed-Cell LCD Foam Gasket + Tethered USB-C &
     5.5x2.1mm DC Silicone Bungs
   source: AliExpress / Amazon / Waveshare (2.4in SPI IPS ST7789); Mouser / DigiKey
     (CUI PJ-002AH 5A & silicone port plugs)
+- item: Screws and display wires of the base
+  qty: 1
+  part: M3x16 + M3x6 + M2x5 pan head, thread-forming for plastic
+  description: 4x M3x16 (lid), 4x M3x6 (base board), 4x M2x5 (display), all cutting
+    their own thread in plastic; 8x 60 mm of 26 AWG silicone wire (display to J4)
+  source: any screw shop; any 26 AWG silicone wire

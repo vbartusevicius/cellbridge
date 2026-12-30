@@ -48,8 +48,8 @@ constexpr GpioRef P20 {1, 6,  0xFF};  // PB6  I2C1_SCL (dock)
 
 // ---- Per-brand pad usage (verified vs hardware/layout/revb/adapter_*/*.kicad_pcb
 //      U1 pads by scripts/check_adapter_pads.py) ----
-// makita:   7=MAK_TH 8=MAK_1W_RX 9=MAK_1W_TX 10=MAK_SPU_EN(PA3 pull-up only)
-//           11=MAK_STAR 12=MAK_CHG_EN
+// makita:   7=MAK_TH_MCU 8=MAK_1W_RX 9=MAK_1W_TX 10=MAK_SPU_EN(PA3 pull-up only)
+//           11=MAK_STAR_MCU 12=MAK_CHG_EN_MCU
 // milwaukee:7=MIL_TH_ID 8=MIL_RXD(PA1 — NO UART-RX AF in silicon; TIM2_CH2
 //           input-capture software UART) 9=MIL_TXD(PA2/USART2_TX)
 //           10=PA3_PU 11=MIL_SLP_N 12=MIL_J1_WAKE
