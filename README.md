@@ -62,6 +62,8 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 
 ## Supported Ecosystems (8 Declarative Vendor Packs)
 
+> The table shows what each cartridge is designed for. The firmware of the base cannot exchange data with any pack yet, and it refuses wake, pulse and balance on real hardware. See [what is missing](firmware/README.md).
+
 | Ecosystem | Voltage | Telemetry | External Balance | Soft-Lockout Reset | Honest Technical / Legal Notes |
 |---|---:|:---:|:---:|:---:|---|
 | **Makita LXT 18V** | 18 V (5S) | Full 1-Wire | Internal bleed only | **Yes** (HC908 / STM32 Star) | Full 6-pin `DC18RC` charger block; Renesas F0513 & blown pyro-fuses flagged **read-only** |
