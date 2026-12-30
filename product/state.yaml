@@ -9,7 +9,7 @@ units_sold: 0
 
 positioning:
   archetype: "Rev B Smart-Edge Architecture: Compact Single-MCU ESP32-S3-N16R2 Universal Base + 18P I2C Dock + STM32G031 Brand Cartridges (0-70V Continuous)"
-  form_factor: "Compact 105x66x30 mm IP54-hardened garage console (86x54 mm 4L Base PCB, 0805 SMDs) with 2.4-inch SPI IPS LCD (1.20 mm PC lens recess), 3x tightly grouped hidden 0.40 mm RGB LEDs, 3x spring-lever buttons on 1-pin ADC1 resistor ladder, USB-C + 5.5x2.1mm 5A DC jack, a dock that takes an adapter one way round only (no latch yet), a cover for the empty dock, and straight-down (-Z) 18P (2x9) blind-mate I2C dock"
+  form_factor: "Compact 105x66x30 mm IP54-hardened garage console (86x54 mm 4L Base PCB, 0805 SMDs) with 2.4-inch SPI IPS LCD (1.20 mm PC lens recess), 3x tightly grouped hidden 0.40 mm RGB LEDs, 3x spring-lever buttons on 1-pin ADC1 resistor ladder, USB-C + 5.5x2.1mm 5A DC jack, a dock that takes an adapter one way round only, two latches with squeeze buttons, a cover for the empty dock, and straight-down (-Z) 18P (2x9) blind-mate I2C dock"
   target_customers:
     - "Independent power-tool & cordless battery repair workshops"
     - "Tool rental yards & construction equipment fleet managers"

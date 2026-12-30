@@ -1,8 +1,7 @@
 """CellBridge base: tray, lid, drop bumper and blanking plug (105 x 66 x 30 mm).
 
 The display, three hidden LEDs and three printed spring levers face up. An adapter docks from below, straight up into the
-bay of the tray; dock.py holds the guide posts and the stops against reversed docking. No latch yet: the pins' friction
-and gravity hold the base on its adapter.
+bay of the tray; dock.py holds the guide posts and the stops against reversed docking, latch.py the two latches.
 """
 
 from __future__ import annotations
@@ -12,6 +11,7 @@ from typing import Any
 
 import cadquery as cq
 import dock
+import latch
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -64,6 +64,7 @@ BTN_FOOT_REACH = 1.5      # the foot swings towards the root when pressed
 
 LID_SCREW_SEAT = 3.2      # M3x16, any head up to 3.0 mm high
 LID_SCREW_LEN = 16.0
+BUMPER_BEAD_Z = 11.0      # above the latches and their windows
 THREAD_FORMING_R = 1.25   # M3 screw cutting its own thread in the plastic
 
 
@@ -153,6 +154,8 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
         .cut(dock.sockets(dock.BAY_Z - 0.1))
         .cut(header_port)
     )
+
+    tray = latch.add_to_tray(tray)
 
     # 4x Rigid M3 PCB Standoff Columns (78.0 x 46.0 mm pitch)
     for sx in (-mx, mx):
@@ -362,12 +365,12 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     )
     # Left wall cut-out for USB-C + DC jack pockets (clear by 1 mm).
     bmp_left_cut = cq.Workplane("XY").workplane(offset=8.0).center(-L / 2.0 - bmp_t, 0.0).box(bmp_t * 3.0, 44.0, 18.0, centered=(True, True, False))
-    bumper = bmp_outer.cut(bmp_inner).cut(bmp_left_cut)
+    bumper = bmp_outer.cut(bmp_inner).cut(bmp_left_cut).cut(latch.bumper_windows())
 
     # A bead on both long sides snaps into a groove of the tray
     for sy in (-1.0, 1.0):
-        groove = cq.Workplane("XY").box(74.0, 1.4, 1.6).translate((0.0, sy * W / 2.0, 4.0))
-        bead = cq.Workplane("XY").box(73.0, 1.5, 1.2).translate((0.0, sy * (W / 2.0 + clr), 4.0))
+        groove = cq.Workplane("XY").box(74.0, 1.4, 1.6).translate((0.0, sy * W / 2.0, BUMPER_BEAD_Z))
+        bead = cq.Workplane("XY").box(73.0, 1.5, 1.2).translate((0.0, sy * (W / 2.0 + clr), BUMPER_BEAD_Z))
         tray = tray.cut(groove)
         bumper = bumper.union(bead)
 

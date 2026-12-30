@@ -206,8 +206,8 @@ def generate_stack_assembly_sheet() -> None:
         (180, "1. Drop Bumper", "TPU frame around the closed console", COL_ORANGE, 206),
         (300, "2. Top Console Lid", "2.4\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 326),
         (415, "3. Base PCB", "4 layers, 2x9 dock pins on the underside", COL_PCB_GREEN, 441),
-        (535, "4. Base Tray", "3 guide sockets, 3 stops", COL_TRAY, 561),
-        (640, "5. Adapter Upper Carrier", "3 guide posts, 4x M3x12 from the top", COL_ADAPTER, 666),
+        (535, "4. Base Tray", "3 guide sockets, 3 stops, 2 latches", COL_TRAY, 561),
+        (640, "5. Adapter Upper Carrier", "3 guide posts, 2 latch notches, 4x M3x12", COL_ADAPTER, 666),
         (755, "6. Adapter PCB", "STM32G031, 2x9 socket, soldered wires", COL_PCB_GREEN, 781),
         (860, "7. Adapter Lower Shoe", "Terminal clamp (orange), brand rails", COL_SHOE, 886),
         (1000, "8. Cordless Battery Pack", "Stands flat on the bench", COL_BATTERY, 1026),
@@ -231,8 +231,8 @@ def generate_stack_assembly_sheet() -> None:
         "  • Straight down onto the adapter; it fits one way round only.",
         "  • 3 guide posts enter the bay 1 mm before the 18 pins touch.",
         "  • Turned round, 3 stops hold it 1 mm before the pins.",
-        "  • No latch in this version: pins and weight hold the base.",
-        "  • Lift it straight up to change the adapter.",
+        "  • Two latches click in and hold the adapter.",
+        "  • Squeeze both side buttons and lift to change the adapter.",
     ]
     for idx, ln in enumerate(lines):
         draw.text((930, 1062 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))

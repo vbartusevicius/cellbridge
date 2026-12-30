@@ -18,6 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
+import latch
 from adapters import ADAPTER_SPECS, build_adapter_parts
 from enclosure import build_base_parts, build_dock_blank_plug, load_spec
 
@@ -397,8 +398,12 @@ def test_dc_plug_body_reaches_connector(base_parts) -> None:
 # =========================================================================
 
 def test_adapter_slides_12mm_out(adapter_parts, envelopes) -> None:
-    """Each adapter slides 12 mm vertically out of the base bay without overlap with the base tray."""
-    tray = build_base_parts()["cellbridge_base_tray"].val()
+    """Each adapter slides 12 mm vertically out of the base bay while both latch buttons are pressed."""
+    rest, pressed = latch.lever().union(latch.spring()), latch.swing(latch.lever(), latch.RELEASE_ANGLE)
+    tray = build_base_parts()["cellbridge_base_tray"]
+    for part in (rest, rest.rotate((0, 0, 0), (0, 0, 1), 180)):
+        tray = tray.cut(part)
+    tray = tray.union(pressed).union(pressed.rotate((0, 0, 0), (0, 0, 1), 180)).val()
     for aspec in ADAPTER_SPECS:
         up, lo = adapter_parts[aspec.slug]
         board = envelopes["boards"][aspec.slug.replace("adapter_", "")]

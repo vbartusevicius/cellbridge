@@ -19,6 +19,7 @@ from pathlib import Path
 
 import cadquery as cq
 import dock
+import latch
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT_DIR = ROOT / "mechanical" / "build" / "adapters"
@@ -201,7 +202,7 @@ def build_adapter_upper(spec: AdapterSpec) -> cq.Workplane:
     neck = cq.Workplane("XY").workplane(offset=z_top - 0.2).box(
         dock.NECK_X, dock.NECK_Y, dock.NECK_TOP - z_top + 0.2, centered=(True, True, False)
     )
-    body = body.union(neck).cut(dock.stops(z_top, 9.0, grow=dock.STOP_GAP))
+    body = body.union(neck).union(latch.catches(z_top - 0.2)).cut(dock.stops(z_top, 9.0, grow=dock.STOP_GAP))
 
     board_bay = cq.Workplane("XY").workplane(offset=z_split - 0.5).box(*BOARD_BAY, 11.9, centered=(True, True, False))
     # Room above the board, with 1 mm of plastic left around the notches for the stops
