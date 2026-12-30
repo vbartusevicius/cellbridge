@@ -162,9 +162,9 @@ vendor_connectors:
 
   - adapter_id: "base_fasteners"
     brand: "Screws and display wires of the base"
-    part_role: "4x M3x16 (lid), 4x M3x6 (base board), 4x M2x5 (display), all cutting their own thread in plastic; 8x 60 mm of 26 AWG silicone wire (display to J4)"
-    oem_mpn: "M3x16 + M3x6 + M2x5 pan head, thread-forming for plastic"
-    alt_mpns: ["machine screws M3x16, M3x6, M2x5 (pan head, at most 6 mm head diameter)"]
+    part_role: "4x M3x16 (lid), 4x M3x6 (base board), 4x M2x4 (display), all cutting their own thread in plastic; 8x 60 mm of 26 AWG silicone wire (display to J4)"
+    oem_mpn: "M3x16 + M3x6 + M2x4 pan head, thread-forming for plastic"
+    alt_mpns: ["machine screws M3x16, M3x6, M2x4 (pan head, at most 6 mm head diameter)"]
     pins: 0
     pinout: ["GMT024-08 1..8 to J4 1..8, straight through"]
     voltage_rating_v: 0

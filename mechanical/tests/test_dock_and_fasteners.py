@@ -119,6 +119,17 @@ def test_terminal_block_is_held_by_the_bolted_carrier(adapter) -> None:
         assert overlap(shoulder, clamp) == pytest.approx(shoulder.Volume(), rel=0.01)
 
 
+def test_the_terminal_block_goes_down_to_its_seat(adapter) -> None:
+    spec, _, shoe, _ = adapter
+    top = adapters.SHOE_TOP_Z
+    length, width = spec.pocket_l_mm + adapters.SEAT_GAP, spec.pocket_w_mm + adapters.SEAT_GAP
+    path = (
+        cq.Workplane("XY").workplane(offset=top - adapters.TERMINAL_SHOULDER + 0.01).center(spec.pocket_x_mm, 0.0)
+        .box(length - 0.02, width - 0.02, adapters.TERMINAL_SHOULDER + 5.0, centered=(True, True, False)).val()
+    )  # fmt: skip
+    assert overlap(path, shoe) < 1e-3
+
+
 def test_a_reversed_adapter_board_does_not_fit() -> None:
     carrier = adapters.build_adapter_parts(SPECS["adapter_makita_lxt"])[0].val()
     cut = adapters.BOARD_CUT
@@ -129,6 +140,17 @@ def test_a_reversed_adapter_board_does_not_fit() -> None:
     )  # fmt: skip
     assert overlap(board, carrier) < 1e-3
     assert overlap(board.rotate(ORIGIN, UP, 180), carrier) > 1.0
+
+
+def test_display_screws_pull_tight_before_they_reach_the_lid(lid) -> None:
+    board_front = 30.0 - 2.2 - (enclosure.LCD_GLASS_FRONT_TO_REAR - enclosure.LCD_PCB_THICK)
+    tip = board_front - enclosure.LCD_PCB_THICK + enclosure.LCD_SCREW_LEN
+    assert tip - board_front >= 2.5
+    for x in enclosure.LCD_SCREW_XS:
+        for y in enclosure.LCD_SCREW_YS:
+            assert overlap(cylinder(x, y, board_front, tip + 0.3, 0.75), lid) < 1e-3
+            thread = cylinder(x, y, board_front, tip, 1.0)
+            assert overlap(thread, lid) > 0.25 * thread.Volume()
 
 
 def test_lid_and_board_screws_are_held(tray, lid) -> None:

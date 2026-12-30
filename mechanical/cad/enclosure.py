@@ -40,6 +40,10 @@ LCD_LENS_H = 40.32    # Lens recess height
 LCD_LENS_D = 1.20     # Lens recess depth
 LCD_SCREW_PX = 65.30  # 4x M2 mounting hole pitch X
 LCD_SCREW_PY = 37.72  # 4x M2 mounting hole pitch Y
+LCD_SCREW_XS = (-46.8, 18.5)
+LCD_SCREW_YS = (-18.86, 18.86)
+LCD_SCREW_LEN = 4.0   # M2, head on the rear of the display board
+LCD_PILOT_DEPTH = 3.4
 
 LED_Y = 16.5           # 3x hidden RGB LEDs (6.0 mm pitch)
 LED_XS = (24.0, 30.0, 36.0)
@@ -232,7 +236,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     #    Window centre X = -49.3 + 38.18 = -11.12, Y=0; opening 51.3 x 39.0.
     #    Lens recess 52.56 x 40.32 x 1.20 for the existing lens, centred on the window.
     #    4x posts dia 4.2 from roof to module PCB front (Z 25.15..27.8), pilot dia 1.6, 3.4 deep.
-    #    M2x5 screws at X=-46.8/+18.5, Y=+/-18.86.
+    #    M2 screws at X=-46.8/+18.5, Y=+/-18.86.
     lcd_win = (
         cq.Workplane("XY")
         .workplane(offset=H - lid_t - 1.0)
@@ -259,12 +263,10 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
     lid = lid.cut(lcd_pocket).cut(lcd_win).cut(lcd_bezel)
 
     # 4x M2 display posts (dia 4.2, pilot dia 1.6) from the roof down to the module PCB FRONT face, 2.65 mm behind the
-    # glass front (Z=25.15); 3.4 mm deep pilots leave 1.45 mm of lid above them.
+    # glass front (Z=25.15); the pilots leave 1.45 mm of lid above them.
     post_z0 = H - lid_t - (LCD_GLASS_FRONT_TO_REAR - LCD_PCB_THICK)
-    lcd_screw_xs = (-46.8, 18.5)
-    lcd_screw_ys = (-18.86, 18.86)
-    for sx in lcd_screw_xs:
-        for sy in lcd_screw_ys:
+    for sx in LCD_SCREW_XS:
+        for sy in LCD_SCREW_YS:
             post = (
                 cq.Workplane("XY")
                 .workplane(offset=post_z0)
@@ -277,7 +279,7 @@ def build_base_parts(spec: dict[str, Any] | None = None) -> dict[str, cq.Workpla
                 .workplane(offset=post_z0 - 0.1)
                 .center(sx, sy)
                 .circle(0.8)
-                .extrude(3.5)
+                .extrude(LCD_PILOT_DEPTH + 0.1)
             )
             lid = lid.union(post).cut(pilot)
 

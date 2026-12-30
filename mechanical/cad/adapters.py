@@ -29,6 +29,10 @@ CLAMP_SCREW_LEN = 12.0
 CLAMP_HEAD_SEAT_Z = -8.0
 INSERT_R, INSERT_LEN = 2.05, 5.7     # Ruthex M3x5.7
 
+SEAT_GAP = 3.0                       # seat of the terminal block, wider than its blade opening on both axes
+SHOE_TOP_Z = -14.25                  # 0.25 mm below the carrier's split face
+BAFFLE_L = 2.0
+
 BOARD_TOP_Z = -2.9
 BOARD_T = 1.6
 BOARD_BAY = (67.0, 44.5)
@@ -273,7 +277,7 @@ def build_terminal_clamp(spec: AdapterSpec) -> cq.Workplane:
 
 def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     """Rail shoe: pocket for the terminal block, rails of the brand and the inserts for the clamping screws."""
-    z_top = -14.25   # 0.25 mm clearance below Upper Carrier split face (Z = -14.0)
+    z_top = SHOE_TOP_Z
     shoe_h = 8.25
     z_bot = z_top - shoe_h  # -22.50 mm
 
@@ -292,7 +296,7 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
         cq.Workplane("XY")
         .workplane(offset=z_top - 4.0)
         .center(spec.pocket_x_mm, 0.0)
-        .box(spec.pocket_l_mm + 3.0, spec.pocket_w_mm + 3.0, 4.5, centered=(True, True, False))
+        .box(spec.pocket_l_mm + SEAT_GAP, spec.pocket_w_mm + SEAT_GAP, 4.5, centered=(True, True, False))
     )
     blade_thru = (
         cq.Workplane("XY")
@@ -300,11 +304,12 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
         .center(spec.pocket_x_mm, 0.0)
         .box(spec.pocket_l_mm, spec.pocket_w_mm, shoe_h + 2.0, centered=(True, True, False))
     )
+    seat_end = spec.pocket_x_mm + (spec.pocket_l_mm + SEAT_GAP) / 2.0
     # Dedicated flexible 14AWG + JST-XH pigtail harness tunnel w/ stepped labyrinth baffle against metal swarf
     wire_tunnel = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 3.5)
-        .center(-2.0, 0.0)
+        .center(seat_end + 7.5, 0.0)
         .box(22.0, min(spec.pocket_w_mm - 4.0, 34.0), 4.0, centered=(True, True, False))
     )
     shoe = shoe.cut(block_seat).cut(blade_thru).cut(wire_tunnel)
@@ -313,14 +318,14 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     baffle_floor = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 3.6)
-        .center(-9.0, 0.0)
-        .box(2.0, baffle_w, 1.7, centered=(True, True, False))
+        .center(seat_end + BAFFLE_L / 2.0, 0.0)
+        .box(BAFFLE_L, baffle_w, 1.7, centered=(True, True, False))
     )
     baffle_roof = (
         cq.Workplane("XY")
         .workplane(offset=z_top - 1.4)
-        .center(-2.5, 0.0)
-        .box(2.0, baffle_w, 1.4, centered=(True, True, False))
+        .center(seat_end + 7.0, 0.0)
+        .box(BAFFLE_L, baffle_w, 1.4, centered=(True, True, False))
     )
     shoe = shoe.union(baffle_floor).union(baffle_roof)
 

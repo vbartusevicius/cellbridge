@@ -55,7 +55,7 @@
     (CUI PJ-002AH 5A & silicone port plugs)
 - item: Screws and display wires of the base
   qty: 1
-  part: M3x16 + M3x6 + M2x5 pan head, thread-forming for plastic
-  description: 4x M3x16 (lid), 4x M3x6 (base board), 4x M2x5 (display), all cutting
+  part: M3x16 + M3x6 + M2x4 pan head, thread-forming for plastic
+  description: 4x M3x16 (lid), 4x M3x6 (base board), 4x M2x4 (display), all cutting
     their own thread in plastic; 8x 60 mm of 26 AWG silicone wire (display to J4)
   source: any screw shop; any 26 AWG silicone wire
