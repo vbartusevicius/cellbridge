@@ -70,7 +70,7 @@ manufacturing_finish:
   environment: "Garage & tool repair workshop (dusty, drop-prone, 0..+50 C, 0..70 V DC continuous packs, target IP54 w/ elastomer kit)"
   pcb_finish: "ENIG-RoHS mandatory (ESP32-S3-WROOM-1-N16R2 LGA/castellated, 0.5 mm USB-C, VSSOP-10 INA228); 4L FR-4 1.6 mm, inner copper 1 oz (JLCPCB preselects 0.5 oz; the fixture resistances assume 1 oz)"
   pcb_conformal_coat: "MANDATORY from EVT: Acrylic conformal coat (masked off 18P dock pins, USB-C, switches, Kelvin shunt)"
-  enclosure_3dp: "Compact 105x66x30 mm rugged garage Exo-Armor Base (PA12-FR MJF or PETG-CF Night Graphite + Signal Orange TPU bumper + captive 18P blanking plug) + 2-piece bolted MJF/PETG-CF swappable brand adapter shells; EVT shells unbranded"
+  enclosure_3dp: "Compact 105x66x30 mm rugged garage Exo-Armor Base (PA12-FR MJF Night Graphite; the printed-in-place latches rule out filament for the tray + Signal Orange TPU bumper + captive 18P blanking plug) + 2-piece bolted MJF/PETG-CF swappable brand adapter shells; EVT shells unbranded"
 
 reviews:
   - date: "2026-12-26"

@@ -31,7 +31,7 @@ For the first units: one base and one Makita adapter. You need a Makita pack twi
 
 Tools: soldering iron, flush cutter, multimeter, bench supply with a current limit, 2 mm and 2.5 mm hex keys, small screwdriver, a USB-C data cable, and a USB-C lead with bare + and − ends for the bench supply.
 
-The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU, everything else in PETG or ASA.
+The print files (`.stl`) are in `hardware/releases/evt-reva/enclosure/`, those of the adapter and of the dock cover in its folders `adapters` and `accessories`. Print the bumper and the dock cover in TPU. Order the tray as an MJF or SLS print in nylon (PA12): its two latches are printed in place with gaps of 0.6 to 0.7 mm, and with a filament printer they can fuse to the case. The other parts can be PETG or ASA.
 
 **Do not print the shoe and the clamp yet.** They have not been compared with a real Makita pack and terminal block. The end stop of the shoe, the opening for the pack's latch and the pocket for the block are the places that can be wrong. Measure them first; everything else can be printed.
 
@@ -186,6 +186,8 @@ Use a bench supply before a real pack.
 5. Take the base off, put a healthy, half-charged 18 V pack on the adapter, dock again and read its voltage with `status`. Compare it with the multimeter.
 
 The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
+
+Do not store a pack on an adapter. Some adapters draw a small current from it all the time, also without the base.
 
 After every firmware update of the base, dock the adapter **without** a pack first: the base may load the adapter again.
 

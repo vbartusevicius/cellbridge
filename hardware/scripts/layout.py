@@ -103,8 +103,9 @@ def replace_model(footprint: pcbnew.FOOTPRINT) -> None:
 def sync(name: str) -> None:
     path = project.layout_path(name)
     parts = project.parts(name)
+    circuit = circuit_board(name)  # before the stored board and kept until its end: otherwise KiCad crashes on some boards
     board = pcbnew.LoadBoard(str(path))
-    if problems := footprint_differences(board, parts) + net_differences(circuit_board(name), board):
+    if problems := footprint_differences(board, parts) + net_differences(circuit, board):
         raise LayoutMismatchError(f"{path.name} does not match its circuit:\n  " + "\n  ".join(problems))
     for part in parts:
         footprint = board.FindFootprintByReference(part["ref"])

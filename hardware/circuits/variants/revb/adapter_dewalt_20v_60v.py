@@ -15,6 +15,7 @@ def _cell_tap(cell: int, bleed: str) -> None:
     res(f"R{cell + 4}", "27k 0.1%", f"ADC_C{cell}", "SGND")
     fet_2n7002(f"Q{cell}", gate=f"BLD_{cell}", source="SGND", drain=f"BLD_D{cell}")
     res(f"R{cell + 8}", bleed, f"DW_C{cell}", f"BLD_D{cell}")
+    res(f"R{cell + 17}", "10k", f"BLD_{cell}", "SGND")
 
 
 def _divider(contact: str, pin: str, top: str, bottom: str) -> None:

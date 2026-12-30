@@ -300,6 +300,21 @@ def test_makita_data_pin_has_a_zener_clamp() -> None:
     ), "makita: missing BZT52C4V3 clamp on MAK_1W_RX"
 
 
+@pytest.mark.parametrize("slug", ADAPTERS)
+def test_transistor_gates_are_held_low_without_the_mcu(slug: str) -> None:
+    """A gate that only the MCU drives floats while the base is off, and a pack step can turn its transistor on."""
+    board = _adapter_board(slug)
+    nets, parts = _pad_nets(board), _fp_map(board)
+    held = {
+        frozenset((nets[(ref, "1")], nets[(ref, "2")]))
+        for ref, part in parts.items()
+        if ref.startswith("R") and part.GetValue() in ("4.7k", "10k")
+    }
+    mcu = {net for (ref, _), net in nets.items() if ref == "U1"}
+    gates = {nets[(ref, "1")] for ref, part in parts.items() if part.GetValue() == "2N7002"} & mcu
+    assert {gate for gate in gates if frozenset((gate, "SGND")) not in held} == set()
+
+
 def test_release_pack_includes_source_pcb_dru_drc() -> None:
     """Every release dir must ship the exact .kicad_pcb/.kicad_pro/.kicad_dru/drc.json."""
     board_dir = REL

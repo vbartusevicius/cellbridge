@@ -121,29 +121,6 @@ public:
     }
 };
 
-// 5. Bosch 18V Professional / Classic (C1-C4 external balancing)
-class BoschProProtocol final : public IBatteryProtocol {
-public:
-    VendorId vendorId() const noexcept override { return VendorId::BoschPro18V; }
-    std::string_view name() const noexcept override { return "Bosch 18V Pro"; }
-    ProtocolCapabilities capabilities() const noexcept override {
-        return {false, true, false, false};
-    }
-    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
-        constexpr uint8_t kTapReq[2] = {0xB5, 0x05};
-        uint8_t rx[32]{};
-        const std::size_t n = bus.oneWireTransact(kTapReq, sizeof(kTapReq), rx, sizeof(rx));
-        if (n < 14) {
-            return false;
-        }
-        populateStandardTelemetry(rx, n, vendorId(), "GBA18V/ProCORE", pwr, out);
-        return true;
-    }
-    std::size_t readEepromImage(ICommsBusHal&, uint8_t*, std::size_t) const override { return 0; }
-    bool writeSoftLockoutReset(ICommsBusHal&) const override { return false; }
-    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
-};
-
 // 6. Makita XGT 40V (9600 8E1 half-duplex UART w/ HV-protected front end)
 class MakitaXgt40vProtocol final : public IBatteryProtocol {
 public:
@@ -198,7 +175,8 @@ const MakitaLxtProtocol kMakitaLxt{};
 const MeasuredPackProtocol kMilwaukeeM18{VendorId::MilwaukeeM18, "Milwaukee M18", "M18", {}};
 const MeasuredPackProtocol kHikoki{VendorId::HikokiMultiVolt, "HiKOKI MultiVolt", "BSL 18V/36V", {}};
 const DewaltProtocol kDewalt{};
-const BoschProProtocol kBosch{};
+// Five contacts: power, two coding resistors and the thermistor. No cell taps and no published data protocol.
+const MeasuredPackProtocol kBosch{VendorId::BoschPro18V, "Bosch 18V Pro", "GBA18V/ProCORE", {false, false, false, false}};
 const MakitaXgt40vProtocol kMakitaXgt{};
 const Ego56vProtocol kEgo56v{};
 

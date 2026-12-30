@@ -1667,41 +1667,6 @@
       },
       "has_board_cutout": false
     },
-    "C2830235": {
-      "record": {
-        "componentModelEn": "JK-nSMD005-60",
-        "componentBrandEn": "Jinrui Electronic Materials Co.",
-        "componentSpecificationEn": "1206",
-        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2105241640_Jinrui-Electronic-Materials-Co--JK-nSMD005-60V_C2830235.pdf",
-        "componentLibraryType": "expand",
-        "componentProductType": 0,
-        "attributes": [
-          {
-            "attribute_name_en": "Operating Temperature",
-            "component_code": "C2830235",
-            "attribute_value_name": "-40℃~+85℃"
-          }
-        ]
-      },
-      "footprint": "F1206",
-      "pads": [
-        [
-          "1",
-          -1.4450060000000053,
-          -0.0
-        ],
-        [
-          "2",
-          1.4450060000000053,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "2": "2",
-        "1": "1"
-      },
-      "has_board_cutout": false
-    },
     "C28323": {
       "record": {
         "componentModelEn": "CL21B105KBFNNNE",

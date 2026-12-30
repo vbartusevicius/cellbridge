@@ -23,12 +23,15 @@ placement:
     - { name: notch, x0: -30.0, y0: 16.8, x1: -27.0, y1: 19.0, side: front }
     - { name: notch, x0: 27.2, y0: -4.6, x1: 30.0, y1: 4.6, side: front }
   close:
-    - { part: C1, to: U1, max: 6.0 }
+    - { part: C1, to: U1, net: SGND, max: 4.0 }   # VDD is the pin beside VSS
     - { part: C2, to: U2, max: 6.0 }
     - { part: D2, to: R2, max: 4.0 }
     - { part: R2, to: U1, max: 12.0 }
     - { part: R3, to: Q1, max: 6.0 }
     - { part: D1, to: J2, max: 12.0 }
+
+routing:
+  stitching: { net: SGND, grid_mm: 2.0, via_mm: 0.6, drill_mm: 0.3, clearance_mm: 0.2 }
 
 wire_names:
   - { text: "B+", side: F, x: -18.5, y: 9.7, size: 1.4 }

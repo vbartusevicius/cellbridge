@@ -13,12 +13,14 @@ Scraps ALL existing/stock silkscreen and redraws:
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Iterable
 
 import pcbnew
 
 Box = tuple[float, float, float, float]
+LEGEND_REACH_MM = 12
 
 
 def _overlaps(a: Box, b: Box) -> bool:
@@ -442,9 +444,9 @@ def redraw_clean_silkscreen(
     # 6. PASS 4 — Compact Board Title Legends in open edge margins (never stealing component label slots!)
     for text, side, lx, ly, lsize in legends:
         silk_lyr = pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS
-        for dx, dy in ((0.0, 0.0), (-4.0, 0.0), (4.0, 0.0), (0.0, 1.5), (0.0, -1.5)):
-            if _try_place_text(text, lx + dx, ly + dy, 0.0, lsize, 0.15, silk_lyr, side):
-                break
+        shifts = sorted(itertools.product(range(-LEGEND_REACH_MM, LEGEND_REACH_MM + 1), (0.0, 0.5, -0.5, 1.0, -1.0)), key=lambda s: math.hypot(*s))
+        if not any(_try_place_text(text, lx + dx, ly + dy, 0.0, lsize, 0.15, silk_lyr, side) for dx, dy in shifts):
+            raise ValueError(f"No room for the legend {text!r} near ({lx}, {ly})")
 
     return {
         "labels_placed": labels_placed,

@@ -71,7 +71,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | **HiKOKI / Hitachi MultiVolt** | 18 / 36 V | Serial data (T, V, LS, LD) | No | Not proven on a pack | Press the pack's charge-level button first. The terminal part and the resistances of the contacts must be measured before ordering this cartridge |
 | **DeWalt 20V MAX / XR** | 20 V (5S) | Analog `C1–C4`, `TH` | **Yes** (Cartridge-local 5S) | N/A (Passive BMS) | `C1–C4` sensing with `<= 10 mA` bleed inside the cartridge |
 | **DeWalt 60V FlexVolt** | read as 20 V (5S) | As 20V MAX | As 20V MAX | N/A | The pack switches to 60 V only inside a 60 V tool, so here it shows its 20 V state |
-| **Bosch 18V Pro / Classic** | 18 V (5S) | Analog `C1–C4` | **Yes** (Classic) | No (ProCORE RO) | Cartridge-local 5S balance/sense |
+| **Bosch 18V Pro** | 18 V (5S) | None known; coding resistors and thermistor | No, the pack has no cell contacts | No | Future cartridge: voltage, load resistance and temperature only |
 | **Makita XGT 40V** | 36–40 V (10S) | 9600 8E1 UART | No | Read-only (unverified) | Cartridge-local HV-clamped `TR` front end |
 | **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Future cartridge |
 

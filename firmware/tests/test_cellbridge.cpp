@@ -121,6 +121,28 @@ private:
     static std::size_t cap_of(std::size_t c) { return c; }
 };
 
+constexpr VendorId kBalancingVendor = static_cast<VendorId>(200U);
+
+// A pack that reports its cells over the wire and has cell taps: no real brand here has both.
+class BalancingPackProtocol final : public IBatteryProtocol {
+public:
+    VendorId vendorId() const noexcept override { return kBalancingVendor; }
+    std::string_view name() const noexcept override { return "Balancing test pack"; }
+    ProtocolCapabilities capabilities() const noexcept override { return {false, true, false, false}; }
+    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
+        ProtocolRegistry real{};
+        ProtocolRegistry::registerDefaultProtocols(real);
+        const bool ok = real.find(VendorId::MakitaLxt18V)->readTelemetry(bus, pwr, out);
+        out.vendor = kBalancingVendor;
+        return ok;
+    }
+    std::size_t readEepromImage(ICommsBusHal&, uint8_t*, std::size_t) const override { return 0; }
+    bool writeSoftLockoutReset(ICommsBusHal&) const override { return false; }
+    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
+};
+
+const BalancingPackProtocol kBalancingPack{};
+
 class FakeStorageHal final : public ISnapshotStorageHal {
 public:
     std::array<uint8_t, SnapshotVault::kMaxImageBytes> buf{};
@@ -219,6 +241,7 @@ void testAllProtocolsRegistered() {
     assert(reg.find(VendorId::HikokiMultiVolt) != nullptr);
     assert(reg.find(VendorId::DewaltXrFlexVolt) != nullptr);
     assert(reg.find(VendorId::BoschPro18V) != nullptr);
+    assert(!reg.find(VendorId::BoschPro18V)->capabilities().supports_external_balancing);
     assert(reg.find(VendorId::MakitaXgt40V) != nullptr);
     assert(reg.find(VendorId::Ego56V) != nullptr);
 }
@@ -370,6 +393,7 @@ void testWakeNeedsTheExternalSupply() {
 void testExternalBalanceAndRefusedReset() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kBalancingPack));
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};
     FakeCommsHal comms{};
@@ -377,7 +401,7 @@ void testExternalBalanceAndRefusedReset() {
     FakeUiHal ui{};
 
     // 6S pack with a classic 300 mV cell drift
-    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     CellBridgeService svc(pwr, comms, storage, ui, reg);
     FakeAdapterBridge bridge{};
@@ -880,10 +904,11 @@ void testPulseIrMathPerCartridgeFixture() {
 void testConfirmedPowerOpsAndNoGateBypass() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kBalancingPack));
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -941,9 +966,10 @@ void testConfirmedPowerOpsAndNoGateBypass() {
 void testMissingTelemetryInputsDenied() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kBalancingPack));
     FakePowerHal pwr{};
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3650, 3960, 3950, 3955, 3945, 3950}, 210, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};
@@ -1049,10 +1075,11 @@ void testPa3BootloaderWedge() {
 void testWakeSupervisor() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kBalancingPack));
     FakePowerHal pwr{};
     pwr.pack_v = Millivolts{22200};  // 6S @ 3.7 V avg -> below 4.10 V/cell
     FakeCommsHal comms{};
-    comms.adapter = {VendorId::BoschPro18V, 1, Millivolts{30000}, true, 0xB0500001ULL};
+    comms.adapter = {kBalancingVendor, 1, Millivolts{30000}, true, 0xB0500001ULL};
     comms.telemetry_frame = makeFrame({3700, 3700, 3700, 3700, 3700, 3700}, 90, 0x01);
     FakeStorageHal storage{};
     FakeUiHal ui{};

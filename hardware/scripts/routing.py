@@ -6,7 +6,7 @@ import json
 import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +33,7 @@ class RoutingPlan:
     keep_nets: frozenset[str]
     first_classes: tuple[str, ...]
     current_paths: tuple[current_paths.CurrentPath, ...]
+    stitching: stitching.Stitching = field(default_factory=stitching.Stitching)
 
     @classmethod
     def from_layout(cls, plan: Mapping[str, Any]) -> RoutingPlan:
@@ -43,6 +44,7 @@ class RoutingPlan:
             frozenset(routing.get("keep_nets", [])),
             tuple(routing.get("first_classes", [])),
             current_paths.CurrentPath.from_layout(plan),
+            stitching.Stitching(**routing.get("stitching", {})),
         )
 
 
@@ -139,8 +141,13 @@ def route(path: Path, build: Path, plan: RoutingPlan, seconds: int) -> None:
     for track in routed.GetTracks():
         track.SetLocked(False)
     track_joints.clean_zero_and_dead_ends(routed)
+    removal = [(zone, zone.GetIslandRemovalMode()) for zone in routed.Zones()]
+    for zone, _ in removal:
+        zone.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER)  # an island gets its connection from the vias below
     pcbnew.ZONE_FILLER(routed).Fill(routed.Zones())
-    print(f"{path.stem}: {stitching.stitch(routed)} ground stitching vias")
+    print(f"{path.stem}: {stitching.stitch(routed, plan.stitching)} ground stitching vias")
+    for zone, mode in removal:
+        zone.SetIslandRemovalMode(mode)
     pcbnew.ZONE_FILLER(routed).Fill(routed.Zones())
     routed.Save(str(path))
     if thin := current_paths.faults(routed, plan.current_paths):

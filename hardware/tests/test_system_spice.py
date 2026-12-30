@@ -184,7 +184,9 @@ def test_full_pack_voltage_on_every_contact_is_survived(brand, mcu_on, driven):
     d = adapter(brand, f"Vpk a_pack_pos 0 DC {volts}", *(f"Vc{c} a_{c} 0 DC {volts}" for c in contacts), mcu_on=mcu_on)
     board = d.boards["a_"].parts
     outputs = {net for net in board["U1"]["p"].values() if net.endswith(("_TX", "_TXD")) or net.startswith("BLD_")}
-    r = d.add(*(f"Vo{net} {d.n('a_', net)} 0 DC {driven}" for net in outputs)).run(".op")
+    if mcu_on:
+        d.add(*(f"Vo{net} {d.n('a_', net)} 0 DC {driven}" for net in outputs))
+    r = d.run(".op")
     simulated = {net for net in board["U1"]["p"].values() if f"v({d.n('a_', net)})" in r.d}  # the dock bus has no parts on the adapter
     pins = {net: float(r.v(d.n("a_", net))[-1]) for number, net in board["U1"]["p"].items() if net in simulated and number not in NOT_MCU_IO}
     assert {net for net in board["U1"]["p"].values() if net.endswith(("_RX", "_RXD", "_SNS")) or net.startswith("ADC_C")} <= pins.keys()

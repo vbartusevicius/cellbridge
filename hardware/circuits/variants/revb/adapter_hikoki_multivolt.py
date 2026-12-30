@@ -16,7 +16,8 @@ def _pull_up(contact: str, value: str, resistor: str, diode: str) -> None:
 
 
 def _driven_contact(name: str, fet: str, gate_resistor: str, pull_up: str, diode: str, series: str) -> None:
-    """Open-drain output. The 2 W series resistor stands 42 V on the contact for ever, with the transistor on."""
+    """Open-drain output. 42 V on the contact puts 1.2 W into the 2 W series resistor while the
+    transistor is on: firmware that uses it must end every pulse by itself."""
     fet_2n7002(fet, gate=f"{name}_TX", source="SGND", drain=f"{name}_DRV")
     # Stronger than the pull-up that the ROM bootloader puts on PA2 (AN2606)
     res(gate_resistor, "10k", f"{name}_TX", "SGND")
