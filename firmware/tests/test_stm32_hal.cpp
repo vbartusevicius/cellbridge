@@ -158,6 +158,49 @@ void testMilwaukeeLineIsLowOutsideAnExchange() {
     CHECK(!core.tick() && released());
 }
 
+// Counts microseconds as fast as it can.
+class RunningTimer {
+public:
+    RunningTimer() : worker_([this] {
+        while (!stop_) { TIM2->CNT = (TIM2->CNT + 1U) & 0xFFFFU; }
+    }) {}
+    ~RunningTimer() { stop_ = true; worker_.join(); }
+
+private:
+    std::atomic<bool> stop_{false};
+    std::thread worker_;
+};
+
+void testMakitaPadsAndSilentLine() {
+    static constexpr apins::GpioRef drivers[] = {apins::P9, apins::P12};
+    BrandIo io;
+    io.drivers = drivers;
+    io.driver_count = 2;
+    io.one_wire_rx = apins::P8;
+    io.one_wire_tx = apins::P9;
+    io.one_wire_enable = apins::P12;
+    Stm32AdapterHal hal(io);
+    GPIOA->MODER = 0xFFFFFFFFU;
+    hal.init();
+    CHECK(pinMode(GPIOA, 1U) == 0U);                            // PA1 input: it starts in analog mode and would read 0
+    CHECK(pinMode(GPIOA, 2U) == kOutput && pinMode(GPIOA, 5U) == kOutput);
+    hal.setVendorLineDrive(1U, true);
+    CHECK(GPIOA->BSRR == (1U << 5U));                           // enable contact high
+    hal.setVendorLineDrive(1U, false);
+    CHECK(GPIOA->BRR == (1U << 5U));
+
+    const RunningTimer timer;
+    const uint8_t command[] = {0xCCU, 0xAAU, 0x00U};
+    uint8_t reply[2]{};
+    GPIOA->BSRR = 0U;
+    GPIOA->IDR = 0U;                                            // a shorted line is never driven
+    CHECK(!hal.exchangeOneWire(command, sizeof(command), reply, sizeof(reply)));
+    CHECK(GPIOA->BSRR == 0U);
+    GPIOA->IDR = 1U << 1U;                                      // nobody answers the reset
+    CHECK(!hal.exchangeOneWire(command, sizeof(command), reply, sizeof(reply)));
+    CHECK(GPIOA->BSRR == (1U << 2U) && GPIOA->BRR == (1U << 2U));  // pulled low once, then released
+}
+
 // Without a thermistor pad the converter must not be started: with no channel selected it never finishes.
 void testAbsentThermistorIsNotMeasured() {
     ADC1->CR = 0;
@@ -291,6 +334,7 @@ int main() {
     testOutputsCanBeSwitchedOff();
     testDataLinesAreReleasedAtStart();
     testMilwaukeeLineIsLowOutsideAnExchange();
+    testMakitaPadsAndSilentLine();
     testAbsentThermistorIsNotMeasured();
     testPulledUpThermistor();
     testPackSideThermistor();

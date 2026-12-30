@@ -1,5 +1,7 @@
 #include "cellbridge/OledViewModel.hpp"
 
+#include "cellbridge/SafetyHealthGate.hpp"
+
 #include <cstdio>
 
 namespace cellbridge {
@@ -30,6 +32,18 @@ void buildVerdict(OledScreenState& s, const SafetyGateDecision& gate,
         s.verdict_led = {220, 20, 20};
         std::snprintf(s.line4.data(), s.line4.size(), "RED: %.*s",
                       static_cast<int>(gate.message.size()), gate.message.data());
+    } else if (telemetry.cells_known && (telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage ||
+                                         telemetry.maxCell() > SafetyHealthGate::kMaxSafeCellVoltage)) {
+        // The gate names another reason first when the pack has no reset.
+        s.severity = VerdictSeverity::RedHazard;
+        s.verdict_led = {220, 20, 20};
+        std::snprintf(s.line4.data(), s.line4.size(), "%s",
+                      telemetry.minCell() < SafetyHealthGate::kMinSafeCellVoltage ? "RED: CELL TOO LOW"
+                                                                                  : "RED: CELL TOO HIGH");
+    } else if (telemetry.pack_answered && (telemetry.soft_locked || telemetry.cell_failure || telemetry.fault_code != 0U)) {
+        s.severity = VerdictSeverity::YellowAttention;
+        s.verdict_led = {240, 140, 0};
+        std::snprintf(s.line4.data(), s.line4.size(), "%s", telemetry.soft_locked ? "YLW: PACK LOCKED" : "YLW: PACK FAULT");
     } else if (!telemetry.cells_known) {
         s.severity = VerdictSeverity::YellowAttention;
         s.verdict_led = {240, 140, 0};

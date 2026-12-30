@@ -42,6 +42,7 @@ class ICommsBusHal {
 public:
     virtual ~ICommsBusHal() = default;
     [[nodiscard]] virtual bool readAdapterIdEeprom(AdapterDescriptor& out_desc) = 0;
+    // Returns rx_cap, or 0 when the pack did not answer.
     [[nodiscard]] virtual std::size_t oneWireTransact(
         const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) = 0;
     [[nodiscard]] virtual std::size_t uartTransact(

@@ -43,7 +43,7 @@ constexpr GpioRef P20 {1, 6,  0xFF};  // PB6  I2C1_SCL (dock)
 
 // ---- Per-brand pad usage (scripts/check_adapter_pads.py compares it with the boards) ----
 // makita:   7=MAK_TH_MCU 8=MAK_1W_RX 9=MAK_1W_TX 10=MAK_SPU_EN(PA3 pull-up only)
-//           11=MAK_STAR_MCU 12=MAK_CHG_EN_MCU
+//           11=MAK_STAR_MCU 12=MAK_CHG_EN_MCU (high = the pack answers on 1W; low when idle)
 // milwaukee:8=MIL_RXD(J1; PA1 has no UART RX in silicon, so TIM2_CH2 captures it)
 //           9=MIL_TXD(J2; PA2/USART2_TX, high = J2 at pack voltage) 10=PA3_PU
 // hikoki:   7=HIK_LD_RX 8=HIK_T_RX(TIM2_CH2) 9=HIK_V_TX 10=PA3_PU 11=HIK_LS_TX

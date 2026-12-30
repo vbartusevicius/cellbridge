@@ -74,6 +74,10 @@ adc_cali_handle_t makeCali(adc_unit_t unit, adc_atten_t atten) {
 void forceOutputsOffEarly() { allPowerOutputsOff(); }  // called from app_main first
 
 // ---------------------------------------------------------------- dock I2C1
+// An adapter holds SCL while it times a pulse on the pack's data line (0.25 ms) or measures. The driver's own limit is
+// 0.1 ms. 2^17 periods of the 40 MHz crystal are 3.3 ms.
+constexpr int kStretchLimitLog2 = 17;
+
 bool Esp32DockBus::init() {
     i2c_config_t c{};
     c.mode = I2C_MODE_MASTER;
@@ -83,7 +87,8 @@ bool Esp32DockBus::init() {
     c.master.clk_speed = kI2cHz;
     c.clk_flags = I2C_SCLK_SRC_FLAG_FOR_NOMAL;
     return i2c_param_config(kDockPort, &c) == ESP_OK &&
-           i2c_driver_install(kDockPort, I2C_MODE_MASTER, 0, 0, 0) == ESP_OK;
+           i2c_driver_install(kDockPort, I2C_MODE_MASTER, 0, 0, 0) == ESP_OK &&
+           i2c_set_timeout(kDockPort, kStretchLimitLog2) == ESP_OK;
 }
 bool Esp32DockBus::write(uint8_t a, const uint8_t* d, std::size_t n) {
     return i2c_master_write_to_device(kDockPort, a, d, n, pdMS_TO_TICKS(50)) == ESP_OK;

@@ -3,6 +3,7 @@
 // tick, USART2 vendor line. IWDG is armed/fed by main.cpp.
 #include "hal_stm32.h"
 #include "stm32g031xx.h"
+#include "../../adapter/OneWire.hpp"
 
 #include <cstddef>
 
@@ -24,6 +25,7 @@ void gpioOutputLow(const apins::GpioRef& g) {   // open-drain-safe: write 0 firs
     p->BRR = 1U << g.pin;                       // drive low BEFORE enabling
     p->MODER = (p->MODER & ~(3UL << (g.pin * 2U))) | (1UL << (g.pin * 2U));
 }
+void gpioInput(const apins::GpioRef& g) { portOf(g.port)->MODER &= ~(3UL << (g.pin * 2U)); }
 void gpioAnalog(const apins::GpioRef& g) {
     GPIO_TypeDef* p = portOf(g.port);
     p->MODER |= (3UL << (g.pin * 2U));
@@ -96,6 +98,31 @@ extern "C" void I2c1_Irq() {
 namespace {
 constexpr uint32_t kTimerTop = 0xFFFFU;
 constexpr uint32_t kTickUs = 1000U;
+
+class GpioOneWireLine final : public cellbridge::adapter::IOneWireLine {
+public:
+    GpioOneWireLine(const apins::GpioRef& rx, const apins::GpioRef& tx) noexcept : rx_(rx), tx_(tx) {}
+
+    void pullLow() override { gpioSet(tx_, true); }
+    void release() override { gpioSet(tx_, false); }
+    bool isHigh() const override { return gpioGet(rx_); }
+    void delayUs(uint32_t us) override {
+        const uint16_t start = static_cast<uint16_t>(TIM2->CNT);
+        while (static_cast<uint16_t>(TIM2->CNT - start) < us) { }
+    }
+    // The host tests compile this file too: their processor has no such instruction.
+#if defined(__arm__)
+    void beginTimed() override { __disable_irq(); }
+    void endTimed() override { __enable_irq(); }
+#else
+    void beginTimed() override {}
+    void endTimed() override {}
+#endif
+
+private:
+    apins::GpioRef rx_;
+    apins::GpioRef tx_;
+};
 }  // namespace
 
 void tim2Init() {
@@ -291,6 +318,7 @@ void Stm32AdapterHal::init() {
     for (uint8_t i = 0; i < io_.tap_count; ++i) { gpioAnalog(io_.taps[i]); }
     if (io_.th_ntc.port != 0xFF) { gpioAnalog(io_.th_ntc); }
     if (io_.pack_sense.port != 0xFF) { gpioAnalog(io_.pack_sense); }
+    if (io_.one_wire_rx.port != 0xFF) { gpioInput(io_.one_wire_rx); }
     // ADAPT_INT_N (PC15): open-drain, released high = no fault at boot
     GPIOC->OTYPER |= 1U << 15;
     GPIOC->BSRR = 1U << 15;
@@ -313,13 +341,20 @@ void Stm32AdapterHal::setBleedMask(uint8_t mask) {
     }
 }
 void Stm32AdapterHal::setVendorLineDrive(uint8_t line, bool on) {
-    if (line != 2U) { return; }                // the 1-Wire drive is not written yet
+    if (line == 1U) {
+        gpioSet(io_.one_wire_enable, on);
+        return;
+    }
     if (on) {
         usart2Start(kMilwaukeeBaud);
         uartRxCaptureInit(io_.uart_rx, kMilwaukeeBaud);
     } else {
         releaseDataLines(io_);
     }
+}
+bool Stm32AdapterHal::exchangeOneWire(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) {
+    GpioOneWireLine line(io_.one_wire_rx, io_.one_wire_tx);
+    return oneWireExchange(line, tx, tx_len, rx, rx_len);
 }
 void Stm32AdapterHal::raiseFaultIrq() { GPIOC->BRR = 1U << 15; }
 void Stm32AdapterHal::allOutputsOff() {

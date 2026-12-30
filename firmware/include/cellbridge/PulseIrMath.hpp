@@ -33,8 +33,8 @@ static constexpr int32_t kMaxTotalMilliohm = 20000;
 // Maximum rail drift before the pulse: >10 mV means the rail is not stable.
 static constexpr int32_t kMaxRailDriftMv = 10;
 
-// Overflow protection: V_pack above 75 V (75000 mV) is out of envelope.
-static constexpr int32_t kMaxPackMv = 75000;
+// Overflow protection: V_pack above 70 V (70000 mV) is out of envelope.
+static constexpr int32_t kMaxPackMv = 70000;
 
 // Per-cartridge fixture resistance (wires, dock pins, fuse, board copper,
 // shunt) in mOhm. COMPUTED from board copper (SPICE), calibrate on the bench.
@@ -78,7 +78,7 @@ constexpr uint16_t roundTo5(uint16_t v) noexcept {
 //   - ALERT tripped
 //   - R_total negative (dV or I sign mismatch)
 //   - rail drift > 10 mV before the pulse
-//   - V_pack overflow > 75 V
+//   - V_pack overflow > 70 V
 [[nodiscard]] PulseIrResult computePackIr(
     int32_t bus_before_uv,
     int32_t bus_during_uv,

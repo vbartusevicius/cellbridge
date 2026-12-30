@@ -1,10 +1,13 @@
 #include "AdapterCore.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace cellbridge::adapter {
 
 namespace {
+constexpr uint8_t kOneWireLine = 1U, kUartLine = 2U;  // BrandConfig::vendor_line
+
 void putLe16(uint8_t* p, uint16_t v) noexcept {
     p[0] = static_cast<uint8_t>(v & 0xFFU);
     p[1] = static_cast<uint8_t>((v >> 8U) & 0xFFU);
@@ -14,6 +17,29 @@ void putLe32(uint8_t* p, uint32_t v) noexcept {
     p[1] = static_cast<uint8_t>((v >> 8U) & 0xFFU);
     p[2] = static_cast<uint8_t>((v >> 16U) & 0xFFU);
     p[3] = static_cast<uint8_t>((v >> 24U) & 0xFFU);
+}
+struct PackQuery {
+    uint8_t reply_len;
+    uint8_t command_len;
+    uint8_t command[5];
+};
+// github.com/rosvall/makita-lxt-protocol. Any other command is refused: some switch a pack into its test mode, which
+// locks it, and some write to it.
+constexpr PackQuery kMakitaReadQueries[] = {
+    {32U, 3U, {0xCCU, 0xAAU, 0x00U}},                // type, capacity, faults, charge count
+    {13U, 5U, {0xCCU, 0xD7U, 0x00U, 0x00U, 0x0CU}},  // voltages
+    {3U, 5U, {0xCCU, 0xD7U, 0x0EU, 0x00U, 0x02U}},   // temperature
+    {16U, 3U, {0xCCU, 0xDCU, 0x0CU}},                // model
+};
+
+bool isMakitaReadQuery(uint8_t reply_len, const uint8_t* command, std::size_t command_len) noexcept {
+    for (const auto& query : kMakitaReadQueries) {
+        if (query.reply_len == reply_len && query.command_len == command_len &&
+            std::equal(command, command + command_len, query.command)) {
+            return true;
+        }
+    }
+    return false;
 }
 }  // namespace
 
@@ -39,6 +65,7 @@ void AdapterCore::noteActivity() noexcept { last_i2c_ms_ = hal_.millis(); }
 void AdapterCore::enterSafeState() noexcept {
     bleed_mask_ = 0;
     vendor_busy_ = false;
+    if (!pack_exchange_running_) { pack_reply_state_ = PackReplyState::kNone; }
     hal_.allOutputsOff();
     hal_.raiseFaultIrq();
     safe_ = false;
@@ -61,6 +88,8 @@ bool AdapterCore::onWrite(const uint8_t* frame, std::size_t len) noexcept {
             return handleBalance(frame + 1U, len - 2U);
         case reg::kServiceOp:
             return handleService(frame + 1U, len - 2U);
+        case reg::kPackCommand:
+            return handlePackCommand(frame + 1U, len - 2U);
         default:
             return false;
     }
@@ -73,6 +102,8 @@ std::size_t AdapterCore::onRead(uint8_t reg, uint8_t* out, std::size_t cap) noex
             return buildIdentity(out, cap);
         case reg::kTelemetry:
             return buildTelemetry(out, cap);
+        case reg::kPackReply:
+            return buildPackReply(out, cap);
         default:
             return 0U;
     }
@@ -159,11 +190,11 @@ bool AdapterCore::handleService(const uint8_t* p, std::size_t len) noexcept {
     }
     const uint8_t op = p[0];
     if (op == svc::kVendorTelemetry) {
-        if (cfg_.vendor_line == 0U || vendor_busy_) {
+        if (cfg_.vendor_line != kUartLine || vendor_busy_) {
             return false;
         }
         vendor_busy_ = true;
-        vendor_on_since_ = hal_.millis();
+        vendor_last_use_ = hal_.millis();
         hal_.setVendorLineDrive(cfg_.vendor_line, true);
         return true;
     }
@@ -171,6 +202,61 @@ bool AdapterCore::handleService(const uint8_t* p, std::size_t len) noexcept {
         return kEnableExperimentalWrites;  // always false today (legal rules)
     }
     return false;
+}
+
+bool AdapterCore::handlePackCommand(const uint8_t* p, std::size_t len) noexcept {
+    if (cfg_.vendor_line != kOneWireLine || len < 2U || pack_reply_state_ == PackReplyState::kBusy) {
+        return false;
+    }
+    const std::size_t command_len = len - 1U;
+    if (!isMakitaReadQuery(p[0], p + 1U, command_len)) {
+        pack_reply_state_ = PackReplyState::kNone;
+        return false;
+    }
+    std::memcpy(pack_command_, p + 1U, command_len);
+    pack_command_len_ = command_len;
+    pack_reply_len_ = p[0];
+    pack_reply_state_ = PackReplyState::kBusy;
+    if (!vendor_busy_) {
+        vendor_busy_ = true;
+        vendor_on_since_ = hal_.millis();
+        hal_.setVendorLineDrive(cfg_.vendor_line, true);
+    }
+    return true;
+}
+
+std::size_t AdapterCore::buildPackReply(uint8_t* out, std::size_t cap) const noexcept {
+    const std::size_t crc_at = 1U + pack_reply_len_;
+    if (cap < crc_at + 1U) {
+        return 0U;
+    }
+    std::memset(out, 0, crc_at);
+    out[0] = static_cast<uint8_t>(pack_reply_state_);
+    if (pack_reply_state_ == PackReplyState::kReady) {
+        std::memcpy(out + 1U, pack_reply_, pack_reply_len_);
+    }
+    out[crc_at] = crc8(out, crc_at);
+    return crc_at + 1U;
+}
+
+bool AdapterCore::beginPackExchange() noexcept {
+    pack_exchange_running_ = pack_reply_state_ == PackReplyState::kBusy &&
+                             hal_.millis() - vendor_on_since_ >= kPackWakeMs;
+    return pack_exchange_running_;
+}
+
+bool AdapterCore::runPackExchange() noexcept {
+    return hal_.exchangeOneWire(pack_command_, pack_command_len_, pack_reply_, pack_reply_len_);
+}
+
+void AdapterCore::finishPackExchange(bool answered) noexcept {
+    pack_exchange_running_ = false;
+    vendor_last_use_ = hal_.millis();
+    if (!vendor_busy_) {  // the outputs went off during the exchange
+        pack_reply_state_ = PackReplyState::kNone;
+        return;
+    }
+    pack_reply_state_ = answered ? PackReplyState::kReady : PackReplyState::kNoAnswer;
 }
 
 bool AdapterCore::tick() noexcept {
@@ -189,7 +275,7 @@ bool AdapterCore::tick() noexcept {
             stopBleed();
         }
     }
-    if (vendor_busy_ && now - vendor_on_since_ > kVendorExchangeMaxMs) {
+    if (vendor_busy_ && pack_reply_state_ != PackReplyState::kBusy && now - vendor_last_use_ > kVendorExchangeMaxMs) {
         endVendorExchange();
     }
     return true;

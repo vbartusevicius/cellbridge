@@ -252,6 +252,8 @@ public:
     static constexpr uint8_t kRegTelemetry = 0x10U;
     static constexpr uint8_t kRegBalanceMask = 0x22U;
     static constexpr uint8_t kRegServiceOp = 0x30U;
+    static constexpr uint8_t kRegPackCommand = 0x31U;
+    static constexpr uint8_t kRegPackReply = 0x32U;
 
     SmartAdapterProxy(II2cBus& bus, IAdapterFlasher& flasher, const IAdapterFirmwareStore& store) noexcept
         : bus_(bus), flasher_(flasher), store_(store) {}
@@ -271,6 +273,10 @@ public:
     [[nodiscard]] bool readTelemetry(NormalizedAdapterTelemetry& out_tel) override;
     [[nodiscard]] bool commandBalanceMask(uint8_t cell_mask) override;
     [[nodiscard]] bool commandVendorServiceOp(uint8_t op_code, uint8_t arg) override;
+
+    // Has the adapter send a command to the pack and waits for exactly rx_len bytes. Returns rx_len, or 0 when no pack
+    // answered or the adapter refused. The first one takes about 450 ms: the pack has to wake up.
+    [[nodiscard]] std::size_t oneWireTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len);
 
     static uint8_t crc8(const uint8_t* data, std::size_t len) noexcept;
 

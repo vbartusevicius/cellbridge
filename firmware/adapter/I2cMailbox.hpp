@@ -23,7 +23,7 @@ private:
     void finishWrite() noexcept;
 
     static constexpr std::size_t kRxCapacity = 40U;
-    static constexpr std::size_t kTxCapacity = 24U;
+    static constexpr std::size_t kTxCapacity = 40U;
 
     AdapterCore& core_;
     uint8_t rx_[kRxCapacity]{};

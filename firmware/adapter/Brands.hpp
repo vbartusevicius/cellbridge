@@ -29,8 +29,8 @@ constexpr uint8_t kRomBootloaderAddr = 0x56U;  // AN2606 §47.1 (PB6/PB7, 0b1010
 // hand-maintain a second version table in the Makefile.
 // vendor_line: 0 = none, 1 = 1-Wire, 2 = UART.
 constexpr BrandConfig kBrands[] = {
-    // Makita LXT 18V: DC18RC 6-pin block, 5V/470R strong pull-up, 1-Wire DATA
-    {brand::kMakitaLxt,      1U, 0x0100U, cap::kOneWire,         21000U, 0U, 0U,   1U,  1U, 1U},
+    // Makita LXT 18V: 1-Wire data through 4.7k to 3.3 V, enable contact high during an exchange
+    {brand::kMakitaLxt,      1U, 0x0101U, cap::kOneWire,         21000U, 0U, 0U,   1U,  1U, 1U},
     // Milwaukee M18: serial data at pack voltage, into the pack on J2, out of it on J1
     {brand::kMilwaukeeM18,   2U, 0x0102U, cap::kHvUart,          21000U, 0U, 0U,   1U,  1U, 2U},
     // HiKOKI 18 V / MultiVolt: pack voltage only. The board has a serial line, but no code uses it yet

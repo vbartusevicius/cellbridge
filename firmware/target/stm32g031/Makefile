@@ -36,7 +36,7 @@ $(foreach line,$(ADAPTER_VERSIONS),$(eval $(line)))
 
 all: $(addprefix $(OUT)/,$(addsuffix .bin,$(BRANDS))) $(SRCHASH_DEPS)
 
- $(OUT)/%.elf: main.cpp hal_stm32.cpp startup.cpp runtime.cpp ../../adapter/AdapterCore.cpp ../../adapter/I2cMailbox.cpp | $(OUT)
+ $(OUT)/%.elf: main.cpp hal_stm32.cpp startup.cpp runtime.cpp ../../adapter/AdapterCore.cpp ../../adapter/I2cMailbox.cpp ../../adapter/OneWire.cpp | $(OUT)
 	$(CXX) $(CXXFLAGS) -DADAPTER_BRAND=$(IDX_$*) -DADAPTER_BRAND_CODE=$(CODE_$*) \
 	    -DADAPTER_FW_VERSION=$(VER_$*) $^ -o $@ $(LDFLAGS)
 

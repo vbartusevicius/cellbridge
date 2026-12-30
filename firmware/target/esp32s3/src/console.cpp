@@ -19,7 +19,7 @@ extern bool (*set_display_fn)(bool flipped, bool inverted);
 }
 
 static int cmd_status(int, char**) {
-    char buf[512] = {};
+    char buf[768] = {};
     if (cellbridge::console::status_fn) { cellbridge::console::status_fn(buf, sizeof(buf)); }
     printf("%s\n", buf);
     return 0;

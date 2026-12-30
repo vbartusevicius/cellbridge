@@ -33,11 +33,12 @@ CellBridgeService::CellBridgeService(IPowerStageHal& power,
                                      const ProtocolRegistry& registry) noexcept
     : power_(power), comms_(comms), vault_(storage), ui_(ui), registry_(registry) {}
 
-// Merge the adapter-cartridge NTC reading (the ONLY real pack temperature —
-// the base has no pack thermistor). On a failed mailbox read, a cached
+// Merge the adapter-cartridge NTC reading, unless the pack has just told its own temperature (the base has no pack
+// thermistor). On a failed mailbox read, a cached
 // reading <= kMaxAdapterTelemetryAgeMs is still valid; anything older is
 // reported stale and the gate refuses every power op.
 OperationResult CellBridgeService::mergeAdapterTelemetry(PackTelemetry& t, uint32_t now_ms) {
+    if (t.temp_known) { return {true, SafetyDenialReason::Allowed, 0, "temperature told by the pack"}; }
     if (adapter_bridge_ == nullptr) {
         t.temp_known = false;
         return {false, SafetyDenialReason::PackTemperatureUnknown, 0,
@@ -108,10 +109,12 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
         return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, "No protocol plugin for adapter"};
     }
     if (!proto->readTelemetry(comms_, power_, out_telemetry)) {
-        return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, "Pack comms timeout"};
+        const SafetyGateDecision silent{false, SafetyDenialReason::CellVoltagesUnknown, "Pack comms timeout"};
+        OledViewModel::renderToUi(OledViewModel::buildScreen(out_telemetry, silent, proto->name()), ui_,
+                                  power_.isExternal24VPresent());
+        return {false, SafetyDenialReason::AdapterMismatchOrMissing, 0, silent.message};
     }
 
-    // Temperature comes ONLY from the adapter mailbox NTC.
     (void)mergeAdapterTelemetry(out_telemetry, now_ms);
 
     const SafetyGateDecision gate = safety_gate_.evaluateReset(

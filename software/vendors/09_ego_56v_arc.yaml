@@ -9,4 +9,4 @@ capabilities:
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: true
-notes: "Supported from Rev A via 0-75V power stage; HV pre-charge requires external 12-24V supply."
+notes: "No adapter yet; inside the 0-70V power stage; HV pre-charge requires external 12-24V supply."

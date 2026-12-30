@@ -32,7 +32,7 @@
 </p>
 
 > [!IMPORTANT]
-> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage only. It cannot talk to any pack yet, and it refuses the load, wake, balance and reset functions.
+> **This is a prototype design. No unit has been built yet**, and nothing has been measured on a real battery. The firmware shows the pack's voltage. It can also read the data of Makita LXT packs, tested only against a simulated pack so far. It refuses the load, wake, balance and reset functions.
 
 ---
 
@@ -42,7 +42,7 @@ What the hardware of each adapter is made for:
 
 | Battery | Voltage | Cell voltages | Temperature | Charge count, faults | Level the cells | Clear a lockout |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Makita LXT** | 18 V | over data link | sensor contact | over data link | – | some packs ¹ |
+| **Makita LXT** | 18 V | over data link | over data link | over data link | – | some packs ¹ |
 | **Makita XGT** | 36–40 V | over data link | over data link | over data link | – | no ² |
 | **Milwaukee M18** | 18 V | over data link | over data link | over data link | – | – |
 | **HiKOKI / Hitachi MultiVolt, BSL** | 18 / 36 V | over data link ³ | over data link | over data link | – | some packs ⁴ |
@@ -62,7 +62,7 @@ What the hardware of each adapter is made for:
 
 | Battery | Adapter board | Case of the adapter | Data link in the firmware |
 | :--- | :--- | :--- | :--- |
-| **Makita LXT** | ready to order | measure a pack and the terminal block first | next to be written |
+| **Makita LXT** | ready to order | measure a pack and the terminal block first | reading is written, not tested on a pack; no reset |
 | **Makita XGT** | ready for prototypes | measure first, sizes are estimates | not written |
 | **Milwaukee M18** | ready for prototypes | measure first | not written |
 | **HiKOKI** | ready for prototypes | on hold, terminal part not confirmed | not written; wires stay off until then |

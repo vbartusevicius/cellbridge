@@ -15,7 +15,7 @@ positioning:
     - "Tool rental yards & construction equipment fleet managers"
     - "Used-tool resellers & serious DIY / prosumer tradespeople"
   v1_core_vendors:
-    - "Makita LXT 18V (STM32G031 cartridge, full 6-pin DC18RC charger block, 1-Wire 5V strong PU)"
+    - "Makita LXT 18V (STM32G031 cartridge, full 6-pin DC18RC charger block, 1-Wire data at 3.3 V; reading written, not tested on a real pack)"
     - "Milwaukee M18 (STM32G031 cartridge, J1/J2 serial data at pack voltage, J2 low when idle)"
     - "HiKOKI / Hitachi MultiVolt 36V/18V (STM32G031 cartridge, serial data on T, V and LS; C+ unwired; terminal block and contact resistances not measured yet)"
     - "DeWalt 20V MAX / XR, FlexVolt packs in their 20 V state (STM32G031 cartridge, C1-C4 5S sensing/bleed + TH)"

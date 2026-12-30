@@ -118,8 +118,6 @@ void testExperimentalWritesBlocked() {
     AdapterCore core(*cfg, hal);
     auto f = frame(reg::kServiceOp, {svc::kExperimentalWrite, 0x01});
     CHECK(!core.onWrite(f.data(), f.size()));  // LEG rules: unproven write blocked
-    auto rd = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    CHECK(core.onWrite(rd.data(), rd.size()));  // read-side vendor poll allowed
 }
 
 void testFuzz() {
@@ -243,7 +241,7 @@ void testVendorExchangeEnds() {
 
 void testOnlyWrittenLinesAcceptAPoll() {
     const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kXgt40V}) {
+    for (const uint8_t code : {brand::kMakitaLxt, brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kXgt40V}) {
         FakeHal hal;
         AdapterCore core(*findBrand(code), hal);
         CHECK(!core.onWrite(poll.data(), poll.size()) && !hal.line_driven);

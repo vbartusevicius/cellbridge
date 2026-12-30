@@ -9,7 +9,7 @@ class SafetyHealthGate final {
 public:
     static constexpr Millivolts kMinSafeCellVoltage{2500};
     static constexpr Millivolts kMaxSafeCellVoltage{4250};
-    static constexpr Millivolts kMaxRevAPackVoltage{75000};
+    static constexpr Millivolts kMaxRevAPackVoltage{70000};
     static constexpr DeciCelsius kMinSafeTemp{50};   // 5.0 C
     static constexpr DeciCelsius kMaxSafeTemp{450};  // 45.0 C
     static constexpr Millivolts kMaxResetImbalanceMv{350};

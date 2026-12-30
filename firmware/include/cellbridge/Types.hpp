@@ -102,9 +102,13 @@ struct PackTelemetry {
     bool cells_known{false};
     bool temp_known{false};
     uint8_t temp_fault{0};  // 0=none 1=open 2=short 3=absent (adapter NTC)
+    // Told by the pack's own electronics, so valid only with pack_answered.
+    bool pack_answered{false};
     uint16_t cycle_count{0};
     uint16_t fault_code{0};
+    bool cell_failure{false};
     bool soft_locked{false};
+    std::array<char, 17> model{};  // empty when the pack does not tell it
     bool blown_physical_fuse{false};
     bool read_only_mcu_revision{false};
     std::string_view model_hint{"UNKNOWN"};

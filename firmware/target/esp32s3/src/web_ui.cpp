@@ -42,7 +42,7 @@ static esp_err_t refuse(httpd_req_t* r, const char* why) {
 }
 
 static esp_err_t get_status(httpd_req_t* r) {
-    char buf[512];
+    char buf[768] = {};
     if (cellbridge::console::status_fn) { cellbridge::console::status_fn(buf, sizeof(buf)); }
     httpd_resp_set_type(r, "application/json");
     httpd_resp_send(r, buf, HTTPD_RESP_USE_STRLEN);

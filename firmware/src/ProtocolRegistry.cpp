@@ -1,5 +1,7 @@
 #include "cellbridge/ProtocolRegistry.hpp"
 
+#include "cellbridge/MakitaLxtProtocol.hpp"
+
 #include <cstring>
 
 namespace cellbridge {
@@ -42,39 +44,6 @@ void populateStandardTelemetry(const uint8_t* rx, std::size_t n, VendorId vendor
         }
     }
 }
-
-// 1. Makita LXT 18V (1-Wire modified; HC908/STM32 resettable; F0513 flagged read-only)
-class MakitaLxtProtocol final : public IBatteryProtocol {
-public:
-    VendorId vendorId() const noexcept override { return VendorId::MakitaLxt18V; }
-    std::string_view name() const noexcept override { return "Makita LXT 18V"; }
-    ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, true, false};
-    }
-    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
-        constexpr uint8_t kCmd[2] = {0xCC, 0xD7};
-        uint8_t rx[32]{};
-        const std::size_t n = bus.oneWireTransact(kCmd, sizeof(kCmd), rx, sizeof(rx));
-        if (n < 14) {
-            return false;
-        }
-        populateStandardTelemetry(rx, n, vendorId(), "BL18xx-LXT", pwr, out);
-        return true;
-    }
-    std::size_t readEepromImage(ICommsBusHal& bus, uint8_t* buf, std::size_t cap) const override {
-        constexpr uint8_t kDump[2] = {0xCC, 0xF0};
-        return bus.oneWireTransact(kDump, sizeof(kDump), buf, cap);
-    }
-    bool writeSoftLockoutReset(ICommsBusHal& bus) const override {
-        constexpr uint8_t kReset[3] = {0xCC, 0xDA, 0x00};
-        uint8_t ack[4]{};
-        return bus.oneWireTransact(kReset, sizeof(kReset), ack, sizeof(ack)) >= 1 && ack[0] == 0xAA;
-    }
-    bool restoreEepromImage(ICommsBusHal& bus, const uint8_t* buf, std::size_t len) const override {
-        uint8_t ack[4]{};
-        return bus.oneWireTransact(buf, len, ack, sizeof(ack)) >= 1 && ack[0] == 0xAA;
-    }
-};
 
 // Packs whose data line no code here speaks, or that have none: the base measures the pack voltage, and the adapter
 // adds cell taps and the thermistor where the pack has them.
@@ -121,7 +90,7 @@ public:
     }
 };
 
-// 8. EGO 56V / 60V+ High-Voltage Platform (Rev A 0-75V envelope!)
+// 8. EGO 56V / 60V+ High-Voltage Platform (inside the 0-70 V envelope)
 class Ego56vProtocol final : public IBatteryProtocol {
 public:
     VendorId vendorId() const noexcept override { return VendorId::Ego56V; }

@@ -139,14 +139,17 @@ The screws cut their own thread. Turn them back until they drop into the old thr
 ## 6. Assemble the Makita adapter
 
 1. Melt the four inserts into the shoe, flush with its top face.
-2. **Find the contacts of the terminal block.** **This is a live pack: nothing metal may touch two blades.** Put the block on a pack, without any wires. Hold one probe at a time and measure which blades carry the pack voltage: those are + and −. Mark the + blade with a pen and take the block off the pack. The names of the four small contacts are not confirmed yet. Leave their wires off until you have identified them on your block.
+2. **Find the contacts of the terminal block.** **This is a live pack: nothing metal may touch two blades.** Put the block on a pack, without any wires. Hold one probe at a time and measure which blades carry the pack voltage: those are + and −. Mark the + blade with a pen and take the block off the pack.
+   The two contacts needed for the pack's data belong to its **yellow connector**. Count its positions from the side of the − contact: position 1 is the one closest to it. **1W is position 2, EN is position 6** ([source](https://github.com/rosvall/makita-lxt-protocol#yellow-connector)). Find the contacts of your block that touch these two, with the block on the pack. If your block has none there, use a separate yellow connector; both halves are sold on AliExpress.
 3. Solder the wires to the adapter board. Put each wire in **from the underside** and solder it on the top side, where the names are printed: the wires leave downwards to the block.
 
    | On the board | Wire | To |
    |---|---|---|
    | B+ | 14 AWG red | + blade |
    | B− | 14 AWG black | − blade |
-   | 1W, STAR, EN, TH | 24 AWG | small contacts, once identified |
+   | 1W | 24 AWG | contact on position 2 of the yellow connector |
+   | EN | 24 AWG | contact on position 6 of the yellow connector |
+   | STAR, TH | – | leave off: no source names their contacts, and the firmware does not need them |
 
    Cut the ends on the top side to less than 2 mm. On the underside, bend every wire flat close to the board: the clamp starts 6.5 mm below it.
 4. Push the board into the carrier from below, socket up. It has one cut corner and fits one way only. Fix it with four M2.5×6 screws.
@@ -171,7 +174,7 @@ Never have a pack on the adapter during the first docking, and never tilt the ba
 3. If it stops about 7 mm before it is down, the adapter is the wrong way round. Never force it.
 4. Power the base through USB-C and open the console. A new adapter does not know its brand yet: the display shows `new adapter`. Type `brand 1` (Makita).
 5. The base loads the firmware into the adapter by itself. The display shows the progress. **Do not lift the base or unplug it until the display shows `adapter ok`.** Losing power in the first seconds can lock the adapter's chip for good. If the display shows `adapter flash FAIL`, take the base off and dock again.
-6. `status` must now show `"adapter_vendor":1`. `msg` stays at `Pack comms timeout`: the base cannot talk to a Makita pack yet.
+6. `status` must now show `"adapter_vendor":1`. `msg` stays at `Pack comms timeout`, because there is no pack.
 
 To take the base off, squeeze the two buttons on its long sides with one hand and lift it straight up. Put the cover on the empty dock.
 
@@ -183,7 +186,9 @@ Use a bench supply before a real pack.
 2. Leave the supply at 0.1 A and dock the base, powered through USB-C. If the bench supply goes into current limit, switch it off: + and − are swapped or shorted.
 3. `status` must show `ina_mv` between 17700 and 18300. `pack_mv` is a second, coarser measurement; it must be within 5 % of `ina_mv`.
 4. Type `arm pulse`, then `confirm`. The base must **refuse**: nothing tells it the cell voltages. The current must not jump.
-5. Take the base off, put a healthy, half-charged 18 V pack on the adapter, dock again and read its voltage with `status`. Compare it with the multimeter.
+5. Take the base off and put a healthy, half-charged 18 V pack on the adapter. Before docking, measure 1W and EN to − on the adapter board: stop if one is above 5 V.
+6. Dock again and type `status`. Compare `pack_mv` with the multimeter. A pack that answers also shows `cell_mv`, `temp_c`, `model`, `charges`, `locked`, `fault` and `cell_failure`. The cells must add up to about the pack voltage, and the model must match the label.
+7. If `msg` shows `Pack comms timeout`, check the two wires first. Note the model of the pack and the result either way.
 
 The load pulse has no test mode yet, so it can't be measured with a bench supply. Do not use pulse, wake, balance or reset on a real pack before that test exists and has passed.
 
@@ -193,6 +198,8 @@ After every firmware update of the base, dock the adapter **without** a pack fir
 
 Stop and note what you see if a part gets hot or the voltage differs. Write results into `bench/results/`.
 
-**Not working yet:** talking to a Makita pack. The base shows its voltage, but no cell voltages, charge count or lock state.
+**Written, but never tried on a real pack:** reading a Makita pack. Old packs with an F0513 chip can show the charge count and lock state at most, no cell voltages.
+
+**Not possible:** clearing a lock. The firmware sends only commands that read.
 
 **Not proven yet:** resetting real packs, the fit of the printed rails, and the resistance reading, which is only a computed estimate until it is calibrated.

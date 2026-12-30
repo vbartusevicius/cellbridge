@@ -33,6 +33,8 @@ constexpr uint8_t kIdentity = 0x00U;
 constexpr uint8_t kTelemetry = 0x10U;
 constexpr uint8_t kBalanceMask = 0x22U;
 constexpr uint8_t kServiceOp = 0x30U;
+constexpr uint8_t kPackCommand = 0x31U;  // write: reply length, command bytes
+constexpr uint8_t kPackReply = 0x32U;    // read: PackReplyState, reply bytes
 }  // namespace reg
 
 // Service op codes (reg 0x30). Write ops that cannot be proven without a real
@@ -41,6 +43,8 @@ namespace svc {
 constexpr uint8_t kVendorTelemetry = 0x01U;  // trigger one vendor-line poll
 constexpr uint8_t kExperimentalWrite = 0x7FU;  // blocked unless kEnableExperimental
 }  // namespace svc
+
+enum class PackReplyState : uint8_t { kNone = 0, kBusy = 1, kReady = 2, kNoAnswer = 3 };
 
 // Compile-time policy: unproven pack writes are disabled (AGENTS legal rules).
 constexpr bool kEnableExperimentalWrites = false;
@@ -51,6 +55,10 @@ constexpr uint32_t kBleedMaxOnMs = 30000U;
 constexpr uint32_t kBleedMaxCellMv = 5000U;
 // A Milwaukee pack counts J2 held high as a charge, and the line idles high. 100 ms carries 43 bytes at 4800 baud.
 constexpr uint32_t kVendorExchangeMaxMs = 100U;
+// A Makita pack needs its enable contact high this long before the first command (ArduinoOBI).
+constexpr uint32_t kPackWakeMs = 400U;
+constexpr std::size_t kPackCommandMax = 8U;
+constexpr std::size_t kPackReplyMax = 32U;
 
 struct BrandConfig {
     uint8_t brand_code;
@@ -81,6 +89,9 @@ public:
     [[nodiscard]] virtual Temperature readTemperature() = 0;
     virtual void setBleedMask(uint8_t mask) = 0;
     virtual void setVendorLineDrive(uint8_t /*line*/, bool /*on*/) {}
+    // Blocks for up to 40 ms. False: no pack answered.
+    [[nodiscard]] virtual bool exchangeOneWire(const uint8_t* /*tx*/, std::size_t /*tx_len*/,
+                                               uint8_t* /*rx*/, std::size_t /*rx_len*/) { return false; }
     virtual void raiseFaultIrq() = 0;
     virtual void allOutputsOff() = 0;
     [[nodiscard]] virtual uint32_t millis() const = 0;
@@ -102,6 +113,12 @@ public:
     // length of a vendor exchange. Returns true while healthy.
     [[nodiscard]] bool tick() noexcept;
 
+    // The exchange with the pack runs between these two with interrupts on, so that the dock stays answered.
+    // begin and finish need them off, like tick().
+    [[nodiscard]] bool beginPackExchange() noexcept;
+    [[nodiscard]] bool runPackExchange() noexcept;
+    void finishPackExchange(bool answered) noexcept;
+
     [[nodiscard]] bool outputsAreSafe() const noexcept { return safe_; }
     [[nodiscard]] uint32_t crcErrors() const noexcept { return crc_errors_; }
     [[nodiscard]] uint8_t bleedMask() const noexcept { return bleed_mask_; }
@@ -117,12 +134,21 @@ private:
     void endVendorExchange() noexcept;
     [[nodiscard]] bool handleBalance(const uint8_t* p, std::size_t len) noexcept;
     [[nodiscard]] bool handleService(const uint8_t* p, std::size_t len) noexcept;
+    [[nodiscard]] bool handlePackCommand(const uint8_t* p, std::size_t len) noexcept;
+    [[nodiscard]] std::size_t buildPackReply(uint8_t* out, std::size_t cap) const noexcept;
 
     const BrandConfig& cfg_;
     IAdapterHal& hal_;
     uint32_t last_i2c_ms_{0};
     uint32_t bleed_on_since_{0};
     uint32_t vendor_on_since_{0};
+    uint32_t vendor_last_use_{0};
+    uint8_t pack_command_[kPackCommandMax]{};
+    uint8_t pack_reply_[kPackReplyMax]{};
+    std::size_t pack_command_len_{0};
+    std::size_t pack_reply_len_{0};
+    PackReplyState pack_reply_state_{PackReplyState::kNone};
+    bool pack_exchange_running_{false};
     uint8_t bleed_mask_{0};
     uint32_t crc_errors_{0};
     uint8_t lock_flags_{0};

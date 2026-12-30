@@ -9,6 +9,7 @@ add_library(cellbridge_core STATIC
     src/SafetyHealthGate.cpp
     src/SnapshotVault.cpp
     src/ProtocolRegistry.cpp
+    src/MakitaLxtProtocol.cpp
     src/OledViewModel.cpp
     src/CellBridgeService.cpp
     src/PulseIrMath.cpp
@@ -22,6 +23,7 @@ target_compile_options(cellbridge_core PRIVATE -Wall -Wextra -Wpedantic -Werror 
 add_library(cellbridge_adapter_core STATIC
     adapter/AdapterCore.cpp
     adapter/I2cMailbox.cpp
+    adapter/OneWire.cpp
 )
 target_include_directories(cellbridge_adapter_core PUBLIC adapter)
 target_compile_options(cellbridge_adapter_core PRIVATE
@@ -65,6 +67,12 @@ if(CELLBRIDGE_BUILD_TESTS)
     target_include_directories(test_nor_vault PRIVATE target/esp32s3/src)
     target_compile_options(test_nor_vault PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
     target_link_options(test_nor_vault PRIVATE -fsanitize=address,undefined)
+
+    # Base, mailbox, adapter and a simulated pack in one program.
+    add_executable(test_makita_link tests/test_makita_link.cpp)
+    target_link_libraries(test_makita_link PRIVATE cellbridge_core cellbridge_adapter_core)
+    target_compile_options(test_makita_link PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
+    target_link_options(test_makita_link PRIVATE -fsanitize=address,undefined)
 
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # synthetic embedded images for the manifest test (no ARM toolchain needed)

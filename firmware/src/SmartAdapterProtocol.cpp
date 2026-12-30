@@ -28,6 +28,11 @@ void writeLe32(uint8_t* p, uint32_t v) noexcept {
 constexpr uint32_t kVbusFallMs = 500U;  // the base's soft switch needs up to 170 ms (SPICE at 24 V)
 constexpr int kIdentityReads = 5;        // a starting or briefly disturbed adapter must not be erased
 constexpr uint32_t kIdentityRetryMs = 10U;
+constexpr std::size_t kPackCommandMax = 8U;
+constexpr std::size_t kPackReplyMax = 32U;
+constexpr uint32_t kPackReplyPollMs = 10U;
+constexpr int kPackReplyPolls = 60;      // the adapter needs 440 ms at most: wake-up and the longest exchange
+constexpr uint8_t kPackReplyBusy = 1U, kPackReplyReady = 2U;  // AdapterCore's PackReplyState
 
 }  // namespace
 
@@ -479,6 +484,29 @@ bool SmartAdapterProxy::commandBalanceMask(uint8_t cell_mask) {
     frame[1] = cell_mask;
     frame[2] = crc8(frame, 2U);
     return bus_.write(kAdapterMcuAddr, frame, sizeof(frame));
+}
+
+std::size_t SmartAdapterProxy::oneWireTransact(const uint8_t* tx, std::size_t tx_len,
+                                               uint8_t* rx, std::size_t rx_len) {
+    if (tx_len == 0U || tx_len > kPackCommandMax || rx_len == 0U || rx_len > kPackReplyMax) { return 0U; }
+    std::array<uint8_t, kPackCommandMax + 3U> frame{kRegPackCommand, static_cast<uint8_t>(rx_len)};
+    std::copy_n(tx, tx_len, frame.begin() + 2);
+    frame[2U + tx_len] = crc8(frame.data(), 2U + tx_len);
+    if (!bus_.write(kAdapterMcuAddr, frame.data(), tx_len + 3U)) { return 0U; }
+
+    for (int i = 0; i < kPackReplyPolls; ++i) {
+        bus_.delayMs(kPackReplyPollMs);
+        std::array<uint8_t, kPackReplyMax + 2U> reply{};
+        const std::size_t crc_at = 1U + rx_len;
+        if (!bus_.writeRead(kAdapterMcuAddr, &kRegPackReply, 1U, reply.data(), crc_at + 1U) ||
+            crc8(reply.data(), crc_at) != reply[crc_at] || reply[0] == kPackReplyBusy) {
+            continue;
+        }
+        if (reply[0] != kPackReplyReady) { return 0U; }
+        std::copy_n(reply.begin() + 1, rx_len, rx);
+        return rx_len;
+    }
+    return 0U;
 }
 
 bool SmartAdapterProxy::commandVendorServiceOp(uint8_t op_code, uint8_t arg) {

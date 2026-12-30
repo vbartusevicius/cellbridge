@@ -132,7 +132,7 @@ public:
     bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
         ProtocolRegistry real{};
         ProtocolRegistry::registerDefaultProtocols(real);
-        const bool ok = real.find(VendorId::MakitaLxt18V)->readTelemetry(bus, pwr, out);
+        const bool ok = real.find(VendorId::Ego56V)->readTelemetry(bus, pwr, out);
         out.vendor = kBalancingVendor;
         return ok;
     }
@@ -142,6 +142,40 @@ public:
 };
 
 const BalancingPackProtocol kBalancingPack{};
+
+constexpr VendorId kResettableVendor = static_cast<VendorId>(201U);
+
+// A pack whose memory can be saved, reset and restored: no real brand here can do that.
+class ResettablePackProtocol final : public IBatteryProtocol {
+public:
+    VendorId vendorId() const noexcept override { return kResettableVendor; }
+    std::string_view name() const noexcept override { return "Resettable test pack"; }
+    ProtocolCapabilities capabilities() const noexcept override { return {true, false, true, false}; }
+    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
+        const bool ok = kBalancingPack.readTelemetry(bus, pwr, out);
+        out.vendor = kResettableVendor;
+        return ok;
+    }
+    std::size_t readEepromImage(ICommsBusHal& bus, uint8_t* buf, std::size_t cap) const override {
+        constexpr uint8_t kDump[2] = {0xCC, 0xF0};
+        return bus.oneWireTransact(kDump, sizeof(kDump), buf, cap);
+    }
+    bool writeSoftLockoutReset(ICommsBusHal& bus) const override {
+        constexpr uint8_t kReset[3] = {0xCC, 0xDA, 0x00};
+        return acknowledged(bus, kReset, sizeof(kReset));
+    }
+    bool restoreEepromImage(ICommsBusHal& bus, const uint8_t* buf, std::size_t len) const override {
+        return acknowledged(bus, buf, len);
+    }
+
+private:
+    static bool acknowledged(ICommsBusHal& bus, const uint8_t* tx, std::size_t len) {
+        uint8_t ack[4]{};
+        return bus.oneWireTransact(tx, len, ack, sizeof(ack)) >= 1 && ack[0] == 0xAA;
+    }
+};
+
+const ResettablePackProtocol kResettablePack{};
 
 class FakeStorageHal final : public ISnapshotStorageHal {
 public:
@@ -244,15 +278,15 @@ void testAllProtocolsRegistered() {
     assert(reg.find(VendorId::Ego56V) != nullptr);
 }
 
-void testMakitaHealthyResetAndRollback() {
+void testHealthyResetAndRollback() {
     ProtocolRegistry reg{};
-    ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kResettablePack));
     FakePowerHal pwr{};
     FakeCommsHal comms{};
     FakeStorageHal storage{};
     FakeUiHal ui{};
 
-    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, 0x11223344ULL};
+    comms.adapter = {kResettableVendor, 1, Millivolts{25000}, false, 0x11223344ULL};
     comms.telemetry_frame = makeFrame({3850, 3860, 3855, 3845, 3850}, 112, 0x01);  // healthy soft-locked pack
 
     CellBridgeService svc(pwr, comms, storage, ui, reg);
@@ -271,12 +305,12 @@ void testMakitaHealthyResetAndRollback() {
 
 void testDendriteUndervoltageAndBlownFuseBlocked() {
     ProtocolRegistry reg{};
-    ProtocolRegistry::registerDefaultProtocols(reg);
+    assert(reg.registerProtocol(kResettablePack));
     FakePowerHal pwr{};
     FakeCommsHal comms{};
     FakeStorageHal storage{};
     FakeUiHal ui{};
-    comms.adapter = {VendorId::MakitaLxt18V, 1, Millivolts{25000}, false, 0x11223344ULL};
+    comms.adapter = {kResettableVendor, 1, Millivolts{25000}, false, 0x11223344ULL};
 
     // 1. Cell 3 at 1.9V -> MUST hard-deny (copper dendrite fire risk).
     comms.telemetry_frame = makeFrame({3800, 3800, 1900, 3800, 3800}, 90, 0x01);
@@ -441,6 +475,9 @@ void testExternalBalanceAndRefusedReset() {
     AdapterDescriptor a{VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, 0xAAAAULL};
     ProtocolCapabilities c{false, true, false, false};
     assert(!gate.evaluateWakeOrBalance(t, a, c, true, false, 400, true).allowed);  // 400 mV/s > 250 mV/s -> BLOCKED!
+    assert(gate.evaluateWakeOrBalance(t, a, c, true, false, 0, true).allowed);
+    t.pack_voltage = Millivolts{70001};
+    assert(gate.evaluateWakeOrBalance(t, a, c, true, false, 0, true).reason == SafetyDenialReason::PackOvervoltageEnvelope);
 
     SnapshotVault vault(storage);
     uint32_t crc = 0;
@@ -840,10 +877,10 @@ void testPulseIrMathInvalidCases() {
         PulseIrResult r = computePackIr(9148680, 100000, 3100, 118, false, 2);
         assert(!r.valid);
     }
-    // V_pack overflow > 75 V -> invalid
-    // V_VBUS = 75001 * 0.50826 * 1000 = 38120700 µV
+    // V_pack overflow > 70 V -> invalid
+    // V_VBUS = 70.1 V * 0.50826 = 35629026 µV
     {
-        PulseIrResult r = computePackIr(38120700, 38000000, 4770, 118, false, 2);
+        PulseIrResult r = computePackIr(35629026, 35500000, 4770, 118, false, 2);
         assert(!r.valid);
         assert(r.reason == SafetyDenialReason::PackOvervoltageEnvelope);
     }
@@ -1231,7 +1268,7 @@ void testVoltageIsMeasuredWithoutPackData() {
 int main() {
     testVoltageIsMeasuredWithoutPackData();
     testAllProtocolsRegistered();
-    testMakitaHealthyResetAndRollback();
+    testHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
     testDewaltCellsAndBalanceComeFromTheTaps();
     testMeasuredPacksClaimNoData();

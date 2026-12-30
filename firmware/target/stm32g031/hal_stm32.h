@@ -25,11 +25,14 @@ struct BrandIo {
     uint8_t tap_count{0};
     const apins::GpioRef* bleed{nullptr};
     uint8_t bleed_count{0};
-    const apins::GpioRef* drivers{nullptr};  // transistors on the pack's data contacts, off = low
+    const apins::GpioRef* drivers{nullptr};  // outputs towards the pack's data contacts, off = low
     uint8_t driver_count{0};
     apins::GpioRef th_ntc{kUnused};
     apins::GpioRef pack_sense{kUnused};      // divider on B+, only where the thermistor hangs on B+
     apins::GpioRef uart_rx{kUnused};
+    apins::GpioRef one_wire_rx{kUnused};
+    apins::GpioRef one_wire_tx{kUnused};      // transistor to ground: high = line low
+    apins::GpioRef one_wire_enable{kUnused};
 };
 
 // Thermistor from the pin to ground, 10 kOhm pull-up to 3.3 V.
@@ -47,6 +50,7 @@ public:
     Temperature readTemperature() override;
     void setBleedMask(uint8_t mask) override;
     void setVendorLineDrive(uint8_t line, bool on) override;
+    bool exchangeOneWire(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override;
     void raiseFaultIrq() override;
     void allOutputsOff() override;
     uint32_t millis() const override;

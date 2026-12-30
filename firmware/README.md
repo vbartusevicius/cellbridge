@@ -96,10 +96,11 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   add pads next adapter rev (HW item). No adapter uses pad 18 for
   anything else.
 
-## What each adapter does (Milwaukee, HiKOKI, DeWalt, Makita XGT)
+## What each adapter does
 
 | Brand | Measures | Drives |
 | --- | --- | --- |
+| Makita LXT 18 V | everything the pack tells over 1-Wire (below), pack voltage | 1W pulled low during an exchange, EN high while one is needed |
 | Milwaukee M18 | pack voltage | J2 through PA2, low outside an exchange; no request is sent yet |
 | HiKOKI | pack voltage | nothing: the V and LS transistors stay off |
 | DeWalt 20 V MAX | cells (C1-C4 and the pack voltage), thermistor | four bleed transistors |
@@ -117,6 +118,30 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
 - HiKOKI: before any code turns on V or LS, all four sense inputs must read
   below the clamp level (about 3.4 V): more means a foreign voltage.
 
+## Makita LXT data link
+
+Protocol: [makita-lxt-protocol](https://github.com/rosvall/makita-lxt-protocol). Bit timing: ArduinoOBI of
+[open-battery-information](https://github.com/mnh-jansson/open-battery-information), which its author found on real packs.
+
+| Command | Read |
+| --- | --- |
+| `CC AA 00` | failure code, lock state (three checksums), charge count, battery type |
+| `CC D7 00 00 0C` | pack and cell voltages in mV, last byte `06` |
+| `CC D7 0E 00 02` | temperature in 0.1 K, last byte `06` |
+| `CC DC 0C` | model, 16 characters |
+
+- The base owns the commands and their meaning (`src/MakitaLxtProtocol.cpp`), the adapter the bits
+  (`adapter/OneWire.cpp`). The adapter refuses every command that is not in this table: others switch a pack into its
+  test mode, which locks it, or write to it. There is no reset.
+- Mailbox: write `0x31` = reply length, command, CRC-8. Read `0x32` = state (0 none, 1 busy, 2 ready, 3 no answer),
+  reply, CRC-8. The adapter raises EN, waits 400 ms, sends, and drops EN 100 ms after the last command.
+  A whole reading takes about 0.5 s.
+- A wrong checksum means a locked pack or a disturbed line, so it is believed only when the pack gives the same answer
+  twice. Cell voltages are dropped when they differ from the pack voltage in the same answer by more than 1 V.
+- Not covered: packs with the old F0513 chip (BTC04 "type 5") answer other commands, so they show no cells or temperature.
+- `tests/test_makita_link.cpp` runs base, mailbox, adapter and a simulated pack with the published answers.
+  **Not tested on a real pack.** The published circuits use 3.3 V or 5 V pull-ups; this board has 3.3 V.
+
 ## Proven-input rule (LEAD ADDENDUM)
 
 No gate input may be invented. `PackTelemetry` carries `*_known` flags and
@@ -126,8 +151,8 @@ the SafetyHealthGate refuses with a dedicated reason per missing input:
 without NTC), `TemperatureSensorFault` (NTC open/short, mailbox byte18
 bits2-3), `AdapterTelemetryStale` (NTC older than 2 s; a fresh cached value
 is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
-the first op after boot is refused). Pack temperature is read ONLY from the
-adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
+the first op after boot is refused). Pack temperature comes from the pack itself
+(Makita LXT) or from the adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
 pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
 Milwaukee, HiKOKI and Makita XGT report the temperature as absent, so the gate refuses
 every power op on them.
@@ -155,7 +180,7 @@ A denied wake/balance drops its outputs immediately (running op stops).
   (verify readable on the real panel; generic LCD not verified).
 - SK6805 LEDs via RMT (GPIO48): implemented, not bench-verified. The buzzer
   (GPIO47/LEDC) was removed; GPIO47 is unused.
-- Vendor line UART/1-Wire framing on adapters: EXPERIMENTAL, writes disabled.
+- Milwaukee's UART framing on the adapter: EXPERIMENTAL, writes disabled.
   Nothing reads the received bytes yet, and the PA1 decoder loses the byte
   after one whose top bit is 1.
 - **Balance, wake and pulse are refused on a real base for every brand**:
@@ -167,13 +192,12 @@ A denied wake/balance drops its outputs immediately (running op stops).
   the error left on a cell has not been measured against the balance threshold.
 - **No vendor pack protocol has been verified against a real battery pack**;
   telemetry/reset paths are sim-tested only — the Web UI states this.
-- Pack temperature now comes ONLY from the adapter NTC mailbox (see
-  "Proven-input rule" above) — no sentinel anywhere; absent/faulty/stale NTC
+- Pack temperature: see "Proven-input rule" above — no sentinel anywhere; absent/faulty/stale NTC
   refuses all power ops.
 - ESP32-S3 target: compiled via fw-esp image; see `build sizes` in CI output.
   Timing on real silicon still needs bench validation.
 - Remaining stubs: ESP32 `coredump` console command (prints guidance only,
   needs CONFIG_ESP_COREDUMP_TO_FLASH at EVT);
-  `oneWireTransact`/`uartTransact` on the base return "unsupported" (adapter
-  cartridges own vendor lines by design); ST7789 has no read-back (display
+  `uartTransact` on the base returns "unsupported" (adapter cartridges own
+  vendor lines by design); ST7789 has no read-back (display
   self-test item is reported as assumed, not measured).

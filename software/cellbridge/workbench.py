@@ -118,10 +118,10 @@ def evaluate_pack(vendor: VendorPack, snap: PackSnapshot) -> DiagnosticReport:
             False, False, "HARD BLOCK: Do not charge or reset cells below 2.5V (fire hazard).",
             snap.pack_voltage_v, snap.spread_mv, snap.pack_ir_mohm,
         )
-    if snap.pack_voltage_v > 75.0 or snap.pack_voltage_v > vendor.max_voltage_v + 1.0:
+    if snap.pack_voltage_v > 70.0 or snap.pack_voltage_v > vendor.max_voltage_v + 1.0:
         return DiagnosticReport(
             vendor.vendor_id, Verdict.RED_HAZARD, "PACK OVERVOLTAGE ENVELOPE",
-            False, False, "Exceeds Rev A 0-75V or adapter envelope; HV contactor open.",
+            False, False, "Exceeds 0-70V or adapter envelope; HV contactor open.",
             snap.pack_voltage_v, snap.spread_mv, snap.pack_ir_mohm,
         )
     if not (5.0 <= snap.temp_c <= 45.0):

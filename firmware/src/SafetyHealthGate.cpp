@@ -18,7 +18,7 @@ SafetyGateDecision checkCommonElectricalBounds(const PackTelemetry& telemetry,
     }
     if (telemetry.pack_voltage > SafetyHealthGate::kMaxRevAPackVoltage ||
         telemetry.pack_voltage > adapter.max_voltage) {
-        return {false, SafetyDenialReason::PackOvervoltageEnvelope, "Pack voltage exceeds 75V/adapter envelope"};
+        return {false, SafetyDenialReason::PackOvervoltageEnvelope, "Pack voltage exceeds 70V/adapter envelope"};
     }
     // Proven-input rule: a gate input that was never MEASURED must refuse,
     // never pass on a default/sentinel value.

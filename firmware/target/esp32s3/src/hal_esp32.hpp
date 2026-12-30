@@ -67,17 +67,19 @@ private:
     bool ina_ok_{false};
 };
 
-// Comms: ID-EEPROM strap read on dock bus; 1-Wire/UART vendor transports
-// are the adapter's job — those methods return "unsupported" honestly.
+// The adapter owns the pack's data line: 1-Wire commands go through its mailbox. No adapter offers a UART exchange yet.
 class Esp32CommsBus final : public ICommsBusHal {
 public:
-    explicit Esp32CommsBus(Esp32DockBus& dock) noexcept : dock_(dock) {}
+    Esp32CommsBus(Esp32DockBus& dock, SmartAdapterProxy& adapter) noexcept : dock_(dock), adapter_(adapter) {}
     bool readAdapterIdEeprom(AdapterDescriptor& out_desc) override;
-    std::size_t oneWireTransact(const uint8_t*, std::size_t, uint8_t*, std::size_t) override { return 0; }
+    std::size_t oneWireTransact(const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_len) override {
+        return adapter_.oneWireTransact(tx, tx_len, rx, rx_len);
+    }
     std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t,
                              uint8_t*, std::size_t) override { return 0; }
 private:
     Esp32DockBus& dock_;
+    SmartAdapterProxy& adapter_;
 };
 
 class Esp32UiHal final : public IUiHal {

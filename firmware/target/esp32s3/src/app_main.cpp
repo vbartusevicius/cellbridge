@@ -49,7 +49,6 @@ hal::Esp32DockBus   g_dock;
 hal::Esp32RawI2c    g_i2c0;
 Ina228              g_ina(g_i2c0);
 hal::Esp32PowerStage g_power(g_ina);
-hal::Esp32CommsBus  g_comms(g_dock);
 hal::Esp32SnapshotStorage g_nor;
 hal::Esp32UiHal     g_ui;
 
@@ -67,12 +66,13 @@ public:
 } g_store;
 
 SmartAdapterProxy g_proxy(g_dock, g_flasher, g_store);
+hal::Esp32CommsBus g_comms(g_dock, g_proxy);
 ProtocolRegistry  g_registry;
 CellBridgeService g_service(g_power, g_comms, g_nor, g_ui, g_registry);
 
 // g_service is touched from uiTask, dockTask, console and web_ui tasks.
-// A short FreeRTOS mutex serialises every call; it is never held across the
-// long I2C adapter flashing, which holds the dock mutex instead.
+// A FreeRTOS mutex serialises every call. Reading a Makita pack holds it for about half a second; it is never held
+// across the long I2C adapter flashing, which holds the dock mutex instead.
 SemaphoreHandle_t g_service_mutex = nullptr;
 // Held by whoever switches the adapter's power, reset and boot lines: the
 // 1 Hz dock poll, or a flash asked for on the console or the buttons.
@@ -91,7 +91,7 @@ private:
     bool held_;
 };
 
-// Never used around flashAdapter() or any long I2C; only around the quick service methods.
+// Never used around flashAdapter().
 class ServiceLock final {
     MutexLock lock_{g_service_mutex};
 };
@@ -174,6 +174,25 @@ bool confirmOp(char* buf, int cap) {
     return r.ok;
 }
 
+void appendPackJson(const PackTelemetry& tel, char* buf, int cap) {
+    int at = static_cast<int>(std::strlen(buf)) - 1;  // over the closing brace
+    const auto add = [&](const char* format, auto... values) {
+        if (at < cap) { at += std::snprintf(buf + at, static_cast<std::size_t>(cap - at), format, values...); }
+    };
+    if (tel.cells_known) {
+        for (uint8_t i = 0; i < tel.cell_count; ++i) {
+            add(i == 0U ? ",\"cell_mv\":[%ld" : ",%ld", static_cast<long>(tel.cell_mv[i].value));
+        }
+        add("%s", "]");
+    }
+    if (tel.temp_known) { add(",\"temp_c\":%.1f", tel.temp.value / 10.0); }
+    if (tel.pack_answered) {
+        add(",\"model\":\"%s\",\"charges\":%u,\"locked\":%d,\"fault\":%u,\"cell_failure\":%d", tel.model.data(),
+            tel.cycle_count, tel.soft_locked ? 1 : 0, tel.fault_code, tel.cell_failure ? 1 : 0);
+    }
+    add("%s", "}");
+}
+
 void statusJson(char* buf, int cap) {
     PackTelemetry tel{}; AdapterDescriptor ad{};
     ServiceLock lock;
@@ -189,6 +208,7 @@ void statusJson(char* buf, int cap) {
         tel.cell_count, static_cast<int>(ad.vendor),
         g_service.hasArmedOp() ? 1 : 0,
         ir.valid ? 1 : 0, ir.raw_ir_mohm, ir.pack_ir_mohm);
+    appendPackJson(tel, buf, cap);
 }
 
 bool flashAdapter() {
