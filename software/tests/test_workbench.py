@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "software"))
 sys.path.insert(0, str(ROOT / "software" / "webui"))
 
-from cellbridge.hil_simulator import MultiVendorHilBench  # noqa: E402
-from cellbridge.workbench import PackSnapshot, Verdict, evaluate_pack, load_vendor_packs  # noqa: E402
-from pack_web_assets import pack_assets  # noqa: E402
+from cellbridge.hil_simulator import MultiVendorHilBench
+from cellbridge.workbench import PackSnapshot, Verdict, evaluate_pack, load_vendor_packs
+from pack_web_assets import pack_assets
 
 
 def test_all_ten_yaml_vendor_packs_loaded_and_valid() -> None:

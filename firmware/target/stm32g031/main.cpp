@@ -19,7 +19,7 @@ namespace {
 constexpr std::size_t kBrandIdx = ADAPTER_BRAND;
 static_assert(kBrandIdx < kBrandCount, "ADAPTER_BRAND index out of range");
 
-// --- per-brand pad wiring (verified vs hardware/layout/adapters/*.kicad_pcb
+// --- per-brand pad wiring (verified vs hardware/layout/revb/adapter_*/*.kicad_pcb
 //     U1 pads by scripts/check_adapter_pads.py; pad10 = PA3 is pull-up-only
 //     everywhere, see pins.h) ---
 constexpr apins::GpioRef kTapsDewalt[]  = {apins::P7, apins::P8, apins::P9, apins::P18};    // ADC_C1..4 (C4=PA13/IN17)

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Studio-lit True 3D Shaded Renderer for CellBridge CAD Assemblies & Adapters.
 
 Uses CadQuery OCCT exact tessellation (`shape.tessellate()`) + vectorized NumPy
@@ -11,9 +10,9 @@ from __future__ import annotations
 
 import base64
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 import cadquery as cq
 import numpy as np

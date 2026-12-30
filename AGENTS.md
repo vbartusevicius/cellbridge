@@ -22,7 +22,7 @@ This repository is governed by `hardware-product-os`. All core laws in the plugi
 
 - **Hardware Spec (Rev B SSOT):** `hardware/product/spec.yaml` & `hardware/product/vendor_connectors_bom.yaml`
 - **Product Ledgers & Gate Reviews:** `product/state.yaml`, `product/economics.yaml`, `product/reviews/`
-- **Hardware EDA & EVT Release Pack:** `hardware/eda/`, `hardware/tests/`, `hardware/releases/evt-reva/`
+- **Boards:** circuits `hardware/circuits/`, finished layouts `hardware/layout/revb/<board>/`, routing and silkscreen `hardware/scripts/`, tests `hardware/tests/`, order files `hardware/releases/evt-reva/<board>/`
 - **Mechanical CAD (Base + 18P Blanking Plug + 5 Bolted Adapters):** `mechanical/cad/`, `mechanical/tests/`, `mechanical/drawings/`
 - **Embedded Firmware:** `firmware/` (C++17 core + generated `PinMap.hpp`, `SmartAdapterProtocol.hpp`, `ButtonLadderDecoder.hpp`)
 - **Companion Workbench, HIL Battery Simulator & 10 Vendor Packs:** `software/`
@@ -31,13 +31,15 @@ This repository is governed by `hardware-product-os`. All core laws in the plugi
 
 ## Docker-First Verification Commands
 
-Run all EDA, CAD, firmware, software, and lint commands inside pinned Docker services via `scripts/drun.py` (never install or invoke project toolchains on the host; never write firmware build artifacts into the working tree):
+Run every tool in the images of `compose.yaml` ([hardware-toolchains](https://github.com/vbartusevicius/hardware-toolchains), pinned by tag and digest). This repository has no Dockerfiles: change a tool there, then move the pins here and rerun all tests.
 
-- **Pinmap + Base & 5 Adapter PCBs + ERC + `jlc_cpl_audit` + `ngspice` (`hardware/tests/`):**
-  `python3 scripts/drun.py eda "python3 scripts/gen_pinmap.py && python3 hardware/eda/gen_circuits.py && python3 hardware/eda/build_pcb.py && python3 hardware/eda/release.py && python3 hardware/eda/build_adapters_pcb.py && pytest -q hardware/tests/"`
-- **Mechanical CAD + Single-Solid / Zero-Clash / SVG Audits:**
-  `python3 scripts/drun.py cad "pytest -q mechanical/tests/ && python3 scripts/cad_audit.py --ignore-prefix cellbridge_exploded hardware/releases/evt-reva/enclosure && python3 scripts/cad_audit.py hardware/releases/evt-reva/enclosure/accessories/cellbridge_dock_blank_plug.step && python3 scripts/cad_audit.py --check-svg hardware/releases/evt-reva/enclosure"`
-- **Firmware C++17 (ASan/UBSan inside named Docker volume `/tmp/fw-build`):**
-  `python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build -DCMAKE_BUILD_TYPE=Debug && cmake --build /tmp/fw-build && /tmp/fw-build/cellbridge_tests"`
-- **Companion Software, Lint & README Audit:**
-  `python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ mechanical/ hardware/tests/ scripts/drun.py scripts/gen_pinmap.py && python3 scripts/readme_audit.py ."`
+- **Circuits, order files and board tests** (`JLC_LIVE=0` uses the committed part data; without it stock is checked live):
+  `docker compose run --rm -T -e JLC_LIVE=0 eda "board circuits && board release && python3 -m pytest hardware/tests -q"`
+- **Copper:** a stored board keeps its placement. Route again only with the plugin's `/hardware-product-os:route-board`; `layout_<board>.yaml` lists the supply nets, their width and the copper to keep. After a circuit change, `python3 hardware/scripts/layout.py <board> sync` updates values or names what no longer matches.
+- **Parts:** facts about this product's parts are in `hardware/circuits/project.py`, `hardware/product/{jlc_pad_maps,pinouts,package_heights}.yaml`. After a part change run `board jlc snapshot`, then `board jlc check`.
+- **Pin maps against the firmware:** `docker compose run --rm -T eda "python3 scripts/gen_pinmap.py && python3 scripts/pinmap_check.py && python3 scripts/check_adapter_pads.py"`
+- **Enclosure:** after a board change run `python3 hardware/scripts/export_envelopes.py` in `eda`, then
+  `docker compose run --rm -T cad "python3 -m pytest mechanical/tests -q"`
+- **Firmware:** `docker compose run --rm -T fw "bash scripts/fw_build.sh"` (host tests, adapter images, base image)
+- **Companion software and lint:** `docker compose run --rm -T eda "python3 -m pytest software/tests -q"` and `docker compose run --rm lint check .`
+- **Before an order:** `/hardware-product-os:check order cellbridge`

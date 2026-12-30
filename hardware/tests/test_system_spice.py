@@ -9,12 +9,12 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "spice"))
-from cbsim import BIAS, BRANDS, Deck, copper_r, fixture_mohm, num  # noqa: E402
+from cbsim import BIAS, BRANDS, Deck, copper_r, fixture_mohm, num
 
-BOOST = {"dewalt_20v_60v": dict(nfet="q6", zener="dz1", pfet="q5", wake="a_dw_wake_r", vout=49.92),
-         "hikoki_multivolt": dict(nfet="q5", zener="dz2", pfet="q4", wake="a_hik_wake_r", vout=42.58)}
+BOOST = {"dewalt_20v_60v": {"nfet": "q6", "zener": "dz1", "pfet": "q5", "wake": "a_dw_wake_r", "vout": 49.92},
+         "hikoki_multivolt": {"nfet": "q5", "zener": "dz2", "pfet": "q4", "wake": "a_hik_wake_r", "vout": 42.58}}
 ONE_SHOT = "PULSE(0 3.3 2m 1u 1u 1m 10)"
-fault = lambda why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"OPEN DESIGN FAULT: {why}")  # noqa: E731
+fault = lambda why: pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"OPEN DESIGN FAULT: {why}")
 
 
 def brick(d, v, t_on=None, lead_h=1.5e-6):
@@ -114,7 +114,7 @@ def test_shunt_is_sensed_at_its_own_pads():
 @pytest.mark.parametrize("mohm", [30, 100, 300])
 def test_pulse_measures_pack_resistance(brand, volts, mohm):
     """INA228 at HV_DIV_MID (195.3 uV steps) before the pulse and 2.5-4.3 ms into it; 1 uV-class shunt reading."""
-    r, i = pulse(brand, volts, r_pack=mohm / 1e3)
+    r, _ = pulse(brand, volts, r_pack=mohm / 1e3)
     lsb = 195.3125e-6
     bus = r.v("hv_div_mid")
     drop = (round(r.avg(bus, 0.5e-3, 1.9e-3) / lsb) - round(r.avg(bus, 4.5e-3, 6.3e-3) / lsb)) * lsb / K_BUS
@@ -314,7 +314,7 @@ def test_boost_switching_start_up_and_regulation(brand, volts, ilim):
         over = over + dt if hot else 0.0
         longest = max(longest, over)
     assert longest < 50e-9, f"switch over its current limit for {longest * 1e9:.0f} ns"
-    ohm = num(next(q["v"] for q in d.boards["a_"].parts.values() if q["v"].endswith("k_2W")))
+    ohm = num(next(q["v"] for q in d.boards["a_"].parts.values() if q["v"].endswith("k 2W")))
     assert 0.015 < r.avg(r.v("a_hv_wake_out", b["wake"]) / ohm, t1 - 5e-4, t1) < 0.035
     assert (1.02 * b["vout"]) ** 2 / ohm < 2.0, "wake resistor survives a pack at 0 V"
 

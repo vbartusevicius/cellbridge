@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate TRUE 3D SHADED Studio Renders + Exploded STEP + Standalone SVGs for CellBridge:
 
   1. cellbridge_stack_assembly.png/.svg  — TRUE 3D Shaded TOP-DOWN Exploded & Locked
@@ -31,8 +30,9 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts  # noqa: E402
-from enclosure import (  # noqa: E402
+from adapters import ADAPTER_SPECS, AdapterSpec, build_adapter_parts
+from board_model import board_items
+from enclosure import (
     LCD_ACTIVE_H,
     LCD_ACTIVE_W,
     LCD_CX,
@@ -40,11 +40,15 @@ from enclosure import (  # noqa: E402
     build_base_parts,
     load_spec,
 )
-from render_3d import RenderItem, _load_font, render_shaded_3d, wrap_png_as_svg  # noqa: E402
+from render_3d import RenderItem, _load_font, render_shaded_3d, wrap_png_as_svg
 
 DRAWINGS_DIR = ROOT / "mechanical" / "drawings"
 DOCS_ASSETS = ROOT / "docs" / "assets"
 REL_ENC_DIR = ROOT / "hardware" / "releases" / "evt-reva" / "enclosure"
+
+# Where the enclosure holds the boards: enclosure.py pcb_z0, adapters.py bosses at Z = -2.9 less 1.6 mm of board
+BASE_PCB_BACK_Z = 8.4
+ADAPTER_PCB_BACK_Z = -4.5
 
 # Industrial CMF Color Palette (RGB)
 COL_GRAPHITE = (56, 65, 78)       # Matte Night Graphite Base Lid/Tray
@@ -87,17 +91,6 @@ def _lcd_screen_solid(H: float) -> cq.Workplane:
     )
 
 
-def _dock24_header_solid(z_base: float, downward: bool = True) -> tuple[cq.Workplane, cq.Workplane]:
-    """Visual 2x9 (18P) blind-mate I2C + 0-75V shroud + gold pin array for unambiguous 3D mating clarity."""
-    if downward:
-        shroud = cq.Workplane("XY").workplane(offset=z_base - 4.2).center(0.0, 0.0).box(23.8, 6.4, 4.2, centered=(True, True, False))
-        pins = cq.Workplane("XY").workplane(offset=z_base - 6.8).center(0.0, 0.0).box(21.4, 3.6, 3.2, centered=(True, True, False))
-    else:
-        shroud = cq.Workplane("XY").workplane(offset=z_base).center(0.0, 0.0).box(23.8, 7.0, 5.2, centered=(True, True, False))
-        pins = cq.Workplane("XY").workplane(offset=z_base + 4.4).center(0.0, 0.0).box(21.4, 3.8, 1.4, centered=(True, True, False))
-    return shroud, pins
-
-
 def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
     """Visual Order-Elsewhere brass vendor terminal blades — 100% of full pin set unobstructed inside rail bay."""
     n_blades = spec.n_blades
@@ -117,13 +110,9 @@ def _vendor_blades_solid(spec: AdapterSpec, z_bot: float) -> cq.Workplane:
     return blades
 
 
-def _adapter_pcb_solid(z_mid: float) -> cq.Workplane:
-    return (
-        cq.Workplane("XY")
-        .workplane(offset=z_mid)
-        .center(0.0, 0.0)
-        .box(68.0, 42.0, 1.6, centered=(True, True, False))
-    )
+def _adapter_pcb_solid() -> cq.Workplane:
+    """The Makita board's outline."""
+    return cq.Workplane("XY").workplane(offset=ADAPTER_PCB_BACK_Z).box(60.0, 38.0, 1.6, centered=(True, True, False))
 
 
 def _publish(img: Image.Image, stem: str, title: str) -> None:
@@ -153,9 +142,6 @@ def generate_stack_assembly_sheet() -> None:
     mak_upper, mak_lower = build_adapter_parts(ADAPTER_SPECS[0])
     batt_body, batt_teal = _mock_battery_pack(z_top=-29.0)
     lcd_scr = _lcd_screen_solid(H)
-    base_shroud, base_pins = _dock24_header_solid(9.0, downward=True)
-    adp_pcb = _adapter_pcb_solid(-11.85)
-    adp_shroud, adp_pins = _dock24_header_solid(-10.25, downward=False)
     mak_blades = _vendor_blades_solid(ADAPTER_SPECS[0], -22.50)
 
     # Export real 3D Exploded STEP assembly with Hardened 2-Piece Makita Adapter into hardware/releases/evt-reva/enclosure/!
@@ -166,30 +152,26 @@ def generate_stack_assembly_sheet() -> None:
     exploded_assy.add(parts["cellbridge_pcb_ref"].translate((0, 0, 28)), name="03_Base_4L_PCB_w_2x9_Vertical_Dock")
     exploded_assy.add(parts["cellbridge_base_tray"].translate((0, 0, 12)), name="04_Base_Tray_StraightDown_DropIn_Bay")
     exploded_assy.add(mak_upper.translate((0, 0, -14)), name="05a_Makita_Adapter_Upper_Dock_Carrier")
-    exploded_assy.add(adp_pcb.translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
+    exploded_assy.add(_adapter_pcb_solid().translate((0, 0, -18)), name="05b_Makita_Adapter_2L_PCB_14AWG_JSTXH")
     exploded_assy.add(mak_lower.translate((0, 0, -26)), name="06_Makita_Adapter_Lower_Bolted_Rail_Shoe")
     exploded_assy.add(batt_body.translate((0, 0, -48)), name="07_Cordless_Battery_Pack_Ref")
     exploded_assy.save(str(REL_ENC_DIR / "cellbridge_exploded_with_adapter.step"))
 
     # LEFT PANEL: True 3D Shaded Exploded Straight-Down (-Z) Vertical Stack!
     exploded_items = [
-        RenderItem(parts["cellbridge_base_lid"].translate((0, 0, 62)), COL_GRAPHITE, spec=0.28),
-        RenderItem(lcd_scr.translate((0, 0, 62)), COL_LCD_SCREEN, spec=0.45, ambient=0.42),
-        RenderItem(parts["cellbridge_bumper_frame"].translate((0, 0, 44)), COL_ORANGE, spec=0.20),
-        RenderItem(parts["cellbridge_pcb_ref"].translate((0, 0, 33)), COL_PCB_GREEN, spec=0.25),
-        RenderItem(base_shroud.translate((0, 0, 33)), (30, 34, 40), spec=0.20),
-        RenderItem(base_pins.translate((0, 0, 33)), COL_GOLD, spec=0.55),
+        RenderItem(parts["cellbridge_bumper_frame"].translate((0, 0, 118)), COL_ORANGE, spec=0.20),
+        RenderItem(parts["cellbridge_base_lid"].translate((0, 0, 86)), COL_GRAPHITE, spec=0.28),
+        RenderItem(lcd_scr.translate((0, 0, 86)), COL_LCD_SCREEN, spec=0.45, ambient=0.42),
+        *board_items("cellbridge_base", BASE_PCB_BACK_Z + 58),
         RenderItem(parts["cellbridge_base_tray"].translate((0, 0, 14)), COL_TRAY, spec=0.25),
         RenderItem(mak_upper.translate((0, 0, -16)), COL_ADAPTER, spec=0.28),
-        RenderItem(adp_pcb.translate((0, 0, -19)), COL_PCB_GREEN, spec=0.22),
-        RenderItem(adp_shroud.translate((0, 0, -19)), (30, 34, 40), spec=0.20),
-        RenderItem(adp_pins.translate((0, 0, -19)), COL_GOLD, spec=0.55),
-        RenderItem(mak_lower.translate((0, 0, -28)), COL_SHOE, spec=0.25),
-        RenderItem(mak_blades.translate((0, 0, -28)), COL_GOLD, spec=0.55),
-        RenderItem(batt_body.translate((0, 0, -52)), COL_BATTERY, spec=0.18),
-        RenderItem(batt_teal.translate((0, 0, -52)), COL_BATT_TEAL, spec=0.25),
+        *board_items("adapter_makita_lxt", ADAPTER_PCB_BACK_Z - 52),
+        RenderItem(mak_lower.translate((0, 0, -68)), COL_SHOE, spec=0.25),
+        RenderItem(mak_blades.translate((0, 0, -68)), COL_GOLD, spec=0.55),
+        RenderItem(batt_body.translate((0, 0, -94)), COL_BATTERY, spec=0.18),
+        RenderItem(batt_teal.translate((0, 0, -94)), COL_BATT_TEAL, spec=0.25),
     ]
-    img_exp = render_shaded_3d(exploded_items, 540, 790, azim_deg=-52.0, elev_deg=26.0, bg_rgb=(248, 250, 252))
+    img_exp = render_shaded_3d(exploded_items, 540, 1080, azim_deg=-52.0, elev_deg=26.0, bg_rgb=(248, 250, 252), pad_frac=0.04)
 
     # RIGHT PANEL: True 3D Shaded Assembled & Locked Working Stack!
     locked_items = [
@@ -203,9 +185,9 @@ def generate_stack_assembly_sheet() -> None:
         RenderItem(batt_body, COL_BATTERY, spec=0.18),
         RenderItem(batt_teal, COL_BATT_TEAL, spec=0.25),
     ]
-    img_lck = render_shaded_3d(locked_items, 580, 620, azim_deg=-48.0, elev_deg=30.0, bg_rgb=(248, 250, 252))
+    img_lck = render_shaded_3d(locked_items, 580, 860, azim_deg=-48.0, elev_deg=30.0, bg_rgb=(248, 250, 252))
 
-    canvas = Image.new("RGB", (1520, 960), (241, 245, 249))
+    canvas = Image.new("RGB", (1520, 1240), (241, 245, 249))
     _draw_header(
         canvas,
         "CellBridge Rev B — True 3D Shaded Straight-Down (-Z) Vertical Drop-In Stack",
@@ -214,15 +196,18 @@ def generate_stack_assembly_sheet() -> None:
     draw = ImageDraw.Draw(canvas)
 
     # Left card: clean 2-column layout (Callout legend left, Exploded 3D right -> ZERO overlap!)
-    draw.rounded_rectangle([24, 92, 876, 936], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+    draw.rounded_rectangle([24, 92, 876, 1216], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
     draw.text((44, 106), "A. EXPLODED STRAIGHT-DOWN (-Z) STACK (WITH SAMPLE MAKITA LXT ADAPTER)", fill=(15, 23, 42), font=_load_font(15, bold=True))
     canvas.paste(img_exp, (330, 134))
     callouts = [
-        (210, "1. Top Console Lid", "2.4\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 255),
-        (335, "2. Orange Bumper + 4L PCB", "Downward (-Z) 2x9 Gold Dock Pins", COL_PCB_GREEN, 370),
-        (465, "3. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches + USB-C", COL_TRAY, 485),
-        (600, "4. Brand Adapter Cartridge", "4 Guide Pins + Passive Notches + 2L PCB", COL_ADAPTER, 615),
-        (755, "5. Cordless Battery Pack", "Heavy Weighted Base Flat on Bench", COL_BATTERY, 770),
+        (180, "1. Drop Bumper", "TPU frame around the closed console", COL_ORANGE, 206),
+        (300, "2. Top Console Lid", "2.4\" IPS LCD + Hidden LEDs + C-Buttons", COL_GRAPHITE, 326),
+        (415, "3. Base PCB", "4 layers, 2x9 dock pins on the underside", COL_PCB_GREEN, 441),
+        (535, "4. Base Tray (Spring Latches)", "Dual +/-X Push-Release Latches", COL_TRAY, 561),
+        (640, "5. Adapter Upper Carrier", "4 Guide Pins + Passive Notches", COL_ADAPTER, 666),
+        (755, "6. Adapter PCB", "STM32G031, 2x9 socket, soldered wires", COL_PCB_GREEN, 781),
+        (860, "7. Adapter Lower Shoe", "Brand rails + clamped terminal block", COL_SHOE, 886),
+        (1000, "8. Cordless Battery Pack", "Stands flat on the bench", COL_BATTERY, 1026),
     ]
     for cy, heading, sub, rgb, target_y in callouts:
         draw.rounded_rectangle([40, cy, 326, cy + 52], radius=8, fill=(255, 255, 255), outline=rgb, width=2)
@@ -233,11 +218,11 @@ def generate_stack_assembly_sheet() -> None:
         draw.ellipse([391, target_y - 4, 399, target_y + 4], fill=rgb)
 
     # Right card
-    draw.rounded_rectangle([896, 92, 1496, 936], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
+    draw.rounded_rectangle([896, 92, 1496, 1216], radius=14, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
     draw.text((916, 106), "B. LOCKED WORKING STACK (TOP-DOWN VIEW)", fill=(15, 23, 42), font=_load_font(15, bold=True))
     canvas.paste(img_lck, (906, 140))
     # Mating mechanism summary box
-    draw.rounded_rectangle([916, 772, 1476, 916], radius=10, fill=(241, 245, 249), outline=(148, 163, 184), width=1)
+    draw.rounded_rectangle([916, 1052, 1476, 1196], radius=10, fill=(241, 245, 249), outline=(148, 163, 184), width=1)
     lines = [
         "HOW THE PINNED CONNECTOR MATES SAFELY:",
         "  • Motion is 100% straight-down (-Z) — ZERO lateral pin shear!",
@@ -247,7 +232,7 @@ def generate_stack_assembly_sheet() -> None:
         "  • Squeeze the Base Tray's +/-X buttons to swap adapters in 1 sec.",
     ]
     for idx, ln in enumerate(lines):
-        draw.text((930, 782 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))
+        draw.text((930, 1062 + idx * 21), ln, fill=(15, 23, 42), font=_load_font(13, bold=(idx == 0)))
 
     _publish(canvas, "cellbridge_stack_assembly", "CellBridge True 3D Shaded Vertical Drop-In Stack")
 
@@ -302,20 +287,16 @@ def generate_adapters_sheet() -> None:
         draw.text((x0 + 16, y0 + 12), f"{idx + 1}. {aspec.vendor} (VENDOR SIDE UP)", fill=(15, 23, 42), font=_load_font(15, bold=True))
         draw.text((x0 + 16, y0 + 34), order_mpns[aspec.slug], fill=(180, 83, 9), font=_load_font(11, bold=True))
         canvas.paste(img, (x0 + 12, y0 + 58))
-        draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/adapters/{aspec.slug.replace('adapter_', '')}/", fill=(71, 85, 105), font=_load_font(11))
+        draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/{aspec.slug}/", fill=(71, 85, 105), font=_load_font(11))
 
     # 6th Tile: Universal Base-Mating Side (+Z UP) showing 4 Guide Pins + Passive Notches + 2x9 Gold Socket!
     x0 = 28 + 2 * (tile_w + 20)
     y0 = 96 + 1 * (tile_h + 22)
     mak_up, mak_lo = build_adapter_parts(ADAPTER_SPECS[0])
-    adp_pcb = _adapter_pcb_solid(-11.85)
-    adp_shroud, adp_pins = _dock24_header_solid(-10.25, downward=False)
     items6 = [
         RenderItem(mak_up, COL_ADAPTER, spec=0.28),
         RenderItem(mak_lo, COL_SHOE, spec=0.25),
-        RenderItem(adp_pcb, COL_PCB_GREEN, spec=0.24),
-        RenderItem(adp_shroud, (30, 34, 40), spec=0.20),
-        RenderItem(adp_pins, COL_GOLD, spec=0.58),
+        *board_items("adapter_makita_lxt", ADAPTER_PCB_BACK_Z),
     ]
     img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
     draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)

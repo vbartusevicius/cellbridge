@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,7 @@ REL = ROOT / "hardware/releases/evt-reva"
 BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
 
 # Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
-BIAS = {"10uF_50V": 0.40, "4.7uF_100V": 0.45, "22uF": 0.75, "10uF": 0.65}
+BIAS = {"10uF 50V": 0.40, "4.7uF 100V": 0.45, "22uF": 0.75, "10uF": 0.65}
 
 MODELS = """
 .model M_AO4421 VDMOS(pchan Vto=-2.1 Kp=28 Rd=18m Rs=8m Rg=3 Cgs=2.8n Cgdmax=900p Cgdmin=120p Cjo=600p Is=1e-10 Rb=20m)
@@ -54,7 +55,8 @@ class Board:
 
 
 def released(slug: str | None) -> Path:
-    return REL / ("board/cellbridge_base.kicad_pcb" if slug is None else f"adapters/{slug}/adapter_{slug}.kicad_pcb")
+    name = "cellbridge_base" if slug is None else f"adapter_{slug}"
+    return REL / name / f"{name}.kicad_pcb"
 
 
 def load(slug: str | None) -> Board:
@@ -127,7 +129,7 @@ def copper_r(slug: str | None, net: str, src: tuple[str, set[str]], dst: tuple[s
             if -1e-9 <= u <= 1 + 1e-9 and d < t.GetWidth() / 2:
                 on.append((u, q))
         on.sort()
-        for (u0, q0), (u1, q1) in zip(on, on[1:]):
+        for (u0, q0), (u1, q1) in pairwise(on):
             edges.append(((la, *q0), (la, *q1), max(oz_ohm_sq * (u1 - u0) * mm(int(ln)) / mm(t.GetWidth()), 1e-7)))
     s, d = ({("pad", ref, n) for ref in g[0].split(",") for n in g[1]} for g in (src, dst))
     for grp in (s, d):
@@ -177,9 +179,9 @@ def fixture_mohm(slug: str, wire: float = 0.012, dock: float = 0.02) -> float:
 
 
 def num(v: str) -> float:
-    m = re.match(r"([\d.]+)\s*(mR|R|k|M|uF|nF|pF|uH|nH)?", v)
+    m = re.match(r"([\d.]+)\s*(mR|m|R|k|M|uF|nF|pF|uH|nH)?", v)
     assert m, v
-    return float(m[1]) * {"mR": 1e-3, "R": 1, "k": 1e3, "M": 1e6, "uF": 1e-6, "nF": 1e-9, "pF": 1e-12, "uH": 1e-6, "nH": 1e-9, None: 1}[m[2]]
+    return float(m[1]) * {"mR": 1e-3, "m": 1e-3, "R": 1, "k": 1e3, "M": 1e6, "uF": 1e-6, "nF": 1e-9, "pF": 1e-12, "uH": 1e-6, "nH": 1e-9, None: 1}[m[2]]
 
 
 NMOS3 = {"2N7002": "M_2N7002", "AOD2544": "M_AOD2544"}
@@ -215,7 +217,7 @@ class Deck:
                 else:
                     assert not bj[pin] and not aj[pin], f"dock pin {pin} one-sided"
 
-    def add(self, *ls: str) -> "Deck":
+    def add(self, *ls: str) -> Deck:
         self.lines += ls
         return self
 
@@ -316,7 +318,7 @@ class Deck:
                  f"B{t}iq {p['3']} 0 I = 0.7m*v({t}_on)")
 
     # --- stimuli shared by the scenarios ---------------------------------------------------------------------------
-    def buck5(self, load_a: float = 0.12) -> "Deck":
+    def buck5(self, load_a: float = 0.12) -> Deck:
         """U2 TPS54360B averaged peak-current-mode buck around the real R8/C8/R9/R10 and output caps."""
         return self.add(
             "Bea 0 buck5_comp I = 30u*tanh(350u*(0.8-v(buck5_fb))/30u) - (v(buck5_comp)>0 ? 30u*(exp((v(buck5_comp)-1.6)/0.02) > 50 ? 50 : exp((v(buck5_comp)-1.6)/0.02)) : v(buck5_comp)/1k)",
@@ -326,25 +328,25 @@ class Deck:
             "Bbk 0 p5v_main I = v(bk_i)", "Bbi vin_bus 0 I = v(bk_i)*max(v(p5v_main),0)/(0.88*max(v(vin_bus),3))",
             f"Resp p3v3_main 0 {3.33 / load_a:.4g}", "Rled p5v_main 0 170")
 
-    def rails(self, v5: float = 5.0) -> "Deck":
+    def rails(self, v5: float = 5.0) -> Deck:
         return self.add(f"Vp5 p5v_main 0 DC {v5}")
 
-    def gpio(self, net: str, wave: str = "DC 0") -> "Deck":
+    def gpio(self, net: str, wave: str = "DC 0") -> Deck:
         k = net.lower().replace("_", "")
         return self.add(f"Vg{k} g{k} 0 {wave}", f"Rg{k} g{k} {net.lower()} 50")
 
-    def quiet(self, *active: str) -> "Deck":
+    def quiet(self, *active: str) -> Deck:
         """Every base GPIO that gates power is low unless named active."""
         for g in ("ADAPT_VBUS_EN", "ADAPT_3V3_EN", "RLY_K1_WAKE", "WAKE_CC_EN", "PULSE_TRIG", "HV_SENSE_EN"):
             if g not in active:
                 self.gpio(g)
         return self
 
-    def relay_k1(self, coil_ohm: float = 237.0) -> "Deck":
+    def relay_k1(self, coil_ohm: float = 237.0) -> Deck:
         return self.add(f"Rk1 p5v_main k1l {coil_ohm}", "Lk1 k1l k1_coil_n 60m", ".model SWK SW(Ron=0.1 Roff=1e9 Vt=3.5 Vh=0.5)",
                         "Sk1 vin_bus wake_k1_out p5v_main k1_coil_n SWK")
 
-    def pack(self, volts: float | str, r: float = 0.08, l_h: float = 1.0e-6, wire: float = 0.012) -> "Deck":
+    def pack(self, volts: float | str, r: float = 0.08, l_h: float = 1.0e-6, wire: float = 0.012) -> Deck:
         """Pack behind its contacts on the adapter's P1/P2 lugs (or on the base dock when no adapter)."""
         pre = "a_" if self.brand else ""
         pos = "pack_pos" if self.brand else "pack_pos_raw"
@@ -354,7 +356,7 @@ class Deck:
         return self.add(f"Vpk pk 0a {src}", f"Rpk pk pk1 {r + wire}", f"Lpk pk1 {pre}{pos} {l_h}", f"Rpkd pk1 {pre}{pos} 200",
                         f"Vpkn {pre}pack_neg 0a DC 0")
 
-    def run(self, analysis: str, *, ilim: float = 1.875, uic: bool = False, opts: str = "", reltol: float = 2e-3) -> "Raw":
+    def run(self, analysis: str, *, ilim: float = 1.875, uic: bool = False, opts: str = "", reltol: float = 2e-3) -> Raw:
         body = "\n".join(self.lines).replace("{ILIM}", str(ilim))
         for method in ("gear", "trap"):
             text = (f"* {self.brand}\n{MODELS.replace('{VTN}', str(self.vtn))}\n{body}\n"
@@ -387,7 +389,7 @@ class Raw:
         self.x = self.d[names[0]].real
 
     def v(self, a: str, b: str | None = None) -> np.ndarray:
-        g = lambda k: 0 if k == "0" else self.d[f"v({k.lower()})"]  # noqa: E731
+        g = lambda k: 0 if k == "0" else self.d[f"v({k.lower()})"]
         return g(a) - (g(b) if b else 0)
 
     def i(self, src: str) -> np.ndarray:

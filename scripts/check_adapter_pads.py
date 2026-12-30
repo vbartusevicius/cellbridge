@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """Verify adapter U1 (STM32G031F8P6, TSSOP-20) pad->net maps against the
 binding contract table AND against the pads firmware actually uses
 (firmware/target/stm32g031/pins.h P<pad> refs in main.cpp per brand).
 
-Boards: hardware/layout/adapters/*.kicad_pcb (final for this round).
+Boards: hardware/layout/revb/adapter_*/*.kicad_pcb.
 Exit 1 on any mismatch.
 """
 import re
@@ -84,7 +83,7 @@ def firmware_pads(main_cpp: Path) -> dict:
         out[brand] = pads
     # hal_stm32.cpp: pads used inside `#if ADAPTER_BRAND == N` blocks
     hal = (main_cpp.parent / "hal_stm32.cpp").read_text()
-    for m in re.finditer(r"#if\s+ADAPTER_BRAND\s*==\s*(\d+)(.*?)#endif", hal, re.S):
+    for m in re.finditer(r"#if\s+ADAPTER_BRAND\s*==\s*(\d+)(.*?)#endif", hal, re.DOTALL):
         brand = BRAND_ORDER[int(m.group(1))]
         out.setdefault(brand, set()).update(
             int(p) for p in re.findall(r"apins::P(\d+)", m.group(2)))
@@ -94,7 +93,10 @@ def firmware_pads(main_cpp: Path) -> dict:
 def main() -> int:
     fails = 0
     fw = firmware_pads(ROOT / "firmware/target/stm32g031/main.cpp")
-    for pcb in sorted((ROOT / "hardware/layout/adapters").glob("*.kicad_pcb")):
+    boards = sorted((ROOT / "hardware/layout/revb").glob("adapter_*/*.kicad_pcb"))
+    if len(boards) != len(EXPECTED):
+        raise SystemExit(f"expected {len(EXPECTED)} adapter boards, found {len(boards)}")
+    for pcb in boards:
         brand = pcb.stem.replace("adapter_", "")
         exp = EXPECTED.get(brand)
         if exp is None:

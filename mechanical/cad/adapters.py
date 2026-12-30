@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """CellBridge Rev A.3 — HARDENED 2-Piece Bolted Brand Adapter Cartridges (CadQuery).
 
 Mechanical Architecture (Zero PCB Stress — 100% of Battery Slam Load Into Bolted Walls!):

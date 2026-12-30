@@ -5,7 +5,7 @@ HiKOKI, DeWalt, Dyson). One shared C++17 core (`src/`, `adapter/`) is used
 identically by host tests (ASan/UBSan) and both targets — thin HAL adapters
 live under `target/`.
 
-## Dock contract (see /tmp/gate/cellbridge-contract.md)
+## Dock contract
 
 - I2C dock bus @100 kHz: brand EEPROM M24C02 at `0x50..0x54`, ST ROM
   bootloader `0x56`, adapter runtime mailbox `0x60`.
@@ -18,20 +18,12 @@ live under `target/`.
 ## Commands
 
 ```bash
-# Host unit tests (ASan/UBSan) + adapter images + manifest + base (if IDF present):
-python3 scripts/drun.py fw "bash scripts/fw_build.sh"
+# Host tests, adapter images, manifest and base image:
+docker compose run --rm -T fw "bash scripts/fw_build.sh"
 
-# Host tests only:
-python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build -DCMAKE_BUILD_TYPE=Debug -G Ninja && cmake --build /tmp/fw-build && /tmp/fw-build/cellbridge_tests && /tmp/fw-build/test_adapter_core && /tmp/fw-build/test_manifest && /tmp/fw-build/test_bootloader_sim"
+# One step only: host | adapters | base
+docker compose run --rm -T fw "bash scripts/fw_build.sh host"
 
-# Adapter .bins only (needs arm-none-eabi-g++ in the fw image):
-python3 scripts/drun.py fw "make -C firmware/target/stm32g031 all"
-
-# ESP32-S3 base (PlatformIO/ESP-IDF inside the small fw-esp image;
-# toolchain lands in the pio-core named volume, ~4 GB):
-docker build -t cellbridge/fw-esp:1.0 docker/fw-esp
-docker run --rm -v $PWD:/work -v pio-core:/opt/platformio \
-    -w /work/firmware/target/esp32s3 cellbridge/fw-esp:1.0 pio run
 # First USB load of the base (host-only; physical USB — HOST_OK=1):
 #   exactly this one command flashes bootloader+app and opens the console:
 HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \

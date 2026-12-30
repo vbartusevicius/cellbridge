@@ -13,9 +13,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, CLAMP_BOLTS, build_adapter_parts, export_all_adapters  # noqa: E402
-from drawings import generate_drawings  # noqa: E402
-from enclosure import (  # noqa: E402
+from adapters import ADAPTER_SPECS, CLAMP_BOLTS, build_adapter_parts, export_all_adapters
+from drawings import generate_drawings
+from enclosure import (
     LED_XS,
     LED_Y,
     build_base_parts,

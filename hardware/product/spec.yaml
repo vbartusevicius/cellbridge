@@ -4,6 +4,18 @@ product:
   revision: "RevB"
   date: "2026-12-22"
   form_factor: "compact_rugged_garage_universal_battery_bridge"
+  release: evt-reva
+
+active_variant: revb
+variants:
+  revb:
+    boards: [cellbridge_base]
+    accessory_boards:
+      - adapter_makita_lxt
+      - adapter_milwaukee_m18
+      - adapter_hikoki_multivolt
+      - adapter_dewalt_20v_60v
+      - adapter_dyson_v6_v15
 
 mechanical:
   enclosure_mm:
@@ -154,9 +166,9 @@ critical_bom:
     height_mm: 1.20
     datasheet_ref: "ST DS12992 (PB6/PB7 I2C1 AN4221 Bootloader, PF2-NRST, PA14-BOOT0)"
 
-derived:
-  mcu_family: "ESP32-S3-WROOM-1-N16R2"
-  mcu_pins:
+mcu:
+  family: "ESP32-S3-WROOM-1-N16R2"
+  pins:
     4:  {gpio: 4,  net: "ADC_PACK_V",    role: "ADC1_CH3 High-Side 0-75V Pack Voltage Sense"}
     5:  {gpio: 5,  net: "ADC_VIN_BUS",   role: "ADC1_CH4 External 5-24V Input Voltage Sense"}
     6:  {gpio: 6,  net: "HV_SENSE_EN",   role: "High-Side Pack Divider Enable"}
@@ -183,3 +195,51 @@ derived:
     34: {gpio: 41, net: "WAKE_CC_EN",    role: "Safe-Wake Current-Limit P-MOSFET (0.73A)"}
     35: {gpio: 42, net: "PULSE_TRIG",    role: "Active-HIGH -> Q13 2N7002 5V Level-Shifted AC Edge Trigger -> TLC555 24.2ms Pulse-IR Cap"}
     39: {gpio: 1,  net: "BTN_ADC",       role: "ADC1_CH0 1-Pin 3-Button Resistor Ladder (2.2k/6.8k/22k)"}
+
+# --- BEGIN GENERATED (hardware/scripts/gen_circuits.py) ---
+derived:
+  net_classes:
+    cellbridge_base:
+      PACK:
+      - PACK_POS_RAW
+      - PACK_POS
+      - PACK_NEG
+      - WAKE_DIODE_IN
+      - LOAD_SW_NODE
+      - HV_DIV_TOP
+      INPUT:
+      - VIN_RAW
+      - VIN_FUSED
+      - VIN_EXT
+      - VIN_BUS
+      - ADAPT_VBUS_OUT
+    adapter_makita_lxt:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+    adapter_milwaukee_m18:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+    adapter_hikoki_multivolt:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+      HV:
+      - HV_WAKE_OUT
+      - HIK_WAKE_R
+      - HIK_C_PLUS
+      - BST_SW
+    adapter_dewalt_20v_60v:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+      HV:
+      - HV_WAKE_OUT
+      - DW_WAKE_R
+      - BST_SW
+    adapter_dyson_v6_v15:
+      PACK:
+      - PACK_POS
+      - PACK_NEG
+# --- END GENERATED ---

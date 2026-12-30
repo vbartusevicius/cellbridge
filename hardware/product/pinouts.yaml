@@ -1,0 +1,62 @@
+# Parts without a usable JLCPCB footprint, by manufacturer part number. pads: pin -> [x, y] in mm, from the top, y up.
+"YNR1050-470M":
+  source: >-
+    YJYCOIN YNR1050 datasheet p. 1, land pattern: two pads 2.0 x 5.5 mm, 6.2 mm apart (LCSC C5142143). Unpolarised.
+  pads: { "1": [-4.1, 0], "2": [4.1, 0] }
+"PJ-002AH":
+  source: >-
+    Same Sky PJ-002AH datasheet 1.09 p. 2, recommended layout, top view, plug from the left: 1 centre pin, 2 sleeve, 3 opens when a plug is in.
+  pads: { "1": [3.0, 0], "2": [-3.0, 0], "3": [0, -4.7] }
+  names: { "1": "POS", "2": "NEG", "3": "SW" }
+  nets: { "1": VIN_RAW, "2": GND, "3": GND }
+"GMT024-08-SPI8P":
+  source: >-
+    Module drawing as compared in product/reviews/gate-EVT-2026-12-26.md (b): one row, 2.54 mm pitch.
+  pads: { "1": [0, -0], "2": [0, -2.54], "3": [0, -5.08], "4": [0, -7.62], "5": [0, -10.16], "6": [0, -12.7], "7": [0, -15.24], "8": [0, -17.78] }
+  names: { "1": GND, "2": VCC, "3": SCL, "4": SDA, "5": RST, "6": DC, "7": CS, "8": BL }
+  nets: { "1": GND, "2": P3V3_MAIN, "3": SPI_SCK, "4": SPI_MOSI, "5": LCD_RST_N, "6": LCD_DC, "7": LCD_CS_N, "8": LCD_BL_PWM }
+"14AWG-SILICONE-RED-35MM":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0] }
+  nets: { "1": PACK_POS }
+"14AWG-SILICONE-BLK-35MM":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0] }
+  nets: { "1": PACK_NEG }
+"24AWG-SILICONE-x4 (Makita 643832-8)":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0] }
+  nets: { "1": MAK_1W, "2": MAK_STAR, "3": MAK_CHG_EN, "4": MAK_TH }
+"24AWG-SILICONE-x3 (Milwaukee 4931465347)":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0] }
+  nets: { "1": MIL_J1_WAKE, "2": MIL_J2_HVUART, "3": MIL_TH_ID }
+"24AWG-SILICONE-x3 (HiKOKI 339383)":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0] }
+  nets: { "1": HIK_C_PLUS, "2": HIK_T_NTC, "3": HIK_LD_DATA }
+"24AWG-SILICONE-x6 (DeWalt N438683)":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0], "5": [10, 0], "6": [12.5, 0] }
+  nets: { "1": DW_C1, "2": DW_C2, "3": DW_C3, "4": DW_C4, "5": DW_ID, "6": DW_TH }
+"24AWG-SILICONE-x2 (Dyson 967834-02)":
+  source: >-
+    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
+  pads: { "1": [0, 0], "2": [2.5, 0] }
+  nets: { "1": DYS_DATA, "2": DYS_TH }
+"24AWG-SILICONE-x7":
+  source: >-
+    Wires to the cells of a Dyson pack, lowest cell first.
+  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0], "5": [10, 0], "6": [12.5, 0], "7": [15, 0] }
+  nets: { "1": PACK_NEG, "2": DYS_C1, "3": DYS_C2, "4": DYS_C3, "5": DYS_C4, "6": DYS_C5, "7": PACK_POS }
+"24AWG-WIRE-PAIR":
+  source: >-
+    Wires to the Omron D2F-01F interlock switch; either way round.
+  pads: { "1": [0, 0], "2": [2.5, 0] }
+  nets: { "1": DW_FV_SW, "2": SGND }

@@ -6,21 +6,21 @@
 
 ```bash
 # 1. Rebuild & verify Rev B Base PCB + all 5 Smart-Edge Adapter PCBs (KiCad 10 + FastRoute + ngspice)
-python3 scripts/drun.py eda "pytest -q hardware/tests/"
+docker compose run --rm -T -e JLC_LIVE=0 eda "board circuits && board release && python3 -m pytest hardware/tests -q"
 
-# 2. Rebuild & verify Compact IP54-Hardened Base + 5 Bolted Adapter Enclosures (CadQuery + cad_audit)
-python3 scripts/drun.py cad "pytest -q mechanical/tests/"
+# 2. Rebuild & verify Compact IP54-Hardened Base + 5 Bolted Adapter Enclosures (CadQuery)
+docker compose run --rm -T cad "python3 -m pytest mechanical/tests -q"
 
-# 3. Build & run C++17 Firmware ASan/UBSan test suite inside named Docker volume (/tmp/fw-build)
-python3 scripts/drun.py fw "cmake -S firmware -B /tmp/fw-build -DCMAKE_BUILD_TYPE=Debug && cmake --build /tmp/fw-build && /tmp/fw-build/cellbridge_tests"
+# 3. Build & run C++17 Firmware ASan/UBSan test suite in the shared firmware image
+docker compose run --rm -T fw "bash scripts/fw_build.sh host"
 
 # 4. Run Companion Workbench + Multi-Vendor HIL Simulator tests & lint
-python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ mechanical/ hardware/tests/ scripts/drun.py scripts/gen_pinmap.py"
+docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker compose run --rm lint check .
 ```
 
 ---
 
-## Visual Hardware, Vertical-Stack CAD & 4-Layer X-Ray PCB Overlay
+## Visual Hardware & Vertical-Stack CAD
 
 ### 1. Vertical-Stack Architecture (`Top: Base Console -> Mid: Keyed STM32G031 Cartridge -> Bottom: Battery Pack`)
 ![Vertical Stack Assembly](docs/assets/cellbridge_stack_assembly.svg)
@@ -30,10 +30,16 @@ python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ 
 ![Base Console Enclosure Engineering Sheet](docs/assets/cellbridge_enclosure_sheet.svg)
 ![Swappable Vertical-Stack Brand Cartridges](docs/assets/cellbridge_adapters_sheet.svg)
 
-### 3. 4-Layer KiCad 10 PCB (Single-Coordinate Translucent All-Layer Overlay + Individual 200% Views)
-![All 4 PCB Layers Overlay](docs/assets/pcb_all_layers_sheet.svg)
+### 3. Boards (Raytraced From the Released Layouts, One Scale)
 
-- Individual 200% SVGs: [Top `F.Cu + F.SilkS`](docs/assets/pcb_top.svg) · [Bottom Mirrored `B.Cu + B.SilkS`](docs/assets/pcb_bottom.svg) · [Inner 1 `In1.Cu` GND Plane](docs/assets/pcb_in1_gnd.svg) · [Inner 2 `In2.Cu` Power & Signal](docs/assets/pcb_in2_pwr.svg)
+| Board | Top | Bottom |
+|---|---|---|
+| Base, 4 layers | ![Base, 4 layers, top](docs/images/cellbridge_base-top.png) | ![Base, 4 layers, bottom](docs/images/cellbridge_base-bottom.png) |
+| Makita LXT | ![Makita LXT, top](docs/images/adapter_makita_lxt-top.png) | ![Makita LXT, bottom](docs/images/adapter_makita_lxt-bottom.png) |
+| Milwaukee M18 | ![Milwaukee M18, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
+| HiKOKI MultiVolt | ![HiKOKI MultiVolt, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI MultiVolt, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
+| DeWalt 20V / FlexVolt | ![DeWalt 20V / FlexVolt, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V / FlexVolt, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
+| Dyson V7 / V8 | ![Dyson V7 / V8, top](docs/images/adapter_dyson_v6_v15-top.png) | ![Dyson V7 / V8, bottom](docs/images/adapter_dyson_v6_v15-bottom.png) |
 
 ---
 
@@ -70,26 +76,28 @@ python3 scripts/drun.py lint "pytest -q software/tests/ && ruff check software/ 
 
 ## Digital Verification Status
 
-> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run inside pinned Docker containers (`scripts/drun.py`). **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 5 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
+> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 5 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
 
 ## Repository Structure
 
 ```text
 ├── hardware/
 │   ├── product/spec.yaml                # Rev B 0-70V Electrical + Mechanical SSOT
-│   ├── eda/                             # SKiDL Base, CP-SAT, FastRoute, 5 Smart-Edge Adapters, Release
-│   ├── releases/evt-reva/board/         # Gerbers ZIP, JLCPCB Grouped BOM & CPL, 4-Layer X-Ray Overlay
-│   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC=0 & jlc_cpl_audit tests
+│   ├── circuits/                        # SKiDL circuits of the base and the 5 adapters
+│   ├── layout/revb/                     # Finished KiCad boards
+│   ├── scripts/                         # Routing, silkscreen and the export for the enclosure
+│   ├── releases/evt-reva/               # Order files per board, enclosure, parts lists
+│   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC = 0 and JLCPCB pin-for-pin tests
 ├── mechanical/
 │   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
 │   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
-│   └── tests/                           # Single-solid, zero-overlap, sealed-floor isInside() & cad_audit
+│   └── tests/                           # Single-solid, zero-overlap, sealed-floor isInside()
 ├── firmware/
 │   ├── include/cellbridge/              # PinMap.hpp, II2cBus, Stm32An4221Flasher, SmartAdapterProxy, ButtonLadder
 │   └── tests/                           # Native C++17 ASan/UBSan suite (built in Docker /tmp/fw-build)
 ├── software/                            # 10 YAML brand packs, Companion Workbench, HIL Simulator & WebUI
 ├── product/                             # state.yaml, economics.yaml, dated gate-review & sealing audits
-└── compose.yaml & scripts/drun.py       # Pinned multi-arch Docker EDA / CAD / FW / Lint containers
+└── compose.yaml                         # Shared images from hardware-toolchains, pinned by digest
 ```
 
 ## License

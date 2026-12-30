@@ -1,5 +1,6 @@
 product_name: "CellBridge — Universal 0-70V Battery Diagnostic, Safe-Wake & BMS Service Instrument"
 product_codename: "cellbridge"
+active_variant: revb
 portfolio_priority: 2
 stage: "STAGE_1_PROTOTYPE_AND_VERIFICATION"
 last_pulse_date: "2026-12-27"

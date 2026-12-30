@@ -1,0 +1,44 @@
+# Highest body above the board surface in mm, by KiCad footprint name. A plan's `heights:` overrides it for one part.
+R_0805_2012Metric: { body_max: 0.65, source: "UNI-ROYAL 0805W8F (0.55 +/- 0.10)" }
+R_1206_3216Metric: { body_max: 0.70, source: "UNI-ROYAL 1206W4F (0.55 +/- 0.15)" }
+C_0805_2012Metric: { body_max: 1.45, source: "Samsung CL21A106KAYNNNE (1.25 +/- 0.20), the thickest 0805 part used" }
+C_1206_3216Metric: { body_max: 1.80, source: "Samsung CL31 (1.60 +/- 0.20)" }
+D_SOD-123: { body_max: 1.35, source: "SOD-123 outline (A max 1.35)" }
+D_SMA: { body_max: 2.44, source: "DO-214AC outline (2.44 max incl. leads)" }
+SOT-23: { body_max: 1.12, source: "SOT-23 outline (1.12 max)" }
+SOT-23-5_HandSoldering: { body_max: 1.45, source: "JEDEC MO-178 outline (1.45 max)" }
+SOT-23-6: { body_max: 1.45, source: "JEDEC MO-178 outline (1.45 max)" }
+TO-252-2: { body_max: 2.40, source: "DPAK outline (2.38 max)" }
+BarrelJack_Horizontal: { body_max: 11.00, source: "CUI PJ-002AH drawing (11.0)" }
+D_SMB: { body_max: 2.45, source: "DO-214AA outline (2.45 max)" }
+D_SMC: { body_max: 2.62, source: "DO-214AB outline (2.62 max)" }
+ESP32-S3-WROOM-1: { body_max: 3.35, source: "Espressif module datasheet (3.2 +/- 0.15)" }
+Fuse_1812_4532Metric: { body_max: 1.70, source: "Littelfuse 1812L (1.70 max)" }
+Fuse_2512_6332Metric: { body_max: 2.70, source: "JDT JFC2410 (2.7 max)" }
+JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical: { body_max: 5.90, source: "wires soldered into the holes, no housing; 5.9 is the room of a JST XH body" }
+JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical: { body_max: 5.90, source: "as B2B" }
+JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical: { body_max: 5.90, source: "as B2B" }
+JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical: { body_max: 5.90, source: "as B2B" }
+JST_XH_B7B-XH-A_1x07_P2.50mm_Vertical: { body_max: 5.90, source: "as B2B" }
+LED_SK6805-EC20_2.0x2.0mm: { body_max: 0.85, source: "SK6805-EC20 (0.75 +/- 0.10)" }
+L_1008_2520Metric: { body_max: 1.20, source: "cjiang HEI252012A (1.2 max)" }
+L_1206_3216Metric: { body_max: 1.30, source: "Murata BLM31PG601 (1.1 +/- 0.2)" }
+L_SOREDE_SNR.1050_10x10x5mm: { body_max: 5.00, source: "YNR1050 datasheet p. 1 (5.0 max)" }
+L_Sunlord_SWPA5040S: { body_max: 4.10, source: "cjiang FNR5040S (4.0 max) plus solder" }
+MSOP-10_3x3mm_P0.5mm: { body_max: 1.10, source: "JEDEC MO-187 (1.10 max)" }
+MountingHole_2.7mm_M2.5: { body_max: 0.00, source: "hole" }
+MountingHole_3.2mm_M3_Pad_Via: { body_max: 0.00, source: "hole" }
+PinHeader_1x08_P2.54mm_Vertical: { body_max: 8.50, source: "2.5 plastic + 6.0 pins" }
+PinHeader_2x09_P2.54mm_Vertical: { body_max: 8.50, source: "2.5 plastic + 6.0 pins" }
+PinSocket_2x09_P2.54mm_Vertical: { body_max: 8.50, source: "HC-PM254-8.5H drawing (8.5)" }
+R_2512_6332Metric: { body_max: 0.70, source: "SR2512 / CRH2512 datasheets (0.55 +/- 0.15)" }
+Relay_DPDT_Omron_G6K-2F-Y: { body_max: 5.40, source: "Omron G6K-2F-Y (5.2 + 0.2)" }
+SOIC-8_3.9x4.9mm_P1.27mm: { body_max: 1.75, source: "JEDEC MS-012 (1.75 max)" }
+SOIC-8_5.3x5.3mm_P1.27mm: { body_max: 2.16, source: "GigaDevice SOP8 208 mil outline (2.16 max)" }
+SW_Push_1P1T_XKB_TS-1187A: { body_max: 1.55, source: "XKB TS-1187A-B-A-B (1.50 +/- 0.05)" }
+SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm: { body_max: 3.00, source: "14 AWG wire bent flat, both sides" }
+TI_SO-PowerPAD-8: { body_max: 1.70, source: "TI DDA package (1.70 max)" }
+TSSOP-20_4.4x6.5mm_P0.65mm: { body_max: 1.20, source: "JEDEC MO-153 (1.20 max)" }
+TestPoint_Pad_D1.0mm: { body_max: 0.10, source: "bare pad with solder" }
+USB_C_Receptacle_HRO_TYPE-C-31-M-12: { body_max: 3.31, source: "HRO TYPE-C-31-M-12 drawing (3.31)" }
+WQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm: { body_max: 0.80, source: "TI RTE package (0.80 max)" }

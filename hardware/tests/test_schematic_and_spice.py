@@ -2,47 +2,24 @@
 
 from __future__ import annotations
 
+import math
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-import math
+import netlist
 import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-BUILD = ROOT / "hardware" / "build"
+BUILD = ROOT / "hardware" / "build" / "revb" / "cellbridge_base"
 BASE_NET = BUILD / "cellbridge_base.net"
 SPEC_YAML = ROOT / "hardware" / "product" / "spec.yaml"
 
-sys.path.insert(0, str(ROOT / "scripts"))
-import schematic_erc_audit as erc  # noqa: E402
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _ensure_netlist() -> None:
-    if not BASE_NET.exists():
-        rc = subprocess.run(
-            [sys.executable, str(ROOT / "hardware" / "eda" / "circuit_base.py")],
-            cwd=str(ROOT),
-            check=False,
-        ).returncode
-        assert rc == 0
-
-
-def test_schematic_erc_zero_fails() -> None:
-    res = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "schematic_erc_audit.py"), str(BASE_NET)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert res.returncode == 0, f"ERC failed on {BASE_NET.name}:\n{res.stdout}\n{res.stderr}"
-
-
-def _pin_map(net_path: Path) -> tuple[dict[str, erc.CompInfo], dict[tuple[str, str], str]]:
-    comps, nets = erc.parse_kicad_netlist(net_path)
+def _pin_map(net_path: Path) -> tuple[dict[str, netlist.Component], dict[tuple[str, str], str]]:
+    comps, nets = netlist.read(net_path)
     p2n: dict[tuple[str, str], str] = {}
     for net_name, nodes in nets.items():
         for ref, pin in nodes:
@@ -52,7 +29,7 @@ def _pin_map(net_path: Path) -> tuple[dict[str, erc.CompInfo], dict[tuple[str, s
 
 def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     comps, pin_to_net = _pin_map(BASE_NET)
-    _, nets = erc.parse_kicad_netlist(BASE_NET)
+    _, nets = netlist.read(BASE_NET)
     spec = yaml.safe_load(SPEC_YAML.read_text())
 
     # 1. Single-MCU Rev B architecture: U1 is ESP32-S3-WROOM-1-N16R2 (Quad PSRAM -> IO35-37 FREE!), ZERO obsolete K2-K4!
@@ -61,7 +38,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
         assert obsolete_k not in comps, f"Obsolete vendor mux relay {obsolete_k} must stay removed from Base!"
 
     # 2. Every single one of the 27 spec.yaml ESP32-S3 GPIO pins matches cellbridge_base.net 1:1
-    for pad_num, info in spec["derived"]["mcu_pins"].items():
+    for pad_num, info in spec["mcu"]["pins"].items():
         actual = pin_to_net.get(("U1", str(pad_num)))
         assert actual == info["net"], f"U1 pad {pad_num} ({info['port']}) expected {info['net']}, got {actual}"
 
@@ -135,30 +112,30 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert pin_to_net[("K1", "11")] == "VIN_BUS"
     assert pin_to_net[("K1", "14")] == "WAKE_K1_OUT"
     assert any(c.value == "AO4421" for c in comps.values())
-    assert any(c.value == "US1M_1000V" for c in comps.values())
+    assert any(c.value == "US1M" for c in comps.values())
     assert len([r for r in comps if r.startswith("DZ")]) >= 4
     assert ("U7", "9") in nets["PACK_NEG"] and ("U7", "8") in nets["HV_DIV_MID"]
 
 
 def _ohm(value: str) -> float:
-    """Parse a schematic value like '300R_2W_SR', '4.7k', '10mR_1%', '1uF' into SI units."""
+    """Parse a schematic value like '300R 2W SR', '4.7k', '10m 1%', '1uF' into SI units."""
     import re
 
-    m = re.match(r"^([0-9.]+)\s*(mR|R|k|meg|uF|nF|u|n)", value, re.IGNORECASE)
+    m = re.match(r"^([0-9.]+)\s*(mR|R|k|meg|m|uF|nF|u|n)", value, re.IGNORECASE)
     assert m, f"Cannot parse component value {value!r}"
     num = float(m.group(1))
     unit = m.group(2).lower()
-    return num * {"mr": 1e-3, "r": 1.0, "k": 1e3, "meg": 1e6, "uf": 1e-6, "u": 1e-6, "nf": 1e-9, "n": 1e-9}[unit]
+    return num * {"mr": 1e-3, "m": 1e-3, "r": 1.0, "k": 1e3, "meg": 1e6, "uf": 1e-6, "u": 1e-6, "nf": 1e-9, "n": 1e-9}[unit]
 
 
 def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
     """ngspice verification derived 1:1 from the generated netlist (no hard-coded topology)."""
-    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    comps, nets = netlist.read(BASE_NET)
     p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
 
     # --- derive the real pulse-load topology from board nets -------------------------------
     load_rs = [
-        (r, _ohm(comps[r].value))
+        (r, _ohm(ci.value))
         for r, ci in comps.items()
         if r.startswith("R") and {p2n.get((r, "1")), p2n.get((r, "2"))} == {"PACK_POS", "LOAD_SW_NODE"}
     ]
@@ -462,7 +439,7 @@ def test_usb_only_ideal_or_power_path() -> None:
     the back-to-back AO4421 pair (which leaked 24 V into the host for tens of us on
     barrel plug). Connector pin rides through FB1 bead + SMBJ5.0A; D3 SS56 fallback.
     Asserts every netlist pin and the 4.5 V UVLO margin math."""
-    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    comps, nets = netlist.read(BASE_NET)
     p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
     # old unsafe parts must be gone
     for gone in ("Q15", "Q16", "Q17", "R63", "R64", "R65", "R66"):
@@ -500,7 +477,7 @@ def test_usb_only_ideal_or_power_path() -> None:
 def test_pulse_repeat_rate_limiter() -> None:
     """Q18/Q19 + R67/C21 enforce a ~0.55 s minimum pulse repeat so crashed firmware
     cannot average >~1% duty into the SR2512 bank even if ALERT_N is never programmed."""
-    comps, nets = erc.parse_kicad_netlist(BASE_NET)
+    _, nets = netlist.read(BASE_NET)
     p2n = {(r, p): n for n, ns in nets.items() for r, p in ns}
     assert p2n[("Q18", "1")] == "PULSE_BUSY_N" and p2n[("Q18", "2")] == "TRIG_5V_INV" and p2n[("Q18", "3")] == "NE555_TRIG_SRC"
     assert p2n[("Q19", "1")] == "NE555_OUT" and p2n[("Q19", "3")] == "PULSE_BUSY_N" and p2n[("Q19", "2")] == "GND"

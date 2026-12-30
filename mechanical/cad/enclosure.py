@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """CellBridge Rev B — Compact Parametric CadQuery Vertical-Stack Rugged Garage Enclosure.
 
 Compact Palm-Sized Vertical Stack Architecture (105.0 x 66.0 x 30.0 mm):

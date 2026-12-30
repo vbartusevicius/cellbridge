@@ -9,16 +9,14 @@ firmware/build_*/
 gen_circuits.erc
 gen_circuits.log
 gen_circuits_sklib.py
-hardware/build/*.dsn
-hardware/build/*.ses
-hardware/build/*.log
-hardware/build/**/drc_pytest.json
+hardware/build/
+*.kicad_prl
 *.kicad_pcb-bak
 *.lck
 build/logs
 # firmware build outputs (bins/manifests — regenerated, never committed)
 build/
 firmware/target/*/.pio
-firmware/target/*/$*firmware/target/esp32s3/.pio/
+firmware/target/esp32s3/.pio/
 firmware/target/esp32s3/sdkconfig.*
 !firmware/target/esp32s3/sdkconfig.defaults

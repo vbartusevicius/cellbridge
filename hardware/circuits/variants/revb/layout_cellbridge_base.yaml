@@ -1,0 +1,21 @@
+# Origin: centre of the board; y down, as in KiCad.
+frame:
+  size: { x: 86.0, y: 54.0 }
+  outline: [[-43.0, -27.0], [43.0, -27.0], [43.0, 27.0], [-43.0, 27.0]]
+  copper_layers: 4
+  thickness: 1.6
+  power_nets: [P5V_MAIN, P3V3_MAIN, USB_J2_VBUS, VBUS_USB, VIN_RAW, VIN_FUSED, VIN_EXT, VIN_BUS, ADAPT_VBUS_PRE, ADAPT_VBUS_OUT, ADAPT_3V3, BUCK5_SW, BUCK33_LX]
+  power_track_width: 0.3
+
+placement:
+  front_max_height: 17.8   # top of the board Z = 10.0 mm, inside of the lid Z = 27.8 mm (mechanical/cad/enclosure.py)
+  back_max_height: 8.5   # the dock header reaches the bottom plane of the case, 8.4 mm below the board
+
+routing:
+  # The battery path and the 24 V input: wide copper with 75 V and 28 V distances, drawn before everything else.
+  keep_nets: [PACK_POS_RAW, PACK_POS, PACK_NEG, LOAD_SW_NODE, WAKE_DIODE_IN, HV_DIV_TOP, Q_HVS_G, Q_WAKE_G,
+              VIN_RAW, VIN_FUSED, VIN_EXT, VIN_BUS]
+
+legends:
+  - { text: "CellBridge RevB 0-75V", side: F, x: 0.0, y: 24.5, size: 0.9 }
+  - { text: "CellBridge RevB 18P-I2C", side: B, x: 0.0, y: -24.5, size: 0.9 }

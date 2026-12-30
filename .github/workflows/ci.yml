@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python lint (ruff)
+        run: docker compose --profile lint run --rm -T lint check .
+
+  firmware:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { step: host, artifact: "" }
+          - { step: base, artifact: firmware }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the image
+        run: docker compose --profile firmware pull -q fw
+      - name: Build and test (${{ matrix.step }})
+        run: docker compose --profile firmware run --rm -T fw "bash scripts/fw_build.sh ${{ matrix.step }}"
+      - uses: actions/upload-artifact@v4
+        if: matrix.artifact != ''
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            build/firmware/adapters/*.bin
+            build/firmware/manifest.json
+            build/firmware/cellbridge-base.bin
+          if-no-files-found: error
+          retention-days: 30
+
+  hardware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the image
+        run: docker compose --profile hardware pull -q eda
+      - name: Circuits, order files, pin maps and tests
+        run: |
+          docker compose --profile hardware run --rm -T -e JLC_LIVE=0 eda \
+            "board circuits && board release && python3 scripts/pinmap_check.py && python3 scripts/check_adapter_pads.py && python3 -m pytest hardware/tests software/tests -q -p no:cacheprovider"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boards
+          path: hardware/releases/evt-reva/
+          if-no-files-found: error
+
+  mechanical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the image
+        run: docker compose --profile hardware pull -q cad
+      - name: Enclosure tests
+        run: docker compose --profile hardware run --rm -T cad "python3 -m pytest mechanical/tests -q -p no:cacheprovider"

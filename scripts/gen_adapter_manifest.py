@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate the embedded adapter-image table + manifest.json.
 
 Reads build/firmware/adapters/<brand>.bin (produced by the ARM build) and emits:
@@ -65,7 +64,7 @@ def git_hash() -> int:
             ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
         ).stdout.strip()
         return int(out[:8], 16)
-    except Exception:
+    except (OSError, subprocess.CalledProcessError):
         return 0
 
 

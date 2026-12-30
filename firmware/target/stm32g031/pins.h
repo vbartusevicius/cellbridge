@@ -1,6 +1,6 @@
 #pragma once
 // TSSOP-20 pad -> STM32G031F8P6 port/pin (DS12992 Table 12, verified against
-// hardware/releases/evt-reva/adapters/*.kicad_pcb U1 pad nets via pads.py):
+// hardware/releases/evt-reva/adapter_*/*.kicad_pcb U1 pad nets via pads.py):
 //   pad1=PB7(I2C1_SDA) pad2=PC14 pad3=PC15(INT_N) pad4=VDD pad5=VSS
 //   pad6=PF2-NRST pad7..14=PA0..PA7 pad15=PA8 pad16=PA11 pad17=PA12
 //   pad18=PA13 pad19=PA14-BOOT0 pad20=PB6(I2C1_SCL)
@@ -46,7 +46,7 @@ constexpr GpioRef P20 {1, 6,  0xFF};  // PB6  I2C1_SCL (dock)
 
 }  // namespace apins
 
-// ---- Per-brand pad usage (verified vs hardware/layout/adapters/*.kicad_pcb
+// ---- Per-brand pad usage (verified vs hardware/layout/revb/adapter_*/*.kicad_pcb
 //      U1 pads by scripts/check_adapter_pads.py) ----
 // makita:   7=MAK_TH 8=MAK_1W_RX 9=MAK_1W_TX 10=MAK_SPU_EN(PA3 pull-up only)
 //           11=MAK_STAR 12=MAK_CHG_EN

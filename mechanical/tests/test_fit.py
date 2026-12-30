@@ -18,8 +18,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, build_adapter_parts  # noqa: E402
-from enclosure import build_base_parts, build_dock_blank_plug, load_spec  # noqa: E402
+from adapters import ADAPTER_SPECS, build_adapter_parts
+from enclosure import build_base_parts, build_dock_blank_plug, load_spec
 
 ENVELOPES_PATH = ROOT / "mechanical" / "cad" / "board_envelopes.json"
 
@@ -512,7 +512,7 @@ def test_plug_tunnels_are_closed(base_parts) -> None:
 def test_display_module_clears_base_parts(envelopes, base_parts) -> None:
     """Display module (PCB + rear parts + glass) has 0 mm3 overlap with every base board part."""
     base_parts["cellbridge_base_lid"].val()
-    from enclosure import LCD_MOD_W, LCD_MOD_H, LCD_MOD_CX, LCD_GLASS_FRONT_TO_REAR
+    from enclosure import LCD_GLASS_FRONT_TO_REAR, LCD_MOD_CX, LCD_MOD_H, LCD_MOD_W
     # Display module: glass front at Z=27.8, PCB rear at Z=27.8-LCD_GLASS_FRONT_TO_REAR=23.95
     # (LCD_GLASS_FRONT_TO_REAR includes glass + PCB thickness).
     # Rear parts up to 2.5 mm high below PCB rear: Z=23.95-2.5=21.45.

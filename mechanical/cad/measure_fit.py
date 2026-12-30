@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Measure actual fit numbers from the CAD models.
 
 Probes the real CadQuery solids (not formulas) to extract:
@@ -24,9 +23,14 @@ import cadquery as cq
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "mechanical" / "cad"))
 
-from adapters import ADAPTER_SPECS, build_adapter_parts  # noqa: E402
-from enclosure import (  # noqa: E402
-    BTN_X, BTN_YS, LCD_MOD_CX, LCD_SCREW_PX, LCD_SCREW_PY, build_base_parts,
+from adapters import ADAPTER_SPECS, build_adapter_parts
+from enclosure import (
+    BTN_X,
+    BTN_YS,
+    LCD_MOD_CX,
+    LCD_SCREW_PX,
+    LCD_SCREW_PY,
+    build_base_parts,
 )
 
 ENVELOPES = json.loads((ROOT / "mechanical" / "cad" / "board_envelopes.json").read_text())
@@ -118,7 +122,7 @@ def measure_screw_axes(base_parts, envelopes):
 
     # Adapter screws: check each adapter's mounting holes vs pilot bores
     for aspec in ADAPTER_SPECS:
-        up, lo = build_adapter_parts(aspec)
+        up, _ = build_adapter_parts(aspec)
         upper = up.val()
         board_key = aspec.slug.replace("adapter_", "")
         board = envelopes["boards"].get(board_key)

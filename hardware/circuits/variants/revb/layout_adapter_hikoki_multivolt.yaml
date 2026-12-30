@@ -1,0 +1,12 @@
+# Origin: centre of the board; y down, as in KiCad.
+frame:
+  size: { x: 64.0, y: 42.0 }
+  outline: [[-32.0, -21.0], [32.0, -21.0], [32.0, 21.0], [-32.0, 21.0]]
+  copper_layers: 2
+  thickness: 1.6
+  power_nets: [ADAPT_VBUS, BST_VIN, HV_WAKE_OUT]
+  power_track_width: 0.6
+
+placement:
+  front_max_height: 8.5   # dock socket J1; the carrier gets a pocket for every part above its cavity (mechanical/cad/adapters.py)
+  back_max_height: 9.5   # under the board Z = -4.5 mm, joint with the rail shoe Z = -14.0 mm

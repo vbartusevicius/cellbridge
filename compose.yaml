@@ -1,53 +1,25 @@
+# Shared toolchain images: https://github.com/vbartusevicius/hardware-toolchains
 services:
   eda:
-    build:
-      context: .
-      dockerfile: docker/eda/Dockerfile
-    image: cellbridge/eda:kicad10.0.9
     profiles: ["hardware"]
-    working_dir: /work
-    volumes:
-      - .:/work
-      - pip-cache:/root/.cache/pip
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-eda:2026.12.28.1125@sha256:26bb4bd779f19b829792c3f8b5581ae64f3c7c482b84e3893ab703481bc8cb69
+    volumes: [".:/work"]
 
   cad:
-    build:
-      context: ./docker/cad
-      dockerfile: Dockerfile
-    image: cellbridge/cad:1.0
     profiles: ["hardware"]
-    working_dir: /work
-    volumes:
-      - .:/work
-      - pip-cache:/root/.cache/pip
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-cad:2026.12.28.1125@sha256:72ffc1b2f9ca674e3a3163a2aa6cb772a0cd7c7468b91c38ab10e712d97fd843
+    volumes: [".:/work"]
 
   fw:
-    build:
-      context: ./docker/fw
-      dockerfile: Dockerfile
-    image: cellbridge/fw:1.0
     profiles: ["firmware"]
-    working_dir: /work
-    environment:
-      - BUILD_DIR=/tmp/fw-build
-    volumes:
-      - .:/work
-      - fw-build-cache:/tmp/fw-build
-    entrypoint: ["/bin/bash", "-c"]
+    image: valentas/hardware-firmware:2026.12.28.1125@sha256:e94f8164c30c04e613ed4c4fff1f22cbb2394c63ae278cbcd7b9032080ace3d3
+    volumes: [".:/work", "platformio-cache:/opt/platformio"]
 
   lint:
-    build:
-      context: ./docker/lint
-      dockerfile: Dockerfile
-    image: cellbridge/lint:1.0
     profiles: ["lint"]
+    image: ghcr.io/astral-sh/ruff:0.17.0
+    volumes: [".:/work"]
     working_dir: /work
-    volumes:
-      - .:/work
-    entrypoint: ["/bin/bash", "-c"]
 
 volumes:
-  pip-cache:
-  fw-build-cache:
+  platformio-cache:

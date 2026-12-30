@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Parse firmware/adapter/Brands.hpp and emit per-brand version macros.
 
 Single source of truth: the ``kBrands`` table in ``Brands.hpp`` holds the

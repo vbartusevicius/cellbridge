@@ -2,34 +2,39 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import netlist
 import pcbnew
+import pytest
+from boardkit import jlc_parts
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-BUILD = ROOT / "hardware" / "build"
-REL = ROOT / "hardware" / "releases" / "evt-reva" / "board"
-PCB_PATH = BUILD / "cellbridge_base.kicad_pcb"
+BUILD = ROOT / "hardware" / "build" / "revb" / "cellbridge_base"
+RELEASE = ROOT / "hardware" / "releases" / "evt-reva"
+REL = RELEASE / "cellbridge_base"
+PCB_PATH = REL / "cellbridge_base.kicad_pcb"
+ADAPTERS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
 
-sys.path.insert(0, str(ROOT / "hardware" / "eda"))
-import track_joints  # noqa: E402
+sys.path.insert(0, str(ROOT / "hardware" / "scripts"))
+import track_joints
 
 
-def test_pcb_drc_zero_errors_and_zero_unrouted() -> None:
-    assert PCB_PATH.exists(), "Build PCB first via hardware/eda/build_pcb.py"
+def test_pcb_drc_zero_errors_and_zero_unrouted(tmp_path: Path) -> None:
+    assert PCB_PATH.exists(), "Release the boards first: board release"
     board = pcbnew.LoadBoard(str(PCB_PATH))
     bb = board.GetBoardEdgesBoundingBox()
     # Compact Rev B Base PCB: 86.0 x 54.0 mm (<= 87 x 55 mm incl. Edge.Cuts stroke)
     assert 85.0 <= pcbnew.ToMM(bb.GetWidth()) <= 87.0
     assert 53.0 <= pcbnew.ToMM(bb.GetHeight()) <= 55.0
 
-    rpt = BUILD / "drc_pytest.json"
+    rpt = tmp_path / "drc.json"
     subprocess.run(
         ["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", str(rpt), str(PCB_PATH)],
         check=True,
@@ -64,34 +69,17 @@ def test_track_joints_zero_anomalies_and_copper_continuity() -> None:
         assert r_total < 0.25, f"{net_name} trace resistance {r_total:.3f} Ohm too high"
 
 
-def test_evt_release_pack_and_jlc_cpl_audit_pass() -> None:
-    gerb_zip = REL / "cellbridge_base_gerbers.zip"
-    bom_csv = REL / "cellbridge_base_bom_jlc.csv"
-    cpl_csv = REL / "cellbridge_base_cpl_jlc.csv"
-    assert gerb_zip.exists() and bom_csv.exists() and cpl_csv.exists()
-
-    with zipfile.ZipFile(gerb_zip) as zf:
-        names = zf.namelist()
-        assert len(names) >= 11, f"Incomplete Gerber ZIP: {names}"
+def test_release_pack_is_complete() -> None:
+    for board in [REL, *sorted(RELEASE.glob("adapter_*"))]:
+        with zipfile.ZipFile(board / f"{board.name}_gerbers.zip") as zf:
+            names = zf.namelist()
+        assert len(names) >= 10, f"Incomplete Gerber ZIP: {names}"
         assert any(n.endswith(".drl") for n in names), "Missing Excellon drill file"
-
-    res = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "jlc_cpl_audit.py"), str(PCB_PATH), str(bom_csv), str(cpl_csv)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert res.returncode == 0, f"jlc_cpl_audit.py failed:\n{res.stdout}\n{res.stderr}"
-    assert "0 FAILs" in res.stdout
-    assert "(0 parts," not in res.stdout, f"jlc_cpl_audit.py audited 0 parts! BOM/CPL empty:\n{res.stdout}"
-
-    for name in ("pcb_top.svg", "pcb_bottom.svg", "pcb_in1_gnd.svg", "pcb_in2_pwr.svg", "pcb_all_layers_sheet.svg"):
-        p = REL / name
-        assert p.is_file() and p.stat().st_size > 10_000, f"Missing or tiny release PCB SVG: {p}"
-        ET.fromstring(p.read_text(encoding="utf-8"))
+        for suffix in ("_bom_jlc.csv", "_cpl_jlc.csv", "_hand_fit.csv", "_assembly.pdf", ".step"):
+            assert (board / f"{board.name}{suffix}").stat().st_size > 100, f"{board.name}{suffix} is empty"
 
 
-def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
+def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1(tmp_path: Path) -> None:
     """Mathematical proof: EVERY pin 1..18 of Base B.Cu J1 matches Adapter F.Cu J1 to <0.05 mm at (0,0)!"""
     base_b = pcbnew.LoadBoard(str(PCB_PATH))
     base_j1 = next(fp for fp in base_b.Footprints() if fp.GetReference() == "J1")
@@ -101,8 +89,7 @@ def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
     cy = sum(y for _, y in base_pads.values()) / 18.0
     assert abs(cx) < 0.1 and abs(cy) < 0.1, f"J1 centroid off-center: ({cx:.3f}, {cy:.3f})"
 
-    adp_dir = ROOT / "hardware" / "build" / "adapters"
-    adp_pcbs = sorted(adp_dir.glob("*/adapter_*.kicad_pcb"))
+    adp_pcbs = sorted(RELEASE.glob("adapter_*/adapter_*.kicad_pcb"))
     assert len(adp_pcbs) == 5, f"Expected 5 adapter PCBs, found {len(adp_pcbs)}"
     for apcb in adp_pcbs:
         ab = pcbnew.LoadBoard(str(apcb))
@@ -134,7 +121,7 @@ def test_base_and_all_5_smart_edge_adapters_18p_dock_mate_1to1() -> None:
         assert "J2" in fps and all(p.GetDrillSizeX() for p in fps["J2"].Pads()), f"{apcb.name} J2 signal wire holes missing"
 
         # Verify DRC = 0 and 0 unconnected on EVERY adapter PCB!
-        arpt = apcb.parent / "drc_pytest.json"
+        arpt = tmp_path / f"{apcb.stem}_drc.json"
         subprocess.run(
             ["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", str(arpt), str(apcb)],
             check=True,
@@ -179,9 +166,9 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
     # Monostable shortened: R28 = 4.7k -> t ~ 1.1*4.7k*1uF = 5.17 ms < 25 ms
     assert fps["R28"].GetValue() == "4.7k", f"R28 must be 4.7k, got {fps['R28'].GetValue()}"
     # 8x parallel SR2512JK-7W300RL anti-surge 2W (bank = 37.5R -> 2.0 A at 75 V)
-    pulse_rs = [r for r in fps if r.startswith("R") and fps[r].GetValue() == "300R_2W_SR" and r != "R60"]
-    assert fps["R60"].GetValue() == "300R_2W_SR" and {p2n[("R60", "1")], p2n[("R60", "2")]} == {"WAKE_SW", "WAKE_DIODE_IN"}
-    assert len(pulse_rs) == 8, f"Expected 8x parallel 300R_2W_SR pulse resistors, got {pulse_rs}"
+    pulse_rs = [r for r in fps if r.startswith("R") and fps[r].GetValue() == "300R 2W SR" and r != "R60"]
+    assert fps["R60"].GetValue() == "300R 2W SR" and {p2n[("R60", "1")], p2n[("R60", "2")]} == {"WAKE_SW", "WAKE_DIODE_IN"}
+    assert len(pulse_rs) == 8, f"Expected 8x parallel 300R 2W SR pulse resistors, got {pulse_rs}"
     for r in pulse_rs:
         assert "R_2512" in fps[r].GetFPIDAsString()
         assert {p2n[(r, "1")], p2n[(r, "2")]} == {"PACK_POS", "LOAD_SW_NODE"}
@@ -199,7 +186,7 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
 
 
 def _adapter_board(slug: str) -> pcbnew.BOARD:
-    p = ROOT / "hardware" / "build" / "adapters" / slug / f"adapter_{slug}.kicad_pcb"
+    p = RELEASE / f"adapter_{slug}" / f"adapter_{slug}.kicad_pcb"
     assert p.exists(), f"Missing adapter PCB {p}"
     return pcbnew.LoadBoard(str(p))
 
@@ -255,7 +242,7 @@ def test_makita_spu_series_schottky_blocks_pack_to_3v3() -> None:
             link(net, p2n[(ref, "1")])          # diode: anode -> cathode
         elif ref in fets and pin == "3":
             link(net, p2n[(ref, "2")])          # off-FET body diode: D -> S
-        elif ref.startswith("R") or ref.startswith("J") or ref.startswith("U"):
+        elif ref.startswith(("R", "J", "U")):
             link(net, net)                    # resistors/IC pins: neutral nodes
     # plain wires join every pad sharing a net
     seen, stack = {"MAK_1W"}, ["MAK_1W"]
@@ -343,7 +330,7 @@ def test_fix5_xl6019_boost_input_output_caps() -> None:
             for c in fps
             if c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"ADAPT_VBUS", "SGND"}
         ]
-        assert vin_caps.count("10uF_50V") >= 6, f"{slug}: input MLCC bank < 6x10uF/50V ({sorted(set(vin_caps))})"
+        assert vin_caps.count("10uF 50V") >= 6, f"{slug}: input MLCC bank < 6x10uF/50V ({sorted(set(vin_caps))})"
         # C6 1uF moved to the switched BST_VIN node (LM51581 BIAS local decoupling)
         assert any(
             c.startswith("C") and fps[c].GetValue() == "1uF"
@@ -356,14 +343,14 @@ def test_fix5_xl6019_boost_input_output_caps() -> None:
             for c in fps
             if c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {"HV_WAKE_OUT", "SGND"}
         ]
-        assert out_caps.count("4.7uF_100V") >= 8, f"{slug}: output MLCC bank < 7x4.7uF/100V + C4 ({sorted(set(out_caps))})"
+        assert out_caps.count("4.7uF 100V") >= 8, f"{slug}: output MLCC bank < 7x4.7uF/100V + C4 ({sorted(set(out_caps))})"
         assert not any("ELEC" in v for v in out_caps), f"{slug}: electrolytic on B.Cu bay (height > 2.65 mm)"
 
 
 def test_fix6_dewalt_r17_1k_2512() -> None:
     board = _adapter_board("dewalt_20v_60v")
     p2n, fps = _pad_nets(board), _fp_map(board)
-    assert fps["R17"].GetValue() == "1.5k_2W", f"R17 must be 1.5k/2W 2512, got {fps['R17'].GetValue()}"
+    assert fps["R17"].GetValue() == "1.5k 2W", f"R17 must be 1.5k/2W 2512, got {fps['R17'].GetValue()}"
     assert "R_2512" in fps["R17"].GetFPIDAsString()
     assert {p2n[("R17", "1")], p2n[("R17", "2")]} == {"HV_WAKE_OUT", "DW_WAKE_R"}
 
@@ -374,10 +361,7 @@ def test_release_pack_includes_source_pcb_dru_drc() -> None:
     for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
         assert any(board_dir.glob(f"*{suffix}")), f"Missing *{suffix} in {board_dir}"
     assert (board_dir / "drc.json").is_file()
-    adp_rel = ROOT / "hardware" / "releases" / "evt-reva" / "adapters"
-    for adir in sorted(adp_rel.iterdir()):
-        if not adir.is_dir():
-            continue
+    for adir in sorted(RELEASE.glob("adapter_*")):
         for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
             assert any(adir.glob(f"*{suffix}")), f"Missing *{suffix} in {adir}"
         assert (adir / "drc.json").is_file(), f"Missing drc.json in {adir}"
@@ -385,10 +369,7 @@ def test_release_pack_includes_source_pcb_dru_drc() -> None:
 
 def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
     """Permanent regression guard: EVERY netlist pin of EVERY footprint must exist on real PCB copper pads!"""
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import schematic_erc_audit as erc
-
-    _, nets = erc.parse_kicad_netlist(BUILD / "cellbridge_base.net")
+    _, nets = netlist.read(BUILD / "cellbridge_base.net")
     net_pins = {(r, p): n for n, ns in nets.items() for r, p in ns}
     board = pcbnew.LoadBoard(str(PCB_PATH))
     for fp in board.Footprints():
@@ -511,7 +492,9 @@ def test_fix7_lm5158_boost_safety_topology() -> None:
         assert len(nfets) == 1 and p2n[(nfets[0], "1")] == "BST_EN" and p2n[(nfets[0], "2")] == "SGND"
         assert not any(net == "BST_PG" and fps[q].GetValue() == "2N7002" for (q, _), net in p2n.items()), "2N7002 must not sit on the zener node"
 
-        def two_pin(prefix: str, value: str, a: str, b: str) -> bool:
+        def two_pin(
+            prefix: str, value: str, a: str, b: str, fps: dict = fps, p2n: dict = p2n
+        ) -> bool:
             return any(fps[x].GetValue() == value and (p2n[(x, "1")], p2n[(x, "2")]) in ((a, b), (b, a)) for x in fps if x.startswith(prefix))
 
         assert two_pin("R", "100k", "BST_PG", "BST_PGD") and two_pin("C", "1uF", "BST_PG", "ADAPT_VBUS"), f"{slug}: soft gate drive missing"
@@ -599,7 +582,7 @@ def test_fix8_adapter_eeprom_brand_straps() -> None:
 def test_fix9_hikoki_cplus_current_limit() -> None:
     board = _adapter_board("hikoki_multivolt")
     p2n, fps = _pad_nets(board), _fp_map(board)
-    assert fps["R18"].GetValue() == "1.5k_2W" and "R_2512" in fps["R18"].GetFPIDAsString()
+    assert fps["R18"].GetValue() == "1.5k 2W" and "R_2512" in fps["R18"].GetFPIDAsString()
     assert {p2n[("R18", "1")], p2n[("R18", "2")]} == {"HV_WAKE_OUT", "HIK_WAKE_R"}
     assert {p2n[("D4", "1")], p2n[("D4", "2")]} == {"HIK_C_PLUS", "HIK_WAKE_R"}
     # J2 pin1 must reach HIK_C_PLUS (not raw HV_WAKE_OUT)
@@ -612,20 +595,39 @@ def test_fix9_hikoki_cplus_current_limit() -> None:
     assert {p2n[("R6", "1")], p2n[("R6", "2")]} == {"HIK_LD_DATA", "ADAPT_3V3"}
 
 
-def test_every_jlc_part_lands_on_its_own_pads() -> None:
-    """Independent of the hand-kept rotation tables: JLC's own land pattern, placed by the CPL, must hit our copper."""
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import jlc_footprint_audit as fa
+@pytest.mark.parametrize("board", ["cellbridge_base", *(f"adapter_{slug}" for slug in ADAPTERS)])
+def test_every_jlc_part_lands_pin_for_pin(board: str) -> None:
+    """JLCPCB's own pads and pin names, turned by the placement file, against our copper and nets."""
+    parts = json.loads((ROOT / "hardware/build/revb" / board / "parts.json").read_text())
+    checks = jlc_parts.check_board(pcbnew.LoadBoard(str(RELEASE / board / f"{board}.kicad_pcb")), parts)
+    assert checks
+    assert {c.ref: c.problems for c in checks if c.problems} == {}
 
-    for pcb in fa.BOARDS:
-        res = fa.check_board(pcb)
-        assert not [r for r in res if not r.startswith("NOTE")], res
-        # parts whose numbering legitimately differs: same nets were checked by hand against the datasheet
-        differs = {r.split()[2] for r in res if "numbering differs" in r}
-        assert differs <= {"C165948", "C2890036", "C2982926", "C318884"}, res
-    base = fa.BOARDS[0]
-    pads = json.loads(fa.STORE.read_text())
-    turned = {"C78988": pads["C78988"] | {"pads": [[n, -y, x, h, w] for n, x, y, w, h in pads["C78988"]["pads"]]}}
-    assert [r for r in fa.check_board(base, turned) if "U3" in r], "a regulator turned by 90 degrees must be caught"
-    small = {"C2832662": pads["C2832662"] | {"pads": [[n, x / 2, y / 2, w, h] for n, x, y, w, h in pads["C2832662"]["pads"]]}}
-    assert [r for r in fa.check_board(base, small) if "U4" in r and "no copper" in r], "a part on the wrong land must be caught"
+
+@pytest.mark.parametrize("slug", ["hikoki_multivolt", "dewalt_20v_60v"])
+def test_boost_diode_cathode_is_on_the_output(slug: str) -> None:
+    """The first order files placed D2 turned by 180 degrees: JLCPCB's pin 1 of C7420364 is the anode, ours the cathode.
+
+    That joins the boost output to the switch node the wrong way round, so the output never rises."""
+    name = f"adapter_{slug}"
+    pcb = pcbnew.LoadBoard(str(RELEASE / name / f"{name}.kicad_pcb"))
+    part = next(p for p in json.loads((ROOT / "hardware/build/revb" / name / "parts.json").read_text()) if p["ref"] == "D2")
+    supplier = json.loads((ROOT / "hardware/product/jlc_reference.json").read_text())["parts"][part["lcsc"]]
+    assert supplier["pin_names"] == {"1": "A", "2": "K"}
+    with (RELEASE / name / f"{name}_cpl_jlc.csv").open(encoding="utf-8-sig", newline="") as file:
+        row = next(r for r in csv.DictReader(file) if r["Designator"] == "D2")
+    x, y = next((x, y) for number, x, y in supplier["pads"] if supplier["pin_names"][number] == "K")
+    angle = math.radians(float(row["Rotation"]))
+    footprint = pcb.FindFootprintByReference("D2")
+    side = -1.0 if footprint.IsFlipped() else 1.0
+    cathode = (side * (x * math.cos(angle) + y * math.sin(angle)), -x * math.sin(angle) + y * math.cos(angle))
+    pads = {p.GetNetname(): p.GetPosition() - footprint.GetPosition() for p in footprint.Pads()}
+    towards = {net: at.x * cathode[0] + at.y * cathode[1] for net, at in pads.items()}
+    assert towards["HV_WAKE_OUT"] > 0 > towards["BST_SW"], towards
+
+
+@pytest.mark.parametrize("slug", ["hikoki_multivolt", "dewalt_20v_60v"])
+def test_snubber_capacitor_survives_the_boost_output(slug: str) -> None:
+    """C19 sees the whole output, up to 49.9 V, plus ringing; a 50 V part had no margin."""
+    board = _adapter_board(slug)
+    assert _fp_map(board)["C19"].GetValue() == "1.5nF 100V"

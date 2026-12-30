@@ -1,0 +1,16 @@
+Designator,LCSC,Manufacturer part,JLCPCB footprint,Layer,KiCad rotation,JLCPCB rotation,Stock,Library,Result
+C1,C1711,CL21B104KBCNNNC,C0805,Top,0,0,,expand,lands pin for pin
+C2,C28323,CL21B105KBFNNNE,C0805,Top,0,0,,base,lands pin for pin
+C3,C1711,CL21B104KBCNNNC,C0805,Top,0,0,,expand,lands pin for pin
+D1,C19077514,SMF24A,SOD-123FL_L2.7-W1.8-LS3.8-RD,Top,0,0,,expand,lands pin for pin
+D2,C8598,B5819W,SOD-123_L2.7-W1.6-LS3.7-RD-1,Top,90,90,,base,lands pin for pin
+DZ1,C2115,BZT52C4V3,SOD-123_L2.8-W1.8-LS3.7-RD,Top,0,0,,expand,lands pin for pin
+Q1,C8545,2N7002,SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR,Top,0,180,,base,lands pin for pin
+Q2,C15127,AO3401A,SOT-23_L2.9-W1.3-P1.90-LS2.4-BR,Top,0,180,,base,lands pin for pin
+R1,C17673,0805W8F4701T5E,R0805,Top,0,0,,base,lands pin for pin
+R2,C17710,0805W8F4700T5E,R0805,Top,0,0,,base,lands pin for pin
+R3,C17414,0805W8F1002T5E,R0805,Top,0,0,,base,lands pin for pin
+R4,C17513,0805W8F1001T5E,R0805,Top,0,0,,base,lands pin for pin
+R5,C17414,0805W8F1002T5E,R0805,Top,0,0,,base,lands pin for pin
+U1,C529334,STM32G031F8P6,TSSOP-20_L6.5-W4.4-P0.65-LS6.4-BL,Top,90,0,,expand,lands pin for pin
+U2,C7562,M24C02-WMN6TP,SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL,Top,0,270,,expand,lands pin for pin

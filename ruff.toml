@@ -1,0 +1,4 @@
+line-length = 120
+target-version = "py312"
+builtins = ["Import", "env"]  # scripts/pio_gen_images.py runs inside PlatformIO
+extend-exclude = ["scripts/cad_audit.py"]  # copy of the hardware-product-os audit

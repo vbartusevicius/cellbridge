@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Pin-contract check: released .kicad_pcb pads vs firmware pin map.
 
 Compares every firmware-relevant net on the base ESP32-S3 module and each
@@ -6,17 +5,20 @@ STM32G031F8P6 adapter U1 against:
   - firmware/include/cellbridge/PinMap.hpp   (generated from spec.yaml)
   - firmware/target/stm32g031/pins.h       (TSSOP-20 pad -> GPIO/ADC map)
   - firmware/target/esp32s3/main/hal_esp32.cpp divider/strap constants
-  - /tmp/gate/cellbridge-contract.md       (I2C addresses, EEPROM straps)
+  - I2C addresses and EEPROM straps
 
-Run: python3 scripts/pinmap_check.py
+Run in the eda container: python3 scripts/pinmap_check.py
 Exit 0 = all checks pass. Prints FAIL lines otherwise.
 """
-import os, re, sys
+import os
+import re
+import sys
+from pathlib import Path
+
+import pcbnew
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(ROOT, "hardware/releases/evt-reva")
-sys.path.insert(0, os.path.expanduser("~/Projects/hardware-product-os/scripts"))
-from panel_audit import tokenize, parse_list, atoms, atom, reference_of  # noqa: E402
 
 fails = []
 
@@ -26,14 +28,11 @@ def check(cond, msg):
         print("FAIL", msg)
 
 def pads_of(pcb, ref):
-    r, _ = parse_list(tokenize(open(pcb).read()))
-    for f in atoms(r, "footprint"):
-        if reference_of(f) == ref:
-            return {p[1]: (atom(p, "net") or ["", ""])[-1] for p in atoms(f, "pad")}
-    return {}
+    footprint = pcbnew.LoadBoard(pcb).FindFootprintByReference(ref)
+    return {p.GetNumber(): p.GetNetname() for p in footprint.Pads()} if footprint else {}
 
 # ---------------------------------------------------------------- base board
-base = os.path.join(REL, "board/cellbridge_base.kicad_pcb")
+base = os.path.join(REL, "cellbridge_base/cellbridge_base.kicad_pcb")
 u1 = pads_of(base, "U1")          # ESP32-S3-WROOM-1 module pads
 j1 = pads_of(base, "J1")          # 18P dock
 u7 = pads_of(base, "U7")          # INA228
@@ -46,8 +45,7 @@ MODULE_GPIO = {4: 4, 5: 5, 6: 6, 7: 7, 8: 15, 9: 16, 10: 17, 11: 18,
                36: 44, 37: 43, 38: 2, 39: 1}
 
 # spec.yaml net -> GPIO (as generated into PinMap.hpp); read the real file
-pinmap = dict(re.findall(r"k(\w+)\{(\d+)U,", open(
-    os.path.join(ROOT, "firmware/include/cellbridge/PinMap.hpp")).read()))
+pinmap = dict(re.findall(r"k(\w+)\{(\d+)U,", Path(ROOT, "firmware/include/cellbridge/PinMap.hpp").read_text(encoding='utf-8')))
 NAME2KEY = {
     "ADC_PACK_V": "AdcPackV", "ADC_VIN_BUS": "AdcVinBus", "HV_SENSE_EN": "HvSenseEn",
     "INA_ALERT_N": "Ina228AlertN", "I2C_DOCK_SDA": "DockI2cSda", "I2C_DOCK_SCL": "DockI2cScl",
@@ -79,22 +77,16 @@ for pad, net in DOCK.items():
 for pad in (4, 5, 9, 10):
     check(j1.get(str(pad)) == "", f"base J1 pad{pad} must be NC guard, got {j1.get(str(pad))!r}")
 
-# INA226: A1(pin1)/A0(pin2)=GND -> 7-bit addr 0x40; ALERT(pin3)=INA_ALERT_N
+# INA228: A1(pin1)/A0(pin2)=GND -> 7-bit addr 0x40; ALERT(pin3)=INA_ALERT_N
 check(u7.get("1") == "GND" and u7.get("2") == "GND",
-      f"INA226 A1/A0 straps -> {u7.get('1')},{u7.get('2')} (addr!=0x40)")
-check(u7.get("3") == "INA_ALERT_N", "INA226 pin3 must be INA_ALERT_N")
+      f"INA228 A1/A0 straps -> {u7.get('1')},{u7.get('2')} (addr!=0x40)")
+check(u7.get("3") == "INA_ALERT_N", "INA228 pin3 must be INA_ALERT_N")
 check(u7.get("4") == "I2C0_SDA" and u7.get("5") == "I2C0_SCL",
-      "INA226 must sit on internal I2C0")
+      "INA228 must sit on internal I2C0")
 
 # divider check (from netlist: pack = R54+R61+R55 = 150k+150k+10k -> x31;
 #                vin  = R4 100k / R5 10k -> x11)
-def ref_net(pcb, ref):
-    r, _ = parse_list(tokenize(open(pcb).read()))
-    for f in atoms(r, "footprint"):
-        if reference_of(f) == ref:
-            return [(p[1], (atom(p, "net") or ["", ""])[-1]) for p in atoms(f, "pad")]
-    return []
-base_r = {ref: dict(ref_net(base, ref)) for ref in ("R54", "R61", "R55", "R4", "R5")}
+base_r = {ref: pads_of(base, ref) for ref in ("R54", "R61", "R55", "R4", "R5")}
 check(base_r["R54"].get("1") == "HV_DIV_TOP" and base_r["R61"].get("1") == "HV_DIV_MID"
       and base_r["R55"].get("2") == "GND", "pack divider topology changed")
 
@@ -121,9 +113,7 @@ STRAP = {"makita_lxt": 0x50, "milwaukee_m18": 0x51, "hikoki_multivolt": 0x52,
          "dewalt_20v_60v": 0x53, "dyson_v6_v15": 0x54}
 
 for brand, nets in EXPECTED.items():
-    pcb = next(p for p in (os.path.join(REL, "adapters", brand, f)
-                           for f in os.listdir(os.path.join(REL, "adapters", brand)))
-               if p.endswith(".kicad_pcb"))
+    pcb = os.path.join(REL, f"adapter_{brand}", f"adapter_{brand}.kicad_pcb")
     u = pads_of(pcb, "U1")
     # common dock nets
     for pad, net in ((1, "I2C_DOCK_SDA"), (20, "I2C_DOCK_SCL"), (3, "ADAPT_INT_N"),
@@ -143,7 +133,7 @@ for brand, nets in EXPECTED.items():
     check(addr == STRAP[brand], f"{brand}: EEPROM strap 0x{addr:02X} != 0x{STRAP[brand]:02X}")
 
 # ------------------------------------------------- firmware source constants
-pins_h = open(os.path.join(ROOT, "firmware/target/stm32g031/pins.h")).read()
+pins_h = Path(ROOT, "firmware/target/stm32g031/pins.h").read_text(encoding='utf-8')
 for pad, v in PAD.items():
     if not isinstance(v, tuple):
         continue
@@ -151,7 +141,7 @@ for pad, v in PAD.items():
     m = re.search(rf"\bP{pad}\b\s*\{{\s*{ord(port) - 65}U?\s*,\s*{pin}U?", pins_h)
     check(bool(m), f"pins.h: P{pad} must map to P{port}{pin}")
 
-proto = open(os.path.join(ROOT, "firmware/include/cellbridge/SmartAdapterProtocol.hpp")).read()
+proto = Path(ROOT, "firmware/include/cellbridge/SmartAdapterProtocol.hpp").read_text(encoding='utf-8')
 check("kAdapterMcuAddr = 0x60U" in proto, "mailbox must be 0x60 per contract rev2")
 
 print(f"\n{len(fails)} FAIL(s)")

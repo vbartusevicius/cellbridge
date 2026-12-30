@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Gzip-compress offline ESP32-S3 WebUI into deterministic C++ header `WebAssets.hpp`."""
 
 from __future__ import annotations

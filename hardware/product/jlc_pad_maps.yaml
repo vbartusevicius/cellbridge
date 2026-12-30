@@ -1,0 +1,25 @@
+# Parts whose JLCPCB pad numbers or symbol names differ from our footprint: JLCPCB pad -> our pads.
+C7420364:
+  # SS310: the datasheet and JLCPCB call the anode pin 1; KiCad's D_SMA has the cathode on pad 1.
+  map: { "1": ["2"], "2": ["1"] }
+C7420333:
+  # BAT54S: JLCPCB's symbol shows a common anode, which is wrong. The datasheet (p. 1, 3) shows the series pair that we use.
+  map: { "1": ["1"], "2": ["2"], "3": ["3"] }
+C2890036:
+  # SK6805-EC20 datasheet p. 4: 1 GND, 2 DIN, 3 VDD, 4 DOUT. Our footprint calls VDD pad 1.
+  map: { "1": ["3"], "2": ["4"], "3": ["1"], "4": ["2"] }
+C2982926:
+  # Omron G6K-2F-Y datasheet p. 5, top view: 1 and 8 coil, 3 and 6 common, 2 and 7 closed, 4 and 5 open at rest.
+  map: { "1": ["A1"], "2": ["12"], "3": ["11"], "4": ["14"], "5": ["24"], "6": ["21"], "7": ["22"], "8": ["A2"] }
+C318884:
+  # TS-1187A datasheet p. 1: terminals 1-2 and 3-4 are joined inside the switch.
+  map: { "1": ["1"], "2": ["1"], "3": ["2"], "4": ["2"] }
+C165948:
+  # TYPE-C-31-M-12: JLCPCB numbers a pad shared by two contacts with both names, and the shell tabs 1 to 4.
+  map: { "A1B12": ["A1", "B12"], "A4B9": ["A4", "B9"], "B4A9": ["B4", "A9"], "B1A12": ["B1", "A12"], "1": ["SH"], "2": ["SH"], "3": ["SH"], "4": ["SH"] }
+C22373914:
+  # Socket on the other board of the dock: KiCad numbers a 2-row socket mirrored to the header. Both ends of the part are the same.
+  map: { "1": ["2"], "2": ["1"], "3": ["4"], "4": ["3"], "5": ["6"], "6": ["5"], "7": ["8"], "8": ["7"], "9": ["10"], "10": ["9"], "11": ["12"], "12": ["11"], "13": ["14"], "14": ["13"], "15": ["16"], "16": ["15"], "17": ["18"], "18": ["17"] }
+C2887910:
+  # INA228: same numbers. JLCPCB writes IN- with a dash that is no minus sign, so the names cannot be compared.
+  map: { "1": ["1"], "2": ["2"], "3": ["3"], "4": ["4"], "5": ["5"], "6": ["6"], "7": ["7"], "8": ["8"], "9": ["9"], "10": ["10"] }
