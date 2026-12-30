@@ -64,7 +64,7 @@ open_blockers:
   - "HiKOKI: board GO for a prototype order (independent review 2026-12-30); T, V and LS must be measured on a pack and the firmware must hold LS low before its wires are soldered"
   - "Supply snapshot 2026-12-30 (base and five adapters): product/orders/stock-2026-12-30.csv, every line in stock at JLC for more than 100 sets"
   - "INA228 kill behavior unproven on bench"
-next_action: "Check part rotations of all six boards in JLCPCB's preview, then order base and adapter boards; bring up without a battery"
+next_action: "Order base and adapter boards (part rotations of all six checked in JLCPCB's preview on 2026-12-30: pin 1 and polarity marks match, every part found; base needs Standard assembly, or K1 is left out); bring up without a battery"
 
 manufacturing_finish:
   environment: "Garage & tool repair workshop (dusty, drop-prone, 0..+50 C, 0..70 V DC continuous packs, target IP54 w/ elastomer kit)"

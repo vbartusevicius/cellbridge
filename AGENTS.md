@@ -2,7 +2,7 @@
 
 This repository is governed by `hardware-product-os`. All core laws in the plugin operating charter apply, plus the product-specific rules below.
 
-**Current Stage:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` (`0` physical EVT units built; Rev B pre-EVT-5 gate = `CONDITIONAL-GO` pending JLCPCB 3D review and physical bench proofs). Stage gates pass **only** on real bench measurements committed under `bench/results/` or cited datasheets/vendor quotes. Keep EVT shells unbranded until EUIPO/USPTO trademark clearance is completed (`docs/compliance/legal-risk-register.md`).
+**Current Stage:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` (`0` physical EVT units built; Rev B pre-EVT-5 gate = `CONDITIONAL-GO` pending physical bench proofs). Stage gates pass **only** on real bench measurements committed under `bench/results/` or cited datasheets/vendor quotes. Keep EVT shells unbranded until EUIPO/USPTO trademark clearance is completed (`docs/compliance/legal-risk-register.md`).
 
 ---
 

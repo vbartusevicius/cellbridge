@@ -189,6 +189,11 @@ def generate_stack_assembly_sheet() -> None:
     ]
     img_lck = render_shaded_3d(locked_items, 580, 860, azim_deg=-48.0, elev_deg=30.0, bg_rgb=(248, 250, 252))
 
+    hero = Image.new("RGB", (img_exp.width + img_lck.width, img_exp.height), (248, 250, 252))
+    hero.paste(img_exp, (0, 0))
+    hero.paste(img_lck, (img_exp.width, (img_exp.height - img_lck.height) // 2))
+    hero.save(DOCS_ASSETS / "hero.png", format="PNG", optimize=True)
+
     canvas = Image.new("RGB", (1520, 1240), (241, 245, 249))
     _draw_header(
         canvas,

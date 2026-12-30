@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 180" width="880" height="180" role="img" aria-label="CellBridge">
+  <rect width="880" height="180" rx="14" fill="#ffffff"/>
+  <rect x="1" y="1" width="878" height="178" rx="13" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <!-- Base with display, brand adapter, battery pack -->
+  <g transform="translate(34,26)">
+    <rect x="22" y="0" width="100" height="46" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+    <rect x="34" y="9" width="52" height="28" rx="3" fill="#0969da" opacity="0.25"/>
+    <path d="M40 28 L50 22 L60 25 L70 16 L80 19" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="106" cy="13" r="3.5" fill="#1a7f37"/>
+    <circle cx="106" cy="23" r="3.5" fill="#9a6700"/>
+    <circle cx="106" cy="33" r="3.5" fill="#57606a"/>
+    <path d="M52 46 V54 M62 46 V54 M72 46 V54 M82 46 V54 M92 46 V54" stroke="#9a6700" stroke-width="2.5"/>
+    <rect x="30" y="54" width="84" height="18" rx="4" fill="#0969da"/>
+    <path d="M44 72 V80 M100 72 V80" stroke="#9a6700" stroke-width="4"/>
+    <rect x="8" y="80" width="128" height="48" rx="8" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+    <rect x="20" y="91" width="17" height="26" rx="3" fill="#1a7f37"/>
+    <rect x="42" y="91" width="17" height="26" rx="3" fill="#1a7f37"/>
+    <rect x="64" y="91" width="17" height="26" rx="3" fill="#1a7f37"/>
+    <rect x="86" y="91" width="17" height="26" rx="3" fill="#9a6700"/>
+    <rect x="108" y="91" width="17" height="26" rx="3" fill="#1a7f37"/>
+  </g>
+  <g transform="translate(212,48)">
+    <text x="0" y="0" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#0969da">OPEN-SOURCE BATTERY PACK TESTER</text>
+    <text x="0" y="42" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="34" font-weight="800" fill="#1f2328">CellBridge</text>
+    <text x="0" y="72" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="15" fill="#57606a">One base, one small adapter per brand of cordless tool battery</text>
+    <g transform="translate(0,90)" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5" font-weight="600">
+      <rect x="0" y="0" width="104" height="24" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <text x="52" y="16" text-anchor="middle" fill="#1f2328">Up to 70 V DC</text>
+      <rect x="114" y="0" width="132" height="24" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <text x="180" y="16" text-anchor="middle" fill="#1f2328">5 brand adapters</text>
+      <rect x="256" y="0" width="118" height="24" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <text x="315" y="16" text-anchor="middle" fill="#1f2328">2.4″ display</text>
+      <rect x="384" y="0" width="136" height="24" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+      <text x="452" y="16" text-anchor="middle" fill="#9a6700">Prototype design</text>
+    </g>
+  </g>
+</svg>
