@@ -30,11 +30,10 @@ void buildVerdict(OledScreenState& s, const SafetyGateDecision& gate,
         s.verdict_led = {220, 20, 20};
         std::snprintf(s.line4.data(), s.line4.size(), "RED: %.*s",
                       static_cast<int>(gate.message.size()), gate.message.data());
-    } else if (telemetry.output_off || !telemetry.cells_known) {
+    } else if (!telemetry.cells_known) {
         s.severity = VerdictSeverity::YellowAttention;
         s.verdict_led = {240, 140, 0};
-        std::snprintf(s.line4.data(), s.line4.size(), "%s",
-                      telemetry.output_off ? "YLW: PACK OUTPUT OFF" : "YLW: VOLTAGE ONLY");
+        std::snprintf(s.line4.data(), s.line4.size(), "YLW: VOLTAGE ONLY");
     } else if (telemetry.cellSpread().value > 80 || telemetry.soft_locked) {
         s.severity = VerdictSeverity::YellowAttention;
         s.verdict_led = {240, 140, 0};

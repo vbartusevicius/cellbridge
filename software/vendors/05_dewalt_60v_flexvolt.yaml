@@ -9,5 +9,4 @@ capabilities:
   external_balancing: true
   soft_lockout_reset: false
   hv_60v_plus: false
-  read_only_legal_guard: false
 notes: "The pack stays in its 20 V state on this adapter: 60 V needs the slider of a 60 V tool. Cells and bleed as with a 20 V MAX pack."

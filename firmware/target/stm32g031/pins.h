@@ -50,5 +50,3 @@ constexpr GpioRef P20 {1, 6,  0xFF};  // PB6  I2C1_SCL (dock)
 //           12=HIK_V_RX 13=HIK_LS_RX (a TX pad high = contact low)
 // dewalt:   7=ADC_C1 8=ADC_C2 9=ADC_C3 10=PA3_PU 11..14=BLD_1..4 15=ADC_C4
 //           16=DW_TH_SNS 17=DW_BP_SNS
-// dyson:    9=DYS_C1_SNS 10=PA3_PU 11=DYS_C3_SNS
-//           12=DYS_C4_SNS 13=DYS_C5_SNS 14=DYS_C2_SNS(PA7/IN7)

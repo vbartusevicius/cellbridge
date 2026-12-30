@@ -277,9 +277,9 @@ uint8_t SmartAdapterProxy::crc8(const uint8_t* data, std::size_t len) noexcept {
 }
 
 bool readAdapterBrandCode(II2cBus& bus, uint8_t& out_brand_code) {
-    // AT24C02 brand EEPROM may be strapped at 0x50..0x54 (0x56 = ROM loader).
+    // AT24C02 brand EEPROM may be strapped at 0x50..0x53 (0x56 = ROM loader).
     const uint8_t reg0 = 0x00U;
-    for (uint8_t addr = SmartAdapterProxy::kIdEepromAddr; addr <= 0x54U; ++addr) {
+    for (uint8_t addr = SmartAdapterProxy::kIdEepromAddr; addr <= SmartAdapterProxy::kIdEepromLastAddr; ++addr) {
         uint8_t hdr[4]{};
         if (!bus.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
             continue;
@@ -298,7 +298,7 @@ uint8_t SmartAdapterProxy::findBlankIdEeprom() {
     // header/CRC check (factory content 0xFF or garbage). Never guess a
     // brand from the strap address alone.
     const uint8_t reg0 = 0x00U;
-    for (uint8_t addr = kIdEepromAddr; addr <= 0x54U; ++addr) {
+    for (uint8_t addr = kIdEepromAddr; addr <= kIdEepromLastAddr; ++addr) {
         uint8_t hdr[4]{};
         if (!bus_.writeRead(addr, &reg0, 1U, hdr, sizeof(hdr))) {
             continue;

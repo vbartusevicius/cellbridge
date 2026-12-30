@@ -51,10 +51,10 @@ public:
         if (pulse_raw_set) { return pulse_raw; }
         // Default: simulate a healthy 50 mOhm pack consistent with pwr.pack_v.
         // V_VBUS = pack_v * k = pack_v * 0.50826 (in µV).
-        // R_total = 50 + fixture(Dyson); I = V_pack / (37.5 + R_total + 0.066).
+        // R_total = 50 + fixture(DeWalt); I = V_pack / (37.5 + R_total + 0.066).
         // V_shunt = I * 10 mOhm (in µV) = I * 10000 µV/A.
         // dV_pack = I * R_total. dV_bus = dV_pack * 0.50826 (in µV).
-        const int32_t total_mohm = 50 + fixtureMilliohm(VendorId::DysonV6ToV8);
+        const int32_t total_mohm = 50 + fixtureMilliohm(VendorId::DewaltXrFlexVolt);
         IPowerStageHal::PulseIrRaw r{};
         const int32_t v_pack_mv = pack_v.value;
         const int32_t bus_before_uv = static_cast<int32_t>(
@@ -115,14 +115,6 @@ public:
         const std::size_t n = std::min(rx_cap, telemetry_frame.size());
         std::copy_n(telemetry_frame.begin(), n, rx);
         return n;
-    }
-
-    bool canFdReceivePassive(uint32_t& can_id, uint8_t* data, uint8_t& len) override {
-        can_id = 0x312;
-        data[0] = 0x01;  // cloud-locked flag
-        data[1] = 0x55;
-        len = 6;
-        return true;
     }
 
 private:
@@ -218,19 +210,17 @@ std::vector<uint8_t> makeFrame(const std::vector<uint16_t>& cells, uint16_t cycl
     return f;
 }
 
-void testAllNineProtocolsRegistered() {
+void testAllProtocolsRegistered() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
-    assert(reg.count() == 9U);
+    assert(reg.count() == 7U);
     assert(reg.find(VendorId::MakitaLxt18V) != nullptr);
     assert(reg.find(VendorId::MilwaukeeM18) != nullptr);
     assert(reg.find(VendorId::HikokiMultiVolt) != nullptr);
     assert(reg.find(VendorId::DewaltXrFlexVolt) != nullptr);
     assert(reg.find(VendorId::BoschPro18V) != nullptr);
     assert(reg.find(VendorId::MakitaXgt40V) != nullptr);
-    assert(reg.find(VendorId::DysonV6ToV8) != nullptr);
     assert(reg.find(VendorId::Ego56V) != nullptr);
-    assert(reg.find(VendorId::HiltiNuronReadOnly) != nullptr);
 }
 
 void testMakitaHealthyResetAndRollback() {
@@ -286,7 +276,7 @@ void testDendriteUndervoltageAndBlownFuseBlocked() {
     comms.telemetry_frame = makeFrame({3900, 3900, 3900, 3900, 3900}, 90, 0x05);
     const OperationResult f0513 = svc.executeHealthGatedReset(0, 3000U);
     assert(!f0513.ok);
-    assert(f0513.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
+    assert(f0513.reason == SafetyDenialReason::ProtocolReadOnly);
 }
 
 // Four taps and the pack voltage give the five cells. The bleed at tap n loads cells 1 to n together.
@@ -328,7 +318,7 @@ void testDewaltCellsAndBalanceComeFromTheTaps() {
 void testMeasuredPacksClaimNoData() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
-    for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt, VendorId::DysonV6ToV8}) {
+    for (const VendorId vendor : {VendorId::MilwaukeeM18, VendorId::HikokiMultiVolt}) {
         const ProtocolCapabilities caps = reg.find(vendor)->capabilities();
         assert(!caps.supports_digital_telemetry && !caps.supports_external_balancing);
         assert(!caps.supports_soft_lockout_reset && !caps.supports_hv_60v_plus);
@@ -357,37 +347,6 @@ void testMeasuredPacksClaimNoData() {
     assert(!reg.find(VendorId::DewaltXrFlexVolt)->capabilities().supports_hv_60v_plus);
 }
 
-// The pack switches its own output. A current from outside would charge the cells past that switch.
-void testDysonOutputOffAndWakeRefused() {
-    ProtocolRegistry reg{};
-    ProtocolRegistry::registerDefaultProtocols(reg);
-    FakePowerHal pwr{};
-    FakeCommsHal comms{};
-    comms.adapter = {VendorId::DysonV6ToV8, 2, Millivolts{30000}, true, 1ULL};
-    FakeStorageHal storage{};
-    FakeUiHal ui{};
-    CellBridgeService svc(pwr, comms, storage, ui, reg);
-    FakeAdapterBridge bridge{};
-    svc.setAdapterBridge(&bridge);
-
-    // Even with everything measured on the cell probe of an opened pack
-    connectCells({3700, 3700, 3700, 3700, 3700, 3700}, pwr, bridge);
-    primePackSample(svc, 1000U);
-    assert(svc.executeWakePrecharge(2000U).reason == SafetyDenialReason::WakeBypassesPackProtection);
-    assert(!pwr.hv_contactor && !pwr.trickle && !svc.wakeActive());
-
-    bridge.taps.assign(5U, 0U);
-    pwr.pack_v = Millivolts{40};
-    PackTelemetry t{};
-    AdapterDescriptor a{};
-    const OperationResult off = svc.inspectPack(t, a, 3000U);
-    assert(off.ok && t.output_off);
-    assert(off.summary.find("output off") != std::string_view::npos);
-    assert(ui.lines[3] == "YLW: PACK OUTPUT OFF");
-    pwr.pack_v = Millivolts{-1};                  // not measured is not the same as off
-    assert(svc.inspectPack(t, a, 4000U).ok && !t.output_off);
-}
-
 void testWakeNeedsTheExternalSupply() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
@@ -408,7 +367,7 @@ void testWakeNeedsTheExternalSupply() {
     assert(svc.executeWakePrecharge(3000U).ok);
 }
 
-void testExternalBalanceAndHiltiNuronReadOnlyGuard() {
+void testExternalBalanceAndRefusedReset() {
     ProtocolRegistry reg{};
     ProtocolRegistry::registerDefaultProtocols(reg);
     FakePowerHal pwr{};
@@ -427,15 +386,14 @@ void testExternalBalanceAndHiltiNuronReadOnlyGuard() {
     assert(svc.executeExternalBalanceStep(Millivolts{50}, 2000U).ok);
     assert(pwr.last_balance_mask == 0x3EU);  // cells 1..5 bleed down toward cell 0
 
-    // Hilti Nuron B22 -> passive CAN-FD read-only telemetry works, unlock ALWAYS legally blocked!
-    comms.adapter = {VendorId::HiltiNuronReadOnly, 1, Millivolts{30000}, false, 0x41171000ULL};
-    PackTelemetry nuron_t{};
-    AdapterDescriptor nuron_a{};
-    assert(svc.inspectPack(nuron_t, nuron_a, 3000U).ok);
-    assert(nuron_t.soft_locked);
+    // The same healthy pack reports a soft lock, but no code here can reset it
+    PackTelemetry locked{};
+    AdapterDescriptor locked_adapter{};
+    assert(svc.inspectPack(locked, locked_adapter, 3000U).ok);
+    assert(locked.soft_locked);
     const OperationResult unlock_attempt = svc.executeHealthGatedReset(0, 3000U);
     assert(!unlock_attempt.ok);
-    assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnlyOrLegalBlock);
+    assert(unlock_attempt.reason == SafetyDenialReason::ProtocolReadOnly);
     // Verify auto-generated ESP32-S3-MINI-1 Rev B PinMap matches spec.yaml 1:1 (26 GPIOs!)
     assert(pins::kIna228AlertN.gpio == 7U && pins::kIna228AlertN.module_pad == 7U);
     assert(pins::kPulseLoadTrig.gpio == 42U && pins::kPulseLoadTrig.module_pad == 35U);
@@ -459,7 +417,7 @@ void testExternalBalanceAndHiltiNuronReadOnlyGuard() {
     t.temp_known = true;
     t.temp = DeciCelsius{220};
     AdapterDescriptor a{VendorId::DewaltXrFlexVolt, 1, Millivolts{75000}, true, 0xAAAAULL};
-    ProtocolCapabilities c{false, true, false, false, false};
+    ProtocolCapabilities c{false, true, false, false};
     assert(!gate.evaluateWakeOrBalance(t, a, c, true, false, 400, true).allowed);  // 400 mV/s > 250 mV/s -> BLOCKED!
 
     SnapshotVault vault(storage);
@@ -691,7 +649,7 @@ struct FakeFwStore final : public IAdapterFirmwareStore {
         }
     }
     bool findImage(uint8_t brand_code, FirmwareImageView& out_img) const override {
-        if (brand_code == 0x04U || brand_code == 0x09U) {  // DeWalt OR future Hilti Nuron
+        if (brand_code == 0x04U || brand_code == 0x02U) {  // DeWalt or Milwaukee
             out_img = {brand_code, 0x0102U, dewalt_img.data(), dewalt_img.size(), 0x12345678U};
             return true;
         }
@@ -727,15 +685,14 @@ void testSmartAdapterAutoFlashAn4221AndBrandIsolation() {
     assert(proxy.commandBalanceMask(0x15U));
     assert(bus.last_bal_mask == 0x15U);
 
-    // 3. Future Hilti Nuron cartridge (brand 0x09, CAN-FD + NFC) plugs into exact same Base without Base changes!
-    bus.eeprom_brand = 0x09U;
-    bus.live_caps = adapter_cap::kCanFd | adapter_cap::kNfcTag;
+    // 3. A cartridge of another brand plugs into the same base
+    bus.eeprom_brand = 0x02U;
+    bus.live_caps = adapter_cap::kHvUart;
     bus.mcu_blank = true;
-    SmartAdapterIdentity hilti_id{};
-    assert(proxy.discoverAndSync(hilti_id));
-    assert(hilti_id.brand_code == 0x09U);
-    assert((hilti_id.capabilities & adapter_cap::kCanFd) != 0U);
-    assert((hilti_id.capabilities & adapter_cap::kNfcTag) != 0U);
+    SmartAdapterIdentity milwaukee_id{};
+    assert(proxy.discoverAndSync(milwaukee_id));
+    assert(milwaukee_id.brand_code == 0x02U);
+    assert(milwaukee_id.capabilities == adapter_cap::kHvUart);
 }
 
 void testPulseIrHealthGateAndCooldown() {
@@ -753,13 +710,13 @@ void testPulseIrHealthGateAndCooldown() {
     primePackSample(svc, 500U);
 
     // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse.
-    // Simulate a 50 mOhm DeWalt pack at 18 V (fixture = 125 mOhm).
-    // R_total = 50 + 125 = 175 mOhm. I = 18/37.741 = 0.4769 A. V_shunt = 4769 µV.
-    // dV_pack = 0.4769*0.175 = 83.46 mV. dV_bus = 83463*0.50826 = 42421 µV.
+    // Simulate a 50 mOhm DeWalt pack at 18 V (fixture = 105 mOhm).
+    // R_total = 50 + 105 = 155 mOhm. I = 18/37.721 = 0.4772 A. V_shunt = 4772 µV.
+    // dV_pack = 0.4772*0.155 = 73.96 mV. dV_bus = 73964*0.50826 = 37593 µV.
     pwr.pulse_raw_set = true;
     pwr.pulse_raw.bus_before_uv = 9148680;
-    pwr.pulse_raw.bus_during_uv = 9106259;
-    pwr.pulse_raw.shunt_during_uv = 4769;
+    pwr.pulse_raw.bus_during_uv = 9111087;
+    pwr.pulse_raw.shunt_during_uv = 4772;
     pwr.pulse_raw.rail_drift_mv = 2;
     pwr.pulse_raw.alert_tripped = false;
     pwr.pulse_raw.read_ok = true;
@@ -1247,14 +1204,13 @@ void testVoltageIsMeasuredWithoutPackData() {
 
 int main() {
     testVoltageIsMeasuredWithoutPackData();
-    testAllNineProtocolsRegistered();
+    testAllProtocolsRegistered();
     testMakitaHealthyResetAndRollback();
     testDendriteUndervoltageAndBlownFuseBlocked();
     testDewaltCellsAndBalanceComeFromTheTaps();
     testMeasuredPacksClaimNoData();
-    testDysonOutputOffAndWakeRefused();
     testWakeNeedsTheExternalSupply();
-    testExternalBalanceAndHiltiNuronReadOnlyGuard();
+    testExternalBalanceAndRefusedReset();
     testOnePinAdcButtonLadderAndDebounce();
     testSmartAdapterAutoFlashAn4221AndBrandIsolation();
     testPulseIrHealthGateAndCooldown();

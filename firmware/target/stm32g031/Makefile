@@ -18,7 +18,7 @@ LDFLAGS  := -mcpu=cortex-m0plus -mthumb -nostdlib \
     -T stm32g031.ld -Wl,--gc-sections -Wl,-Map=$(OUT)/$*.map -lgcc
 
 OUT  := ../../../build/firmware/adapters
-BRANDS := makita milwaukee hikoki dewalt dyson
+BRANDS := makita milwaukee hikoki dewalt
 
 # Source-hash staleness guard: every .bin ships a <brand>.srchash sidecar with
 # the sha256 of ALL adapter inputs. scripts/gen_adapter_manifest.py recomputes
@@ -60,8 +60,6 @@ IDX_hikoki=2
 CODE_hikoki=3
 IDX_dewalt=3
 CODE_dewalt=4
-IDX_dyson=4
-CODE_dyson=7
 
 clean:
 	rm -rf $(OUT)

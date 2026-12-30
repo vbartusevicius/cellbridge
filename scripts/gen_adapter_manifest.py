@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BRANDS_HPP = ROOT / "firmware" / "adapter" / "Brands.hpp"
 
-STRAP = {"makita": 0x50, "milwaukee": 0x51, "hikoki": 0x52, "dewalt": 0x53, "dyson": 0x54}
-BRAND_CODE = {"makita": 1, "milwaukee": 2, "hikoki": 3, "dewalt": 4, "dyson": 7}
+STRAP = {"makita": 0x50, "milwaukee": 0x51, "hikoki": 0x52, "dewalt": 0x53}
+BRAND_CODE = {"makita": 1, "milwaukee": 2, "hikoki": 3, "dewalt": 4}
 
 
 def parse_versions() -> dict[str, int]:
@@ -32,14 +32,13 @@ def parse_versions() -> dict[str, int]:
     name_map = {
         "MakitaLxt": "makita", "MilwaukeeM18": "milwaukee",
         "HikokiMultiVolt": "hikoki", "DewaltFlexVolt": "dewalt",
-        "DysonV6V8": "dyson",
     }
     out = {}
     for cpp_name, ver in rows:
         key = name_map[cpp_name]
         out[key] = int(ver, 16)
-    if len(out) != 5:
-        sys.exit(f"expected 5 brands in {BRANDS_HPP}, got {sorted(out)}")
+    if len(out) != len(BRAND_CODE):
+        sys.exit(f"expected {len(BRAND_CODE)} brands in {BRANDS_HPP}, got {sorted(out)}")
     return out
 
 

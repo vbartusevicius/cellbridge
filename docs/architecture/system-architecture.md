@@ -4,7 +4,7 @@
 
 CellBridge Rev B enforces **100% hardware and firmware brand isolation**:
 - **Universal Base Console (`105 × 66 × 30 mm`, `86 × 54 mm` 4L PCB, `149` SMT parts, `0805` SMDs):** Owns *only* the universal `0–70 V DC` power path (`2 A` `250 V` fuse, `SMCJ70CA`, `10 mΩ` Kelvin `INA228`), `V_pack / 37.7 Ω` load pulse, hardware-capped at ~5.2 ms (`TLC555IDR` + `Q13` + `150 V` `AOD2544`), `<= 85 mA` `K1` safe-wake pre-charge, `2.4"` IPS LCD + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs, `16 MB` `MD25Q128SIG` Snapshot Vault, `ESP32-S3-WROOM-1-N16R2` Wi-Fi/USB-C Web-UI, and the universal **`18P` (`2×9`) vertical blind-mate I²C dock**. It knows **nothing** about DeWalt `C1–C4`, Makita 1-Wire timing, Milwaukee J2, or HiKOKI serial data.
-- **Swappable Brand Adapter Cartridge (`60 × 38 mm` 2L PCB inside 2-piece bolted shell, one outline for all five):** Each brand cartridge runs its own **`STM32G031F8P6` (`C529334`) + `M24C02` (`C7562`)** acting as a standardized CRC-8 I²C slave to the Base and encapsulates 100% of that brand's OEM terminal block, data line drivers and cell-tap balancing.
+- **Swappable Brand Adapter Cartridge (`60 × 38 mm` 2L PCB inside 2-piece bolted shell, one outline for all):** Each brand cartridge runs its own **`STM32G031F8P6` (`C529334`) + `M24C02` (`C7562`)** acting as a standardized CRC-8 I²C slave to the Base and encapsulates 100% of that brand's OEM terminal block, data line drivers and cell-tap balancing.
 
 ```mermaid
 flowchart TB
@@ -32,7 +32,7 @@ Base PCB `J1` (`B.Cu`) mates straight down (`-Z`) onto Adapter PCB `J1` (`F.Cu`)
 **INA228 sign convention (Rev B fix):** `IN+ = GND` (own line from the shunt pad through `R72`), `IN- = PACK_NEG`. Discharge/pulse current (flowing `GND → PACK_NEG` through `R39`) reads **positive**; charge/wake current reads **negative**. `Q2` source sits on `GND` so the load pulse traverses the shunt and the INA228 SOL alert can cut the `TLC555` pulse. The firmware driver (`ina228.cpp`) programs the alert limit (~`25 mV` = `2.5 A` across `10 mΩ`); the monostable window is now `~5.2 ms` (was `24.2 ms`, `R28 = 4.7 kΩ × 1 µF → 1.1·R·C = 5.17 ms`), within which the `~1.1 ms` INA228 conversion must be sampled. **Pulse duty limit:** the 8× parallel `SR2512JK-7W300RL` (`C20167104`, 2 W pulse-rated 2512) bank dissipates `18.75 W` per resistor for the `5.17 ms` shot at `75 V` (SR2512 pulse curve ≈ `50 W` @ 5 ms → `2.7×` margin). Single-shot only — firmware enforces a **minimum 30 s pause between pulses** (`<= 0.017 %` duty) so the bank's average temperature stays in rating; no back-to-back retriggering.
 | **9–10** | **NC Guard #2** | `EN 61010-1` HV ↔ SELV barrier | Unconnected isolation barrier between battery power and logic bay |
 | **11** | `SGND` | `0 V` | Clean logic & analog ground reference |
-| **12** | `ADAPT_VBUS` | `5 V` or `12–24 V` (`1.5 A` PPTC, `AO4421` switched) | Supply for future cartridges; none of the first five uses it |
+| **12** | `ADAPT_VBUS` | `5 V` or `12–24 V` (`1.5 A` PPTC, `AO4421` switched) | Supply for future cartridges; no cartridge uses it yet |
 | **13** | `ADAPT_3V3` | `3.3 V` (`AO3401A` switched) | Switched clean logic rail for cartridge `STM32G031`, `M24C02`, NFC, or ADC |
 | **14–15** | `I2C_DOCK_SDA` / `SCL` | `3.3 V` hardware `I2C1` + `SRV05-4` ESD | **Dual-role bus:** runtime CRC-8 telemetry protocol **AND** `100 kHz` ST `AN4221` firmware flashing |
 | **16–17** | `ADAPT_NRST` / `ADAPT_BOOT0` | `3.3 V` Base-controlled | Hardware-forced entry into ST factory ROM I²C bootloader (100% unbrickable) |
@@ -43,7 +43,7 @@ Base PCB `J1` (`B.Cu`) mates straight down (`-Z`) onto Adapter PCB `J1` (`F.Cu`)
 ## 3. Unbrickable In-Dock Cartridge Flashing (`ST AN4221`)
 
 1. Blank `STM32G031F8P6` cartridge goes straight into the Base underside bay — zero ST-Link, SWD header, or pogo jig required.
-2. Base enables `ADAPT_3V3`, reads the cartridge's **`M24C02` ID EEPROM (`I2C 0x50`)** to identify the brand (`makita_lxt`, `dewalt_20v_60v`, `milwaukee_m18`, `hikoki_multivolt`, `dyson_v6_v15`, or future `hilti_nuron`).
+2. Base enables `ADAPT_3V3`, reads the cartridge's **`M24C02` ID EEPROM (`I2C 0x50`)** to identify the brand (`makita_lxt`, `dewalt_20v_60v`, `milwaukee_m18`, or `hikoki_multivolt`).
 3. If the cartridge is blank or outdated, Base asserts **`ADAPT_BOOT0 = HIGH`**, pulses **`ADAPT_NRST = LOW → HIGH`**, and streams the verified brand image from its `16 MB` flash vault (or Wi-Fi Web-UI) to ST's permanent factory ROM I²C bootloader at **`0x56`** in `< 1.5 s` (`firmware/include/cellbridge/SmartAdapterProtocol.hpp`).
 4. Base releases `ADAPT_BOOT0 = LOW`, resets `ADAPT_NRST`, and validates the cartridge's CRC-8 capability banner before enabling any pack operation.
 
@@ -61,8 +61,15 @@ Every OEM terminal block is mechanically clamped inside a **2-piece bolted shell
   **Measure before ordering:** the part number of the terminal block, the resistance of `LS` and `T`, the polarity of `LD` and the idle voltages.
 - **Makita data pins:** `MAK_1W`, `MAK_STAR` and `MAK_CHG_EN` each get `4.7 kΩ` + `BZT52C4V3` (`R4`/`DZ1`, `R6`/`DZ2`, `R7`/`DZ3`) and `MAK_TH` gets `4.7 kΩ` + `BAT54S` (`R8`/`D3`), since the strong `470 Ω` line-side pull-up can back-drive an unpowered `STM32G031` past its `4.0 V` non-FT abs-max.
 - **DeWalt 20V MAX (and FlexVolt as 20 V):** 8-contact block (`N438683`): `C1–C4` cell taps with bleed (`<= 10 mA`), and `TH`. The thermistor sits between `B+` and `TH`, so the MCU reads both through equal dividers of `0.1 %` resistors (with `1 %` a pack at 45 °C could read 35 °C) and `R_ntc = 29.2 kΩ × (V_pack / V_th − 1) − 0.1 kΩ`. A FlexVolt pack gives 60 V only when a 60 V tool moves its slider **and** bridges `C1` and `C3` (US11133772B2). **Never add that bridge:** without the slider it shorts cells. The pack therefore stays in its 20 V state here, and the base wakes it like any other 20 V pack.
-- **Dyson V6/V7/V8:** two power contacts only; these packs have no data or thermistor contact ([FW-Dyson-BMS](https://github.com/tinfever/FW-Dyson-BMS), [open-dyson-battery](https://github.com/dr-mark-roberts/open-dyson-battery)). `J2` takes six wires to the cells of an opened pack: each tap goes through `200 kΩ/27 kΩ` + `10 nF`, `cell_mv = adc_mv × 227/27`. The pack switches its output in the minus line, so the wire to the cells' minus goes through a `50 mA` resettable fuse and cannot carry the load. The firmware refuses to wake a Dyson pack, because the current would charge the cells through the switch. **Before ordering:** select the terminal parts, and measure the switch lever, the magnet of V7/V8 and the idle voltage.
-- **Future Plug-In Cartridges (Zero Base Redesign):** **Hilti Nuron B22** (`STM32G0B1` FDCAN + `TJA1462` + I²C NFC frontend — strictly read-only), **Bosch 18V**, **Makita XGT 40V**, **EGO 56V**, **Festool BP 18**, **Metabo CAS**, **Parkside**, and **Universal Internal Balance Clip**.
+- **Future Plug-In Cartridges (Zero Base Redesign):** **Bosch 18V**, **Makita XGT 40V**, **EGO 56V**, **Festool BP 18**, **Metabo CAS**, **Parkside**, and **Universal Internal Balance Clip**.
+
+### Dyson and Hilti
+
+No cartridge is planned for either brand.
+
+- **Dyson:** V6, V7 and V8 packs have two power contacts and no data contact ([FW-Dyson-BMS](https://github.com/tinfever/FW-Dyson-BMS), [open-dyson-battery](https://github.com/dr-mark-roberts/open-dyson-battery)). V10 packs send only fixed messages ([V10_Dyson_BMS](https://codeberg.org/davidmpye/V10_Dyson_BMS)). V11 and V15 packs report charge level, runtime and trigger state, but no cell voltages, and only after a handshake that switches the output on ([notes](https://g3gg0.de/dyson-v15-battery-notes), [battery-BMS-Analyzer](https://github.com/shubietah/battery-BMS-Analyzer/blob/main/docs/DYSON.md)).
+- **Hilti B22 before Nuron:** no published data protocol, contact resistances or terminal part number. One [opened pack](https://toolcroze.com/hilti-b22-battery-pinout-wiring-diagram/) shows five contacts; only the two power contacts are certain. A cartridge would need measurements on real packs first.
+- **Hilti Nuron:** nobody has published the messages between pack and charger. One [teardown thread](https://www.eevblog.com/forum/repair/hilti-nuron-battery-b22-red-light-blink-fix/) found a CAN transceiver, and its posters disagree whether the data on it is CAN or a 9600 baud serial link. Whatever a capture shows, CellBridge will never unlock a Hilti pack (`LEG-1`, `LEG-3`).
 
 ---
 

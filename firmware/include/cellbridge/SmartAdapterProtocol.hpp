@@ -42,15 +42,13 @@ public:
 };
 
 // ============================================================================
-// Adapter Capabilities Bitmask (Extensible for Future Hilti CAN-FD / NFC / etc.)
+// Adapter Capabilities Bitmask
 // ============================================================================
 // Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.
 namespace adapter_cap {
 constexpr uint32_t kOneWire        = 1U << 0U;
 constexpr uint32_t kHvUart         = 1U << 1U;
-constexpr uint32_t kCanFd          = 1U << 2U;  // Future Hilti Nuron / Bosch / EGO
-constexpr uint32_t kNfcTag         = 1U << 3U;  // Future Hilti Nuron NFC
-constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4 / Dyson cell probe
+constexpr uint32_t kExternalCellTap = 1U << 5U; // DeWalt C1-C4
 }  // namespace adapter_cap
 
 // Reads the brand from the adapter's ID EEPROM: header 'C','B',brand,crc8 at the first strap address that holds a valid one.
@@ -246,6 +244,7 @@ public:
 class SmartAdapterProxy final : public IAdapterBridge {
 public:
     static constexpr uint8_t kIdEepromAddr = 0x50U;   // AT24C02 Hardware Brand ID EEPROM
+    static constexpr uint8_t kIdEepromLastAddr = 0x53U;  // one strap address per brand
     static constexpr uint8_t kAdapterMcuAddr = 0x60U; // Runtime STM32G031 mailbox addr (contract 0x60-0x6F)
 
     static constexpr uint8_t kRegIdentity = 0x00U;

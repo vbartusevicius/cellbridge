@@ -506,7 +506,7 @@ def _snapshot_vault() -> None:
 
 @block("dock")
 def _adapter_dock() -> None:
-    # J1 — UNIVERSAL 18P (2x9) STRAIGHT-DOWN BLIND-MATE I2C + 0-75V DOCK (B.Cu!) Centered dead-center at (0, 0) — 0.000 mm 1:1 pin-for-pin match with all 5 Adapters!
+    # J1 — UNIVERSAL 18P (2x9) STRAIGHT-DOWN BLIND-MATE I2C + 0-75V DOCK (B.Cu!) Centered dead-center at (0, 0) — 0.000 mm 1:1 pin-for-pin match with all adapters
     j1 = make_part(
         "DOCK_18P_VERT",
         "J1",

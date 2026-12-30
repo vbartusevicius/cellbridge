@@ -38,9 +38,7 @@ enum class VendorId : uint8_t {
     DewaltXrFlexVolt = 4,
     BoschPro18V = 5,
     MakitaXgt40V = 6,
-    DysonV6ToV8 = 7,
     Ego56V = 8,
-    HiltiNuronReadOnly = 9,
 };
 
 enum class VerdictSeverity : uint8_t {
@@ -59,7 +57,7 @@ enum class SafetyDenialReason : uint8_t {
     ExternalPowerRequiredForHv = 7,  // the web UI and console print the number; 6 was the FlexVolt interlock
     HardwareComparatorTripped,
     BlownPhysicalFuse,
-    ProtocolReadOnlyOrLegalBlock,
+    ProtocolReadOnly,
     SnapshotVaultWriteFailed,
     PulseCooldownActive,
     ConfirmationRequired,
@@ -73,7 +71,6 @@ enum class SafetyDenialReason : uint8_t {
     WakeAlreadyActive,          // a wake is already running: refuse the new one
     PulseIrRailUnstable,        // VBUS drift > 10 mV before the pulse
     PulseIrCrossCheckFailed,    // INA228 and ESP pack ADC disagree > 5 %
-    WakeBypassesPackProtection, // the current would flow past the switch inside the pack
 };
 
 struct ProtocolCapabilities {
@@ -81,8 +78,6 @@ struct ProtocolCapabilities {
     bool supports_external_balancing{false};
     bool supports_soft_lockout_reset{false};
     bool supports_hv_60v_plus{false};
-    bool read_only_legal_guard{false};
-    bool wake_bypasses_protection{false};
 };
 
 struct AdapterDescriptor {
@@ -113,7 +108,6 @@ struct PackTelemetry {
     bool soft_locked{false};
     bool blown_physical_fuse{false};
     bool read_only_mcu_revision{false};
-    bool output_off{false};  // the pack holds its output off until its switch is operated
     std::string_view model_hint{"UNKNOWN"};
 
     [[nodiscard]] Millivolts minCell() const noexcept {

@@ -41,8 +41,3 @@
     Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
   pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0], "5": [10, 0] }
   nets: { "1": DW_C1, "2": DW_C2, "3": DW_C3, "4": DW_C4, "5": DW_TH }
-"24AWG-SILICONE-x6 (cells of an opened Dyson pack)":
-  source: >-
-    Wire soldered into its hole; the order is that of `pinout` in hardware/product/vendor_connectors_bom.yaml.
-  pads: { "1": [0, 0], "2": [2.5, 0], "3": [5, 0], "4": [7.5, 0], "5": [10, 0], "6": [12.5, 0] }
-  nets: { "1": DYS_CELL_NEG, "2": DYS_C1, "3": DYS_C2, "4": DYS_C3, "5": DYS_C4, "6": DYS_C5 }

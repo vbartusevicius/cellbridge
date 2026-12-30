@@ -12,7 +12,7 @@ import cadquery as cq
 FOLDER = Path(__file__).resolve().parent
 BOARD_THICKNESS = 1.6
 WIRE_PITCH = 2.5
-WIRE_COUNTS = (2, 4, 5, 6)
+WIRE_COUNTS = (2, 4, 5)
 
 Part = tuple[cq.Workplane, cq.Color]
 

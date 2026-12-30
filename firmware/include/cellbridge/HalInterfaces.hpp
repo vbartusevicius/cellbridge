@@ -47,7 +47,6 @@ public:
     [[nodiscard]] virtual std::size_t uartTransact(
         uint32_t baud, uint8_t stop_bits, bool half_duplex,
         const uint8_t* tx, std::size_t tx_len, uint8_t* rx, std::size_t rx_cap) = 0;
-    [[nodiscard]] virtual bool canFdReceivePassive(uint32_t& can_id, uint8_t* data, uint8_t& len) = 0;
 };
 
 class ISnapshotStorageHal {

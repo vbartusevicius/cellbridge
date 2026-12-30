@@ -1,5 +1,0 @@
-(version 1)
-(rule "adapter_hv_clearance"
-  (constraint clearance (min 0.60mm))
-  (condition "A.NetName == 'PACK_POS' || B.NetName == 'PACK_POS'")
-)

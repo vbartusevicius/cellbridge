@@ -67,7 +67,7 @@ private:
     bool ina_ok_{false};
 };
 
-// Comms: ID-EEPROM strap read on dock bus; 1-Wire/UART/CAN vendor transports
+// Comms: ID-EEPROM strap read on dock bus; 1-Wire/UART vendor transports
 // are the adapter's job — those methods return "unsupported" honestly.
 class Esp32CommsBus final : public ICommsBusHal {
 public:
@@ -76,7 +76,6 @@ public:
     std::size_t oneWireTransact(const uint8_t*, std::size_t, uint8_t*, std::size_t) override { return 0; }
     std::size_t uartTransact(uint32_t, uint8_t, bool, const uint8_t*, std::size_t,
                              uint8_t*, std::size_t) override { return 0; }
-    bool canFdReceivePassive(uint32_t&, uint8_t*, uint8_t&) override { return false; }
 private:
     Esp32DockBus& dock_;
 };

@@ -1,4 +1,4 @@
-"""Companion Workbench, 10 YAML Vendor Packs, Multi-Vendor HIL Simulator & WebUI Asset Tests."""
+"""Companion Workbench, YAML Vendor Packs, Multi-Vendor HIL Simulator & WebUI Asset Tests."""
 
 from __future__ import annotations
 
@@ -15,9 +15,8 @@ from cellbridge.workbench import PackSnapshot, Verdict, evaluate_pack, load_vend
 from pack_web_assets import pack_assets
 
 
-def test_all_ten_yaml_vendor_packs_loaded_and_valid() -> None:
+def test_all_yaml_vendor_packs_loaded_and_valid() -> None:
     packs = load_vendor_packs()
-    assert len(packs) == 10
     expected = {
         "makita_lxt_18v",
         "milwaukee_m18",
@@ -26,18 +25,14 @@ def test_all_ten_yaml_vendor_packs_loaded_and_valid() -> None:
         "dewalt_60v_flexvolt",
         "bosch_pro_18v",
         "makita_xgt_40v",
-        "dyson_v6_v15",
         "ego_56v_arc",
-        "hilti_nuron_ro",
     }
     assert set(packs.keys()) == expected
     assert packs["dewalt_60v_flexvolt"].capabilities.hv_60v_plus is False
     assert packs["dewalt_60v_flexvolt"].series_cells == 5
-    assert packs["hilti_nuron_ro"].capabilities.read_only_legal_guard is True
-    assert packs["hilti_nuron_ro"].capabilities.soft_lockout_reset is False
 
 
-@pytest.mark.parametrize("vendor_id", ["milwaukee_m18", "hikoki_multivolt", "dyson_v6_v15"])
+@pytest.mark.parametrize("vendor_id", ["milwaukee_m18", "hikoki_multivolt"])
 def test_voltage_only_adapters_claim_no_data_balance_or_reset(vendor_id: str) -> None:
     capabilities = load_vendor_packs()[vendor_id].capabilities
     assert not capabilities.digital_telemetry
@@ -77,12 +72,11 @@ def test_hil_bench_multi_vendor_safety_and_balancing() -> None:
     assert res_dewalt.report.balance_allowed is True
     assert res_dewalt.post_balance_spread_mv < 200
 
-    # 5. Hilti Nuron -> strictly read-only legal guard
-    res_hilti = bench.simulate_scenario(
-        PackSnapshot("hilti_nuron_ro", "HL-01", (3900, 3900, 3900, 3900, 3900, 3900), 24.0, 18.0, 60, soft_locked=True)
+    # 5. A soft-locked pack whose lock no code here can reset -> reset refused
+    res_locked = bench.simulate_scenario(
+        PackSnapshot("bosch_pro_18v", "BO-01", (3900, 3900, 3900, 3900, 3900), 24.0, 18.0, 60, soft_locked=True)
     )
-    assert res_hilti.reset_executed is False
-    assert "READ-ONLY" in res_hilti.report.headline
+    assert res_locked.reset_executed is False
 
 
 def test_offline_webui_gzip_asset_packing() -> None:

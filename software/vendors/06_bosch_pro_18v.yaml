@@ -9,5 +9,4 @@ capabilities:
   external_balancing: true
   soft_lockout_reset: false
   hv_60v_plus: false
-  read_only_legal_guard: false
 notes: "Classic GBA18V packs expose C1-C4 cell taps for hands-off external balancing; ProCORE latched UV reported honestly."

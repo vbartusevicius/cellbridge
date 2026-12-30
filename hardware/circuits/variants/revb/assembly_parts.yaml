@@ -28,13 +28,6 @@
     \ Shell"
   source: DeWalt ServiceNet (servicenet.dewalt.com); Amazon / eBay 'DeWalt N438683
     terminal block'
-- item: Dyson V6 / V7 / V8
-  qty: 1
-  part: NOT-SELECTED
-  description: "2-Contact V6/V7/V8 Tool-Side Terminals \u2014 Clamped in 2-Piece Shell;\
-    \ 6 wires to the cells of an opened pack"
-  source: AliExpress / Amazon 'Dyson V7 V8 battery adapter terminal block'; eBay 'Dyson
-    V7 V8 replacement battery dock connector'
 - item: Screws and wires of one adapter
   qty: 1
   part: DIN912-M3x12-A2 + RUTHEX-M3x5.7 + DIN7981-M2.5x6 + 14AWG-SIL-200C

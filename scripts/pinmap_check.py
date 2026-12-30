@@ -105,12 +105,10 @@ EXPECTED = {  # net -> U1 pad, r3 boards: pad10 (PA3) = pull-up only everywhere
     "dewalt_20v_60v": {"ADC_C1": 7, "ADC_C2": 8, "ADC_C3": 9, "ADC_C4": 15,
                        "BLD_1": 11, "BLD_2": 12, "BLD_3": 13, "BLD_4": 14,
                        "DW_TH_SNS": 16, "DW_BP_SNS": 17},
-    "dyson_v6_v15": {"DYS_C1_SNS": 9, "DYS_C2_SNS": 14, "DYS_C3_SNS": 11,
-                     "DYS_C4_SNS": 12, "DYS_C5_SNS": 13},
 }
 PA3_NETS = {"PA3_PU", "MAK_SPU_EN"}  # pad10 must stay pull-up-only (AN2606 p.258)
 STRAP = {"makita_lxt": 0x50, "milwaukee_m18": 0x51, "hikoki_multivolt": 0x52,
-         "dewalt_20v_60v": 0x53, "dyson_v6_v15": 0x54}
+         "dewalt_20v_60v": 0x53}
 
 for brand, nets in EXPECTED.items():
     pcb = os.path.join(REL, f"adapter_{brand}", f"adapter_{brand}.kicad_pcb")

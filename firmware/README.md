@@ -1,13 +1,13 @@
 # CellBridge Firmware
 
 Base: `ESP32-S3-WROOM-1-N16R2` · Adapters: `STM32G031F8P6` (Makita, Milwaukee,
-HiKOKI, DeWalt, Dyson). One shared C++17 core (`src/`, `adapter/`) is used
+HiKOKI, DeWalt). One shared C++17 core (`src/`, `adapter/`) is used
 identically by host tests (ASan/UBSan) and both targets — thin HAL adapters
 live under `target/`.
 
 ## Dock contract
 
-- I2C dock bus @100 kHz: brand EEPROM M24C02 at `0x50..0x54`, ST ROM
+- I2C dock bus @100 kHz: brand EEPROM M24C02 at `0x50..0x53`, ST ROM
   bootloader `0x56`, adapter runtime mailbox `0x60`.
 - Insertion: `ADAPT_3V3` on → 5 ms → scan `0x50-0x57` → EEPROM ACK =
   brand known → `ADAPT_VBUS` on → mailbox handshake → auto-flash if the
@@ -78,7 +78,7 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   attempt is a full ADAPT_3V3 POR; `kNoBootloaderAck` after 3 attempts
   surfaces the PA3 hint on the LCD (`SyncReport::hint`). The adapter board
   must pull PA3 to ADAPT_3V3 (4k7-10k) — HW fix, not an FW pin. Every
-  adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all five
+  adapter board is pull-up-only on pad 10; `scripts/check_adapter_pads.py` re-verifies all four
   boards against `pins.h`/`main.cpp` and FAILs if PA3 is touched. Sim:
   `pa3_low` still models the wedge for no-ACK retry coverage.
 - **Milwaukee RX on PA1 (DS12992):** PA1 has no USART2_RX/LPUART1_RX
@@ -96,27 +96,23 @@ HOST_OK=1 python3 -m esptool --chip esp32s3 -p /dev/cu.usbmodem* \
   add pads next adapter rev (HW item). No adapter uses pad 18 for
   anything else.
 
-## Adapter hardware revision 2 (Milwaukee, HiKOKI, DeWalt, Dyson)
+## Adapter hardware revision 2 (Milwaukee, HiKOKI, DeWalt)
 
 | Brand | Measures | Drives |
 | --- | --- | --- |
 | Milwaukee M18 | pack voltage | J2 through PA2, low outside an exchange; no request is sent yet |
 | HiKOKI | pack voltage | nothing: the V and LS transistors stay off |
 | DeWalt 20 V MAX | cells (C1-C4 and the pack voltage), thermistor | four bleed transistors |
-| Dyson V6/V7/V8 | pack voltage, cells with the optional probe | nothing |
 
 - No adapter has a boost converter or a FlexVolt switch. Mailbox register
   `0x20`, capability bits 4 and 6 and telemetry flag bit 0 are reserved.
 - DeWalt: a FlexVolt pack stays in its 20 V state. The thermistor hangs on B+,
   so its value comes from the ratio of two equal dividers (`packSideNtc`).
-- DeWalt bleed is refused and stopped while tap C1 reads above 5000 mV. The
-  bleed at tap n loads cells 1 to n together, so the base picks a tap only
+- DeWalt bleed is refused and stopped while any tap n reads above n x 5000 mV.
+  The bleed at tap n loads cells 1 to n together, so the base picks a tap only
   while all cells below it are high.
 - HiKOKI: before any code turns on V or LS, all four sense inputs must read
   below the clamp level (about 3.4 V): more means a foreign voltage.
-- Dyson: the pack holds its output off until its switch is operated, which the
-  screen shows as `PACK OUTPUT OFF`. The base never wakes such a pack: the
-  current would charge the cells past the pack's own protection.
 
 ## Proven-input rule (LEAD ADDENDUM)
 
@@ -130,8 +126,8 @@ is reusable), `RateOfChangeUnknown` (dV/dt needs two timestamped samples —
 the first op after boot is refused). Pack temperature is read ONLY from the
 adapter NTC over mailbox reg 0x10 — the base has no pack thermistor. NTC
 pads (pins.h): Makita P7/MAK_TH_MCU, DeWalt P16/DW_TH_SNS with P17/DW_BP_SNS.
-Milwaukee, HiKOKI and Dyson report the temperature as absent, so the gate
-refuses every power op on them.
+Milwaukee and HiKOKI report the temperature as absent, so the gate refuses
+every power op on them.
 A denied wake/balance drops its outputs immediately (running op stops).
 `testMissingTelemetryInputsDenied` proves every missing input refuses.
 
@@ -162,9 +158,10 @@ A denied wake/balance drops its outputs immediately (running op stops).
 - **Balance, wake and pulse are refused on a real base for every brand**:
   `Esp32CommsBus::readAdapterIdEeprom` never sets `has_cell_balance_taps`.
   `Esp32PowerStage::setBalanceBleedMask` is empty too, so no bleed command
-  reaches the adapter, which also needs one at least every 500 ms.
-- The DeWalt taps are not calibrated: 1 % divider resistors put more error on a
-  cell than the balance threshold allows.
+  reaches the adapter. A bleed also needs some I2C traffic at least every
+  500 ms, and every new mask restarts the adapter's 30 s limit.
+- The DeWalt taps are not calibrated: their dividers use 0.1 % resistors, but
+  the error left on a cell has not been measured against the balance threshold.
 - **No vendor pack protocol has been verified against a real battery pack**;
   telemetry/reset paths are sim-tested only — the Web UI states this.
 - Pack temperature now comes ONLY from the adapter NTC mailbox (see
@@ -173,7 +170,7 @@ A denied wake/balance drops its outputs immediately (running op stops).
 - ESP32-S3 target: compiled via fw-esp image; see `build sizes` in CI output.
   Timing on real silicon still needs bench validation.
 - Remaining stubs: ESP32 `coredump` console command (prints guidance only,
-  needs CONFIG_ESP_COREDUMP_TO_FLASH at EVT); `canFdReceivePassive`/
+  needs CONFIG_ESP_COREDUMP_TO_FLASH at EVT);
   `oneWireTransact`/`uartTransact` on the base return "unsupported" (adapter
   cartridges own vendor lines by design); ST7789 has no read-back (display
   self-test item is reported as assumed, not measured).

@@ -9,5 +9,4 @@ capabilities:
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: true
-  read_only_legal_guard: false
 notes: "HV-clamped TR half-duplex UART protects base MCU from 33V clone lines."

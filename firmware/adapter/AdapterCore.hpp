@@ -10,13 +10,12 @@
 namespace cellbridge::adapter {
 
 // Brand codes match VendorId in Types.hpp (Makita=1, Milwaukee=2, HiKOKI=3,
-// DeWalt=4, Dyson=7). Kept numeric here so this header stays MCU-only.
+// DeWalt=4). Kept numeric here so this header stays MCU-only.
 namespace brand {
 constexpr uint8_t kMakitaLxt = 1U;
 constexpr uint8_t kMilwaukeeM18 = 2U;
 constexpr uint8_t kHikokiMultiVolt = 3U;
 constexpr uint8_t kDewaltFlexVolt = 4U;
-constexpr uint8_t kDysonV6V8 = 7U;
 }  // namespace brand
 
 // Bits 4 (boost converter) and 6 (FlexVolt switch) belonged to hardware revision 1: do not use them again.
@@ -61,7 +60,7 @@ struct BrandConfig {
     uint8_t cell_tap_count;   // external ADC cell taps (0 = none)
     uint8_t bleed_count;      // taps with a bleed transistor (0 = measure only)
     uint16_t adc_num;         // cell_mv = adc_pin_mv * num/den
-    uint16_t adc_den;         // DeWalt and Dyson: 200k/27k -> 227/27
+    uint16_t adc_den;         // DeWalt: 200k/27k -> 227/27
     uint8_t vendor_line;      // 0 none, 1 onewire, 2 uart
 };
 

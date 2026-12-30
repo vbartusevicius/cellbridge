@@ -53,7 +53,7 @@ class AdapterSpec:
     oem_mpn: str
     deck_len_mm: float
     deck_width_mm: float
-    rail_style: str  # "male_t" | "female_c" | "dyson_bayonet"
+    rail_style: str  # "male_t" | "female_c"
     rail_outer_mm: float   # Over tongues (male_t) or outer channel width (female_c)
     rail_inner_mm: float   # Neck under tongues (male_t) or slot opening between lips (female_c)
     rail_gap_mm: float     # Lip clearance height (male_t) or channel depth (female_c)
@@ -62,7 +62,7 @@ class AdapterSpec:
     pocket_l_mm: float     # Clamped OEM terminal block pocket length (X)
     blade_span_mm: float   # Outer B+ to B- blade span cleanly inside clear rail bay (ZERO rail clipping!)
     n_blades: int = 5      # Full vendor charger/tool blade count (all pins passed through to Base PCB!)
-    pocket_x_mm: float = -18.0  # X center of clamped OEM terminal pocket (0.0 for centered Dyson bayonet)
+    pocket_x_mm: float = -18.0  # X center of clamped OEM terminal pocket
     has_rear_stop: bool = True
 
 
@@ -131,23 +131,6 @@ ADAPTER_SPECS: tuple[AdapterSpec, ...] = (
         pocket_l_mm=15.0,
         blade_span_mm=33.6,
         n_blades=8,  # B+, C1, C2, C3, C4, ID (unwired), TH, B-
-    ),
-    AdapterSpec(
-        slug="adapter_dyson_v6_v15",
-        vendor="Dyson V7/V8 Bayonet",
-        oem_mpn="967834-02",
-        deck_len_mm=90.0,
-        deck_width_mm=68.0,
-        rail_style="dyson_bayonet",
-        rail_outer_mm=46.0,
-        rail_inner_mm=33.0,
-        rail_gap_mm=16.0,
-        rail_tongue_mm=4.0,
-        pocket_w_mm=26.0,
-        pocket_l_mm=14.0,
-        blade_span_mm=18.0,
-        n_blades=2,  # B+, B-
-        pocket_x_mm=0.0,  # Centered inside 33x36 mm Dyson V7/V8 bayonet bore!
     ),
 )
 
@@ -310,34 +293,9 @@ def build_adapter_lower(spec: AdapterSpec) -> cq.Workplane:
     )
     shoe = shoe.union(baffle_floor).union(baffle_roof)
 
-    # Brand-Specific Researched Slide-Rail / Bayonet Interface on Bottom Face (-Z)!
+    # Brand-Specific Researched Slide-Rail Interface on Bottom Face (-Z)!
     rail_len = spec.deck_len_mm - 12.0
-    if spec.rail_style == "dyson_bayonet":
-        # Dedicated Dyson V7/V8 reinforced bayonet collar (33x36 mm bore inside 46x48 mm sleeve)
-        collar = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 16.0)
-            .center(0.0, 0.0)
-            .box(46.0, 48.0, 16.5, centered=(True, True, False))
-            .edges("|Z").fillet(4.0)
-        )
-        bore = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 16.5)
-            .center(0.0, 0.0)
-            .box(33.0, 36.0, 17.0, centered=(True, True, False))
-            .edges("|Z").fillet(2.5)
-        )
-        # Positive Dyson V7/V8 rear bayonet latch window
-        latch_win = (
-            cq.Workplane("XY")
-            .workplane(offset=z_bot - 11.0)
-            .center(21.5, 0.0)
-            .box(8.0, 12.0, 5.5, centered=(True, True, False))
-        )
-        shoe = shoe.union(collar).cut(bore).cut(latch_win)
-
-    elif spec.rail_style == "female_c":
+    if spec.rail_style == "female_c":
         # DeWalt 20V MAX XR / 60V FlexVolt INVERTED FEMALE C-CHANNEL RAILS (inward-facing lips!)
         # Slot opening between inward lips = 40.6 mm, outer channel = 46.6 mm, channel depth = 2.9 mm, lip = 3.1 mm
         wall_t = 5.0

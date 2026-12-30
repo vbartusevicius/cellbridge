@@ -92,7 +92,7 @@ def test_ina228_alert_cuts_an_overcurrent_pulse(delay):
 K_BUS = 0.50826            # INA228 VBUS pin / pack voltage, same constant as the firmware
 ADC_MULT = 31.48           # pack voltage / ESP32 ADC pin
 # mOhm the firmware subtracts per cartridge (wires, dock, fuse, copper, shunt); from fixture_mohm(), calibrate on the bench
-FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 106, "dewalt_20v_60v": 105, "dyson_v6_v15": 105}
+FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 106, "dewalt_20v_60v": 105}
 
 
 @pytest.mark.parametrize("brand", BRANDS)
@@ -136,9 +136,6 @@ def cells(brand, net, n):
 def test_cell_taps_scale_and_stay_inside_the_adc_range():
     r = cells("dewalt_20v_60v", "dw_c", 4).run(".op")
     assert [r.v(f"a_adc_c{i}")[-1] for i in range(1, 5)] == pytest.approx([4.2 * i * 27 / 227 for i in range(1, 5)], rel=0.01)
-    r = cells("dyson_v6_v15", "dys_c", 5).run(".op")
-    v = [r.v(f"a_dys_c{i}_sns")[-1] for i in range(1, 6)]
-    assert v == pytest.approx([4.2 * i * 27 / 227 for i in range(1, 6)], rel=0.01) and max(v) < 3.0
 
 
 def adapter(brand, *lines, mcu_on=True):
@@ -169,7 +166,6 @@ CONTACTS = {
     "milwaukee_m18": (21.0, ("mil_j1", "mil_j2")),
     "hikoki_multivolt": (42.0, ("hik_t", "hik_v", "hik_ls", "hik_ld")),
     "dewalt_20v_60v": (21.0, ("dw_c1", "dw_c2", "dw_c3", "dw_c4", "dw_th")),
-    "dyson_v6_v15": (25.2, ("dys_c1", "dys_c2", "dys_c3", "dys_c4", "dys_c5")),
 }
 NOT_MCU_IO = {"4", "5", "6"}  # supply, ground, reset
 RESISTOR_WATTS = {"R_0805_2012Metric": 0.125, "R_1206_3216Metric": 0.25, "R_2512_6332Metric": 2.0}
@@ -208,13 +204,6 @@ def test_hikoki_contacts_idle_high_and_read_both_levels(contact):
     assert r.v(f"a_hik_{contact}_rx")[-1] > 0.7 * 3.3
     r = adapter("hikoki_multivolt", "Vq1 a_hik_v_tx 0 DC 0", "Vq2 a_hik_ls_tx 0 DC 0", f"Rl a_hik_{contact} 0 100").run(".op")
     assert r.v(f"a_hik_{contact}_rx")[-1] < 0.3 * 3.3
-
-
-def test_dyson_cell_wire_cannot_carry_the_discharge_current():
-    """The pack's own switch sits in B-; the wire to its cells must not become a way around it."""
-    parts = Deck("dyson_v6_v15", only_adapter=True).boards["a_"].parts
-    on_the_wire = [ref for ref, q in parts.items() if "DYS_CELL_NEG" in q["p"].values()]
-    assert sorted(on_the_wire) == ["F1", "J2"] and parts["F1"]["v"] == "50mA_60V"
 
 
 # --- plugging things in ----------------------------------------------------------------------------------------------

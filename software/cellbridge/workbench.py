@@ -24,7 +24,6 @@ class VendorCapabilities:
     external_balancing: bool
     soft_lockout_reset: bool
     hv_60v_plus: bool
-    read_only_legal_guard: bool
 
 
 @dataclass(frozen=True)
@@ -98,7 +97,6 @@ def load_vendor_packs(directory: Path = VENDORS_DIR) -> dict[str, VendorPack]:
                 external_balancing=bool(caps["external_balancing"]),
                 soft_lockout_reset=bool(caps["soft_lockout_reset"]),
                 hv_60v_plus=bool(caps["hv_60v_plus"]),
-                read_only_legal_guard=bool(caps["read_only_legal_guard"]),
             ),
             notes=str(raw["notes"]),
         )
@@ -136,18 +134,11 @@ def evaluate_pack(vendor: VendorPack, snap: PackSnapshot) -> DiagnosticReport:
     hv_power_ok = (not vendor.capabilities.hv_60v_plus) or snap.external_24v_present
     reset_ok = (
         vendor.capabilities.soft_lockout_reset
-        and not vendor.capabilities.read_only_legal_guard
         and snap.soft_locked
         and snap.spread_mv <= 350
     )
     balance_ok = vendor.capabilities.external_balancing and hv_power_ok and snap.spread_mv >= 30
 
-    if vendor.capabilities.read_only_legal_guard:
-        return DiagnosticReport(
-            vendor.vendor_id, Verdict.YELLOW_ATTENTION, "READ-ONLY LEGAL DIAGNOSTIC MODE",
-            False, False, "Passive telemetry & load IR test only; Fleet/cloud lockouts are never bypassed.",
-            snap.pack_voltage_v, snap.spread_mv, snap.pack_ir_mohm,
-        )
     if reset_ok:
         return DiagnosticReport(
             vendor.vendor_id, Verdict.YELLOW_ATTENTION, "HEALTHY CELLS — SAFE SOFT-LOCKOUT RESET",

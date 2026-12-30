@@ -141,7 +141,7 @@ public:
         if (!counted() || !powered || len == 0) { return false; }
         if (addr7 == 0x56U) { return loaderWrite(data, len); }
         if (addr7 == 0x60U) { return app_running; }
-        if (addr7 >= 0x50U && addr7 <= 0x54U) {  // M24C02 page write [reg][4B]
+        if (addr7 >= 0x50U && addr7 <= 0x53U) {  // M24C02 page write [reg][4B]
             if (addr7 == strap_addr && len >= 5U && data[0] == 0x00U) {
                 eeprom_hdr[0] = data[1]; eeprom_hdr[1] = data[2];
                 eeprom_hdr[2] = data[3]; eeprom_hdr[3] = data[4];
@@ -161,7 +161,7 @@ public:
     bool writeRead(uint8_t addr7, const uint8_t* tx, std::size_t tx_len,
                    uint8_t* rx, std::size_t rx_len) override {
         if (!counted() || !powered) { return false; }
-        if (addr7 >= 0x50U && addr7 <= 0x54U) {
+        if (addr7 >= 0x50U && addr7 <= 0x53U) {
             // present but blank EEPROM: ACKs its strap addr, returns 0xFFs
             if (addr7 != strap_addr || tx_len != 1 || rx_len < 4) { return false; }
             if (!eeprom_read_ok) { return false; }

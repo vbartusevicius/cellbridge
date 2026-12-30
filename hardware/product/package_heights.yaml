@@ -13,7 +13,6 @@ BarrelJack_Horizontal: { body_max: 11.00, source: "CUI PJ-002AH drawing (11.0)" 
 D_SMB: { body_max: 2.45, source: "DO-214AA outline (2.45 max)" }
 D_SMC: { body_max: 2.62, source: "DO-214AB outline (2.62 max)" }
 ESP32-S3-WROOM-1: { body_max: 3.35, source: "Espressif module datasheet (3.2 +/- 0.15)" }
-Fuse_1206_3216Metric: { body_max: 1.10, source: "JK-nSMD datasheet p. 1, JK-nSMD005 (1.10 max)" }
 Fuse_1812_4532Metric: { body_max: 1.70, source: "Littelfuse 1812L (1.70 max)" }
 Fuse_2512_6332Metric: { body_max: 2.70, source: "JDT JFC2410 (2.7 max)" }
 JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical: { body_max: 3.00, source: "24 AWG silicone wires (1.6 mm) soldered into the holes and bent flat, docs/assembly.md" }

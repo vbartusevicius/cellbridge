@@ -240,12 +240,12 @@ def generate_stack_assembly_sheet() -> None:
 
 
 def generate_adapters_sheet() -> None:
-    """Render ALL 5 Brand Adapters FLIPPED VENDOR-SIDE UP (vendor blades & rails AT THE TOP!) + 6th Dock-Side Tile."""
+    """Render every brand adapter vendor side up, and one from its dock side."""
     canvas = Image.new("RGB", (1560, 1060), (241, 245, 249))
     _draw_header(
         canvas,
         "CellBridge Swappable Brand Adapters — True 3D Renders (Vendor-Specific Connection AT THE TOP)",
-        "Tiles 1-5 flipped VENDOR-SIDE UP to show rails and terminals | Tile 6 shows the dock side, the same on all five.",
+        "Vendor side up to show rails and terminals | The last tile shows the dock side, the same on all of them.",
     )
     draw = ImageDraw.Draw(canvas)
 
@@ -254,7 +254,6 @@ def generate_adapters_sheet() -> None:
         "adapter_milwaukee_m18": "Milwaukee 4931465347 (wired: B+, J1, J2, B-)",
         "adapter_hikoki_multivolt": "HiKOKI, part number not confirmed (wired: +, T, V, LS, LD, -)",
         "adapter_dewalt_20v_60v": "DeWalt N438683 (wired: B+, C1-C4, TH, B-; 20 V only)",
-        "adapter_dyson_v6_v15": "Dyson V7/V8 (wired: B+, B-; cell probe optional)",
     }
 
     tile_w, tile_h = 488, 456
@@ -281,9 +280,10 @@ def generate_adapters_sheet() -> None:
         canvas.paste(img, (x0 + 12, y0 + 58))
         draw.text((x0 + 16, y0 + tile_h - 24), f"Hardened 2L PCB: hardware/releases/evt-reva/{aspec.slug}/", fill=(71, 85, 105), font=_load_font(11))
 
-    # 6th Tile: Universal Base-Mating Side (+Z UP) with the guide posts and the 2x9 socket
-    x0 = 28 + 2 * (tile_w + 20)
-    y0 = 96 + 1 * (tile_h + 22)
+    # Last tile: base-mating side (+Z up) with the guide posts and the 2x9 socket
+    row, col = divmod(len(ADAPTER_SPECS), 3)
+    x0 = 28 + col * (tile_w + 20)
+    y0 = 96 + row * (tile_h + 22)
     mak_up, mak_lo = build_adapter_parts(ADAPTER_SPECS[0])
     items6 = [
         RenderItem(mak_up, COL_ADAPTER, spec=0.28),
@@ -292,10 +292,10 @@ def generate_adapters_sheet() -> None:
     ]
     img6 = render_shaded_3d(items6, tile_w - 24, tile_h - 90, azim_deg=-42.0, elev_deg=36.0, bg_rgb=(248, 250, 252))
     draw.rounded_rectangle([x0, y0, x0 + tile_w, y0 + tile_h], radius=12, fill=(248, 250, 252), outline=(2, 132, 199), width=2)
-    draw.text((x0 + 16, y0 + 12), "6. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
+    draw.text((x0 + 16, y0 + 12), f"{len(ADAPTER_SPECS) + 1}. UNIVERSAL BASE-MATING SIDE (+Z UP)", fill=(2, 132, 199), font=_load_font(15, bold=True))
     draw.text((x0 + 16, y0 + 34), "3 guide posts, 3 notches for the stops, 2x9 socket", fill=(15, 23, 42), font=_load_font(12, bold=True))
     canvas.paste(img6, (x0 + 12, y0 + 58))
-    draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on ALL 5 brand adapters!", fill=(2, 132, 199), font=_load_font(11, bold=True))
+    draw.text((x0 + 16, y0 + tile_h - 24), "Identical straight-down (-Z) interface on all brand adapters", fill=(2, 132, 199), font=_load_font(11, bold=True))
 
     _publish(canvas, "cellbridge_adapters_sheet", "CellBridge True 3D Brand Adapters Sheet (Vendor Side Up)")
 

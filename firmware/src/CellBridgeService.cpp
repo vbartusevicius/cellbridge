@@ -128,9 +128,6 @@ OperationResult CellBridgeService::inspectPack(PackTelemetry& out_telemetry, Ada
         last_pack_mv_ = out_telemetry.pack_voltage.value;
         last_pack_ms_ = now_ms;
     }
-    if (out_telemetry.output_off) {
-        return {true, gate.reason, 0, "Pack output off: operate its switch (V7/V8 also need the magnet)"};
-    }
     return {true, gate.reason, 0, gate.message};
 }
 
@@ -283,11 +280,6 @@ OperationResult CellBridgeService::executeWakePrecharge(uint32_t now_ms) {
         return insp;
     }
     const IBatteryProtocol* proto = registry_.find(adapter.vendor);
-    if (proto->capabilities().wake_bypasses_protection) {
-        stopWake(now_ms);
-        return {false, SafetyDenialReason::WakeBypassesPackProtection, 0,
-                "Wake refused: it would charge past the pack's protection"};
-    }
     const SafetyGateDecision gate = evalWakeBalance(
         telemetry, adapter, proto->capabilities(), now_ms);
     if (!gate.allowed) {

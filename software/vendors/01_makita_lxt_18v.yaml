@@ -9,5 +9,4 @@ capabilities:
   external_balancing: false
   soft_lockout_reset: true
   hv_60v_plus: false
-  read_only_legal_guard: false
 notes: "Supports HC908 & STM32 Star/'B' health-gated resets; Renesas F0513 & blown chemical fuses are flagged read-only."

@@ -277,7 +277,7 @@ def adapter_parts() -> dict:
 
 
 def test_adapter_real_parts_vs_shells(envelopes, adapter_parts) -> None:
-    """Every real part of all five adapter boards has 0 mm3 overlap with upper/lower shells."""
+    """Every real part of all adapter boards has 0 mm3 overlap with upper/lower shells."""
     clashes = []
     for aspec in ADAPTER_SPECS:
         slug = aspec.slug

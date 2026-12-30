@@ -5,7 +5,7 @@
 ## Quickstart (Docker-First — Zero Host Tool Dependencies)
 
 ```bash
-# 1. Rebuild & verify Rev B Base PCB + all 5 Smart-Edge Adapter PCBs (KiCad 10 + FastRoute + ngspice)
+# 1. Rebuild & verify Rev B Base PCB + all Smart-Edge Adapter PCBs (KiCad 10 + FastRoute + ngspice)
 docker compose run --rm -T -e JLC_LIVE=0 eda "board circuits && board release && python3 -m pytest hardware/tests -q"
 
 # 2. Rebuild & verify Compact IP54-Hardened Base + 5 Bolted Adapter Enclosures (CadQuery)
@@ -39,7 +39,6 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | Milwaukee M18 | ![Milwaukee M18, top](docs/images/adapter_milwaukee_m18-top.png) | ![Milwaukee M18, bottom](docs/images/adapter_milwaukee_m18-bottom.png) |
 | HiKOKI MultiVolt | ![HiKOKI MultiVolt, top](docs/images/adapter_hikoki_multivolt-top.png) | ![HiKOKI MultiVolt, bottom](docs/images/adapter_hikoki_multivolt-bottom.png) |
 | DeWalt 20V | ![DeWalt 20V, top](docs/images/adapter_dewalt_20v_60v-top.png) | ![DeWalt 20V, bottom](docs/images/adapter_dewalt_20v_60v-bottom.png) |
-| Dyson V6 / V7 / V8 | ![Dyson V6 / V7 / V8, top](docs/images/adapter_dyson_v6_v15-top.png) | ![Dyson V6 / V7 / V8, bottom](docs/images/adapter_dyson_v6_v15-bottom.png) |
 
 ---
 
@@ -61,7 +60,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 
 ---
 
-## Supported Ecosystems (10 Declarative Vendor Packs)
+## Supported Ecosystems (8 Declarative Vendor Packs)
 
 | Ecosystem | Voltage | Telemetry | External Balance | Soft-Lockout Reset | Honest Technical / Legal Notes |
 |---|---:|:---:|:---:|:---:|---|
@@ -72,15 +71,15 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 | **DeWalt 60V FlexVolt** | read as 20 V (5S) | As 20V MAX | As 20V MAX | N/A | The pack switches to 60 V only inside a 60 V tool, so here it shows its 20 V state |
 | **Bosch 18V Pro / Classic** | 18 V (5S) | Analog `C1–C4` | **Yes** (Classic) | No (ProCORE RO) | Cartridge-local 5S balance/sense |
 | **Makita XGT 40V** | 36–40 V (10S) | 9600 8E1 UART | No | Read-only (unverified) | Cartridge-local HV-clamped `TR` front end |
-| **Dyson V6 / V7 / V8** | 21.6 V (6S) | None: these packs have no data contact | No | No (OEM locked) | Voltage, plus cell voltages of an opened pack through six wires. The pack keeps its output off until its own switch is pressed. The terminal part is not selected yet. V10 to V15 are not supported |
 | **EGO 56V ARC** | 56 V (14S) | HV 1-Wire | No | Read-only | Future cartridge |
-| **Hilti Nuron B22** | 21.6 V (6S) | Future `STM32G0B1` CAN-FD/NFC | No | **NEVER (Legal Guard)** | Strictly read-only passive telemetry — zero Fleet lock bypass |
+
+**Not supported:** Dyson, because its packs give nothing worth reading, and Hilti, because no published source describes how its packs talk. See [why](docs/architecture/system-architecture.md#dyson-and-hilti).
 
 ---
 
 ## Digital Verification Status
 
-> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 5 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
+> **Stage Status:** `STAGE_1_PROTOTYPE_AND_VERIFICATION` — All EDA, CAD, Firmware, and Software suites run in the shared, pinned Docker images of `compose.yaml`. **Physical EVT-5 fabrication, real-pack bench measurements (`bench/results/`), caliper verification of the 4 OEM terminal blocks, and accredited EU CE (RED/EMC/EN 61010-1) testing have NOT yet been performed.**
 
 ## Repository Structure
 
@@ -93,7 +92,7 @@ docker compose run --rm -T eda "python3 -m pytest software/tests -q" && docker c
 │   ├── releases/evt-reva/               # Order files per board, enclosure, parts lists
 │   └── tests/                           # Schematic ERC, ngspice (70V + TLC555 trigger), DRC = 0 and JLCPCB pin-for-pin tests
 ├── mechanical/
-│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 5 Bolted Adapters
+│   ├── cad/                             # Compact 105x66x30 mm Base, 18P Blanking Plug, 4 Bolted Adapters
 │   ├── drawings/                        # Color-coded HLR SVG Engineering Sheets
 │   └── tests/                           # Fit, docking, screws, buttons, drawings
 ├── firmware/

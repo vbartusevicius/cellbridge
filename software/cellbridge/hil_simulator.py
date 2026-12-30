@@ -1,4 +1,4 @@
-"""Multi-Vendor Hardware-in-the-Loop (HIL) Battery Bench Simulator for all 10 vendor packs."""
+"""Multi-Vendor Hardware-in-the-Loop (HIL) Battery Bench Simulator for all vendor packs."""
 
 from __future__ import annotations
 

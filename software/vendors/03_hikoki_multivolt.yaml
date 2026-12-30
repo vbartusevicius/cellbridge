@@ -9,5 +9,4 @@ capabilities:
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: false
-  read_only_legal_guard: false
 notes: "Pack voltage only: the adapter has the T, V, LS and LD contacts, but no data exchange or reset is written yet."

@@ -1,6 +1,6 @@
 // Adapter cartridge firmware — one source tree, per-brand build:
 //   arm-none-eabi-g++ -DADAPTER_BRAND=<idx>  (0=makita 1=milwaukee 2=hikoki
-//   3=dewalt 4=dyson — index into kBrands[] in firmware/adapter/Brands.hpp)
+//   3=dewalt — index into kBrands[] in firmware/adapter/Brands.hpp)
 // Boot order (task requirement): EVERY power output off before anything else;
 // independent IWDG armed last; all outputs also off on I2C silence >500 ms and
 // on any CRC error (enforced inside AdapterCore).
@@ -23,7 +23,6 @@ static_assert(kBrandIdx < kBrandCount, "ADAPTER_BRAND index out of range");
 //     pull-up-only everywhere, see pins.h) ---
 constexpr apins::GpioRef kTapsDewalt[]  = {apins::P7, apins::P8, apins::P9, apins::P15};    // ADC_C1..4
 constexpr apins::GpioRef kBleedDewalt[] = {apins::P11, apins::P12, apins::P13, apins::P14}; // BLD_1..4
-constexpr apins::GpioRef kTapsDyson[]   = {apins::P9, apins::P14, apins::P11, apins::P12, apins::P13}; // C1,C2(pad14),C3..C5
 constexpr apins::GpioRef kDriversMakita[]    = {apins::P9};              // MAK_1W_TX
 constexpr apins::GpioRef kDriversMilwaukee[] = {apins::P9};              // MIL_TXD
 // HIK_V_TX, HIK_LS_TX. No code turns them on. Code that does must first see all four sense inputs (pads 7, 8, 12, 13)
@@ -35,7 +34,6 @@ constexpr BrandIo kIo[] = {
     /*milwaukee*/ {nullptr, 0, nullptr, 0, kDriversMilwaukee, 1, kUnused, kUnused, apins::P8 /*MIL_RXD*/},
     /*hikoki*/    {nullptr, 0, nullptr, 0, kDriversHikoki, 2, kUnused, kUnused, kUnused},
     /*dewalt*/    {kTapsDewalt, 4, kBleedDewalt, 4, nullptr, 0, apins::P16 /*DW_TH_SNS*/, apins::P17 /*DW_BP_SNS*/, kUnused},
-    /*dyson*/     {kTapsDyson, 5, nullptr, 0, nullptr, 0, kUnused, kUnused, kUnused},
 };
 static_assert(sizeof(kIo) / sizeof(kIo[0]) == kBrandCount);
 

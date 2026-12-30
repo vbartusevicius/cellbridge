@@ -56,8 +56,8 @@ SafetyGateDecision SafetyHealthGate::evaluateReset(const PackTelemetry& telemetr
                                                    const AdapterDescriptor& adapter,
                                                    const ProtocolCapabilities& caps,
                                                    bool hw_fault_latched) const noexcept {
-    if (caps.read_only_legal_guard || !caps.supports_soft_lockout_reset || telemetry.read_only_mcu_revision) {
-        return {false, SafetyDenialReason::ProtocolReadOnlyOrLegalBlock, "Read-only MCU or legal block"};
+    if (!caps.supports_soft_lockout_reset || telemetry.read_only_mcu_revision) {
+        return {false, SafetyDenialReason::ProtocolReadOnly, "This pack's lock cannot be reset"};
     }
     const SafetyGateDecision base = checkCommonElectricalBounds(telemetry, adapter, hw_fault_latched);
     if (!base.allowed) {
@@ -92,7 +92,7 @@ SafetyGateDecision SafetyHealthGate::evaluateWakeOrBalance(const PackTelemetry& 
         return {false, SafetyDenialReason::ExternalPowerRequiredForHv, "External 12-24V supply required for HV"};
     }
     if (!caps.supports_external_balancing || !adapter.has_cell_balance_taps) {
-        return {false, SafetyDenialReason::ProtocolReadOnlyOrLegalBlock, "Pack exposes no external balance taps"};
+        return {false, SafetyDenialReason::ProtocolReadOnly, "Pack exposes no external balance taps"};
     }
     return {true, SafetyDenialReason::Allowed, "Safe external balance permitted"};
 }

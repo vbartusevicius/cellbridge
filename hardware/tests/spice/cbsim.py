@@ -19,7 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 REL = ROOT / "hardware/releases/evt-reva"
 STACKUP = yaml.safe_load((ROOT / "hardware/product/spec.yaml").read_text(encoding="utf-8"))["mechanical"]["pcb_mm"]
-BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
+BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v")
 
 # Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
 BIAS = {"10uF 50V": 0.40, "22uF": 0.75, "10uF": 0.65}

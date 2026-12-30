@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRANDS_HPP = ROOT / "firmware" / "adapter" / "Brands.hpp"
 
 # Brand name -> Makefile target stem (matches the Makefile's BRANDS list order).
-BRAND_ORDER = ["makita", "milwaukee", "hikoki", "dewalt", "dyson"]
+BRAND_ORDER = ["makita", "milwaukee", "hikoki", "dewalt"]
 
 # Each kBrands row starts with brand::<Name>(...). Capture the brand enum name.
 _BRAND_RE = re.compile(r"brand::k([A-Za-z0-9_]+)\b")
@@ -66,9 +66,9 @@ def parse_versions() -> list[tuple[str, int]]:
 def _stem_for(brand_name: str) -> str:
     """Map a CamelCase brand enum name to the lowercase Makefile stem."""
     # kMakitaLxt -> makita, kMilwaukeeM18 -> milwaukee, kHikokiMultiVolt -> hikoki,
-    # kDewaltFlexVolt -> dewalt, kDysonV6V8 -> dyson.
+    # kDewaltFlexVolt -> dewalt.
     name = brand_name
-    for prefix in ("Makita", "Milwaukee", "Hikoki", "Dewalt", "Dyson"):
+    for prefix in ("Makita", "Milwaukee", "Hikoki", "Dewalt"):
         if name.startswith(prefix):
             return prefix.lower()
     raise RuntimeError(f"unknown brand name: {brand_name}")

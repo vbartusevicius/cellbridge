@@ -20,7 +20,7 @@ BUILD = ROOT / "hardware" / "build" / "revb" / "cellbridge_base"
 RELEASE = ROOT / "hardware" / "releases" / "evt-reva"
 REL = RELEASE / "cellbridge_base"
 PCB_PATH = REL / "cellbridge_base.kicad_pcb"
-ADAPTERS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "dyson_v6_v15")
+ADAPTERS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v")
 
 sys.path.insert(0, str(ROOT / "hardware" / "scripts"))
 import track_joints
@@ -191,35 +191,11 @@ def _adapter_board(slug: str) -> pcbnew.BOARD:
     return pcbnew.LoadBoard(str(p))
 
 
-def test_fix3_dyson_cell_tap_dividers() -> None:
-    """Each Dyson C1..C5 tap (up to ~21 V) needs 200k/27k divider + 10 nF at the STM32 pin."""
-    board = _adapter_board("dyson_v6_v15")
-    p2n, fps = _pad_nets(board), _fp_map(board)
-    for i, u1_pin in zip(range(1, 6), ("9", "14", "11", "12", "13")):
-        sns = p2n[("U1", u1_pin)]
-        assert sns == f"DYS_C{i}_SNS", f"U1 pin {u1_pin} must be on divider node, got {sns}"
-        # 200k top between raw tap and sense node
-        assert any(
-            fps[r].GetValue() == "200k 0.1%" and {p2n[(r, "1")], p2n[(r, "2")]} == {f"DYS_C{i}", sns}
-            for r in fps
-        ), f"DYS_C{i}: missing 200k top resistor"
-        # 27k bottom + 10nF at pin
-        assert any(
-            fps[r].GetValue() == "27k 0.1%" and {p2n[(r, "1")], p2n[(r, "2")]} == {sns, "SGND"}
-            for r in fps
-        ), f"DYS_C{i}: missing 27k bottom resistor"
-        assert any(
-            c.startswith("C") and {p2n[(c, "1")], p2n[(c, "2")]} == {sns, "SGND"}
-            for c in fps
-        ), f"DYS_C{i}: missing 10nF cap at STM32 pin"
-
-
 J2_WIRES = {
     "makita_lxt": ("MAK_1W", "MAK_STAR", "MAK_CHG_EN", "MAK_TH"),
     "milwaukee_m18": ("MIL_J1", "MIL_J2"),
     "hikoki_multivolt": ("HIK_T", "HIK_V", "HIK_LS", "HIK_LD"),
     "dewalt_20v_60v": ("DW_C1", "DW_C2", "DW_C3", "DW_C4", "DW_TH"),
-    "dyson_v6_v15": ("DYS_CELL_NEG", "DYS_C1", "DYS_C2", "DYS_C3", "DYS_C4", "DYS_C5"),
 }
 
 
@@ -231,7 +207,7 @@ def test_wire_holes_carry_the_contacts_in_order(slug: str) -> None:
 
 
 def test_all_cartridges_share_one_board_outline() -> None:
-    """One printed carrier fits all five."""
+    """One printed carrier fits all four."""
     outlines = {
         slug: sorted(
             tuple(round(pcbnew.ToMM(v), 2) for v in (*end, *start)) for end, start in (
@@ -294,7 +270,6 @@ def test_pa3_boot0_rom_bootloader_high_all_adapters() -> None:
         "milwaukee_m18": "PA3_PU",       # MIL_RXD moved to pad 8 (PA1)
         "hikoki_multivolt": "PA3_PU",
         "dewalt_20v_60v": "PA3_PU",      # ADC_C4 is on pad 15 (PB0/ADC_IN8)
-        "dyson_v6_v15": "PA3_PU",        # DYS_C2_SNS moved to pad 14 (PA7/ADC_IN7)
     }
     for slug, net10 in expected.items():
         board = _adapter_board(slug)
@@ -311,8 +286,6 @@ def test_pa3_boot0_rom_bootloader_high_all_adapters() -> None:
     # Moved-function checks
     board = _adapter_board("dewalt_20v_60v")
     assert _pad_nets(board)[("U1", "15")] == "ADC_C4", "dewalt: ADC_C4 must be on pad 15 (PB0/ADC_IN8)"
-    board = _adapter_board("dyson_v6_v15")
-    assert _pad_nets(board)[("U1", "14")] == "DYS_C2_SNS", "dyson: DYS_C2_SNS must be on pad 14 (PA7/ADC_IN7)"
     board = _adapter_board("milwaukee_m18")
     assert _pad_nets(board)[("U1", "8")] == "MIL_RXD", "milwaukee: MIL_RXD must be on pad 8 (PA1)"
 
@@ -477,13 +450,12 @@ def test_clean_silkscreen_labels_pad_lines_and_pin1_dots() -> None:
 
 
 def test_fix8_adapter_eeprom_brand_straps() -> None:
-    """M24C02 E0-E2 hard-strapped = brand ID on I2C 0x50..0x54 (0x56 = AN2606 ROM BL, never strapped)."""
+    """M24C02 E0-E2 hard-strapped = brand ID on I2C 0x50..0x53 (0x56 = AN2606 ROM BL, never strapped)."""
     expect = {  # brand -> (E0,E1,E2) straps; 1 = ADAPT_3V3
         "makita_lxt": (0, 0, 0),        # 0x50
         "milwaukee_m18": (1, 0, 0),     # 0x51
         "hikoki_multivolt": (0, 1, 0),  # 0x52
         "dewalt_20v_60v": (1, 1, 0),    # 0x53
-        "dyson_v6_v15": (0, 0, 1),      # 0x54
     }
     for slug, straps in expect.items():
         board = _adapter_board(slug)

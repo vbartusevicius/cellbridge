@@ -38,12 +38,6 @@ EXPECTED = {
         15: "ADC_C4", 16: "DW_TH_SNS", 17: "DW_BP_SNS",
         19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
     },
-    "dyson_v6_v15": {
-        1: "I2C_DOCK_SDA", 3: "ADAPT_INT_N", 4: "ADAPT_3V3", 5: "SGND",
-        6: "ADAPT_NRST", 9: "DYS_C1_SNS",
-        10: "PA3_PU", 11: "DYS_C3_SNS", 12: "DYS_C4_SNS", 13: "DYS_C5_SNS",
-        14: "DYS_C2_SNS", 19: "ADAPT_BOOT0", 20: "I2C_DOCK_SCL",
-    },
 }
 
 # Firmware pads used per brand: all P<pad> refs in main.cpp's per-brand kIo

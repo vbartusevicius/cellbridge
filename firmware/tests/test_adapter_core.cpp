@@ -1,5 +1,5 @@
 // Tests for the shared adapter-cartridge core (same code runs on STM32G031).
-// Covers: register protocol CRC-8, ADC scaling (DeWalt and Dyson 227/27),
+// Covers: register protocol CRC-8, ADC scaling (DeWalt 227/27),
 // bleed limits, length of a vendor exchange, I2C-silence failsafe, CRC-error
 // safe state, and an exhaustive random fuzz of malformed write frames.
 #include "../adapter/AdapterCore.hpp"
@@ -57,31 +57,19 @@ void testIdentityAllBrands() {
     CHECK(strapBrandCode(0x51) == brand::kMilwaukeeM18);
     CHECK(strapBrandCode(0x52) == brand::kHikokiMultiVolt);
     CHECK(strapBrandCode(0x53) == brand::kDewaltFlexVolt);
-    CHECK(strapBrandCode(0x54) == brand::kDysonV6V8);
+    CHECK(strapBrandCode(0x54) == 0);
     CHECK(strapBrandCode(0x56) == 0);  // 0x56 is ROM bootloader, never a strap
 }
 
 void testAdcScaling() {
-    // Dyson: 200k/27k divider -> cell_mv = pin_mv * 227/27 (~2.50 V @ 21 V)
-    {
-        const BrandConfig* cfg = findBrand(brand::kDysonV6V8);
-        FakeHal hal; hal.tap_mv[0] = 2500;
-        AdapterCore core(*cfg, hal);
-        uint8_t out[24]{};
-        CHECK(core.onRead(reg::kTelemetry, out, sizeof(out)) == 20);
-        const uint16_t cell = static_cast<uint16_t>(out[1] | (out[2] << 8));
-        CHECK(cell == 2500U * 227U / 27U);  // ~21018 mV
-    }
-    // DeWalt: the same divider
-    {
-        const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
-        FakeHal hal; hal.tap_mv[2] = 1000;
-        AdapterCore core(*cfg, hal);
-        uint8_t out[24]{};
-        CHECK(core.onRead(reg::kTelemetry, out, sizeof(out)) == 20);
-        const uint16_t cell = static_cast<uint16_t>(out[1 + 4] | (out[2 + 4] << 8));
-        CHECK(cell == 1000U * 227U / 27U);
-    }
+    // DeWalt: 200k/27k divider -> tap_mv = pin_mv * 227/27
+    const BrandConfig* cfg = findBrand(brand::kDewaltFlexVolt);
+    FakeHal hal; hal.tap_mv[2] = 1000;
+    AdapterCore core(*cfg, hal);
+    uint8_t out[24]{};
+    CHECK(core.onRead(reg::kTelemetry, out, sizeof(out)) == 20);
+    const uint16_t tap = static_cast<uint16_t>(out[1 + 4] | (out[2 + 4] << 8));
+    CHECK(tap == 1000U * 227U / 27U);
 }
 
 void testBleedMaxOnTime() {
@@ -254,7 +242,7 @@ void testVendorExchangeEnds() {
 
 void testOnlyWrittenLinesAcceptAPoll() {
     const auto poll = frame(reg::kServiceOp, {svc::kVendorTelemetry, 0x00});
-    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt, brand::kDysonV6V8}) {
+    for (const uint8_t code : {brand::kHikokiMultiVolt, brand::kDewaltFlexVolt}) {
         FakeHal hal;
         AdapterCore core(*findBrand(code), hal);
         CHECK(!core.onWrite(poll.data(), poll.size()) && !hal.line_driven);

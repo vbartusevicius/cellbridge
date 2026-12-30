@@ -9,5 +9,4 @@ capabilities:
   external_balancing: false
   soft_lockout_reset: false
   hv_60v_plus: false
-  read_only_legal_guard: false
 notes: "Pack voltage only: the adapter has the J1/J2 serial line, but no data exchange is written yet. J2 stays low outside an exchange, a pack counts J2 held high as a charge."

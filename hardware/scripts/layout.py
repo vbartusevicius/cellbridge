@@ -34,7 +34,7 @@ MODEL_BY_FOOTPRINT = {
     "LED_SK6805-EC20_2.0x2.0mm": "LED_SK6805-EC20",
     "SW_Push_1P1T_XKB_TS-1187A": "Button_TS-1187A",
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "USB_C_TYPE-C-31-M-12",
-    **{f"JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical": f"Wires_24AWG_x{n}" for n in (2, 4, 5, 6)},
+    **{f"JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical": f"Wires_24AWG_x{n}" for n in (2, 4, 5)},
 }
 # KiCad's footprint names a file that its model library does not have
 STOCK_MODEL_BY_FOOTPRINT = {

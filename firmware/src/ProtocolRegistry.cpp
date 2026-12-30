@@ -49,7 +49,7 @@ public:
     VendorId vendorId() const noexcept override { return VendorId::MakitaLxt18V; }
     std::string_view name() const noexcept override { return "Makita LXT 18V"; }
     ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, true, false, false};
+        return {true, false, true, false};
     }
     bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
         constexpr uint8_t kCmd[2] = {0xCC, 0xD7};
@@ -87,7 +87,7 @@ public:
     VendorId vendorId() const noexcept final { return vendor_; }
     std::string_view name() const noexcept final { return name_; }
     ProtocolCapabilities capabilities() const noexcept final { return caps_; }
-    bool readTelemetry(ICommsBusHal&, IPowerStageHal& pwr, PackTelemetry& out) const override {
+    bool readTelemetry(ICommsBusHal&, IPowerStageHal& pwr, PackTelemetry& out) const final {
         populateStandardTelemetry(nullptr, 0U, vendor_, model_hint_, pwr, out);
         return true;
     }
@@ -107,7 +107,7 @@ class DewaltProtocol final : public MeasuredPackProtocol {
 public:
     DewaltProtocol() noexcept
         : MeasuredPackProtocol(VendorId::DewaltXrFlexVolt, "DeWalt 20V MAX", "5S via C1-C4",
-                               {false, true, false, false, false}) {}
+                               {false, true, false, false}) {}
 
     // The bleed at tap n loads cells 1 to n together, so it may only run while all of them are high.
     uint8_t computeBalanceMask(const PackTelemetry& telemetry, Millivolts threshold_mv) const noexcept override {
@@ -121,29 +121,13 @@ public:
     }
 };
 
-// 7. Dyson V6/V7/V8 (6S). The pack switches its own output, so a current from outside would charge the cells past the
-// protection of the pack.
-class DysonProtocol final : public MeasuredPackProtocol {
-public:
-    DysonProtocol() noexcept
-        : MeasuredPackProtocol(VendorId::DysonV6ToV8, "Dyson V6/V7/V8", "Dyson-6S",
-                               {false, false, false, false, false, true}) {}
-
-    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
-        constexpr Millivolts kOutputOffBelow{3000};  // 0.5 V per cell: no pack with cells left is that low
-        const bool ok = MeasuredPackProtocol::readTelemetry(bus, pwr, out);
-        out.output_off = out.pack_voltage_known && out.pack_voltage < kOutputOffBelow;
-        return ok;
-    }
-};
-
 // 5. Bosch 18V Professional / Classic (C1-C4 external balancing)
 class BoschProProtocol final : public IBatteryProtocol {
 public:
     VendorId vendorId() const noexcept override { return VendorId::BoschPro18V; }
     std::string_view name() const noexcept override { return "Bosch 18V Pro"; }
     ProtocolCapabilities capabilities() const noexcept override {
-        return {false, true, false, false, false};
+        return {false, true, false, false};
     }
     bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
         constexpr uint8_t kTapReq[2] = {0xB5, 0x05};
@@ -166,7 +150,7 @@ public:
     VendorId vendorId() const noexcept override { return VendorId::MakitaXgt40V; }
     std::string_view name() const noexcept override { return "Makita XGT 40V"; }
     ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, false, true, false};
+        return {true, false, false, true};
     }
     bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
         constexpr uint8_t kReq[2] = {0xA5, 0x10};
@@ -192,7 +176,7 @@ public:
     VendorId vendorId() const noexcept override { return VendorId::Ego56V; }
     std::string_view name() const noexcept override { return "EGO 56V ARC"; }
     ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, false, true, false};
+        return {true, false, false, true};
     }
     bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
         constexpr uint8_t kReq[2] = {0xE6, 0x01};
@@ -209,39 +193,6 @@ public:
     bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
 };
 
-// 9. Hilti Nuron B22 — STRICTLY READ-ONLY Passive CAN-FD Telemetry (Legal Compliance Guard!)
-class HiltiNuronReadOnlyProtocol final : public IBatteryProtocol {
-public:
-    VendorId vendorId() const noexcept override { return VendorId::HiltiNuronReadOnly; }
-    std::string_view name() const noexcept override { return "Hilti Nuron (RO)"; }
-    ProtocolCapabilities capabilities() const noexcept override {
-        return {true, false, false, false, true};  // read_only_legal_guard = TRUE
-    }
-    bool readTelemetry(ICommsBusHal& bus, IPowerStageHal& pwr, PackTelemetry& out) const override {
-        uint32_t can_id = 0;
-        uint8_t frame[8]{};
-        uint8_t len = 0;
-        if (!bus.canFdReceivePassive(can_id, frame, len) || len < 6) {
-            return false;
-        }
-        out = PackTelemetry{};
-        out.vendor = vendorId();
-        out.model_hint = "B22-Nuron-RO";
-        const Millivolts pv = pwr.readPackVoltage();
-        out.pack_voltage = pv;
-        out.pack_voltage_known = (pv.value >= 0);
-        // CAN-FD carries pack-level voltage only: per-cell values are NOT
-        // derivable — cells_known stays false and the gate refuses.
-        out.cell_count = 6;
-        out.read_only_mcu_revision = true;
-        out.soft_locked = (frame[0] & 0x01U) != 0U;
-        return true;
-    }
-    std::size_t readEepromImage(ICommsBusHal&, uint8_t*, std::size_t) const override { return 0; }
-    bool writeSoftLockoutReset(ICommsBusHal&) const override { return false; }  // NEVER unlocked!
-    bool restoreEepromImage(ICommsBusHal&, const uint8_t*, std::size_t) const override { return false; }
-};
-
 // Stateless singleton protocol instances (zero dynamic allocation, zero mutable state)
 const MakitaLxtProtocol kMakitaLxt{};
 const MeasuredPackProtocol kMilwaukeeM18{VendorId::MilwaukeeM18, "Milwaukee M18", "M18", {}};
@@ -249,9 +200,7 @@ const MeasuredPackProtocol kHikoki{VendorId::HikokiMultiVolt, "HiKOKI MultiVolt"
 const DewaltProtocol kDewalt{};
 const BoschProProtocol kBosch{};
 const MakitaXgt40vProtocol kMakitaXgt{};
-const DysonProtocol kDyson{};
 const Ego56vProtocol kEgo56v{};
-const HiltiNuronReadOnlyProtocol kHiltiNuronRo{};
 
 }  // namespace
 
@@ -285,9 +234,7 @@ void ProtocolRegistry::registerDefaultProtocols(ProtocolRegistry& registry) noex
     registry.registerProtocol(kDewalt);
     registry.registerProtocol(kBosch);
     registry.registerProtocol(kMakitaXgt);
-    registry.registerProtocol(kDyson);
     registry.registerProtocol(kEgo56v);
-    registry.registerProtocol(kHiltiNuronRo);
 }
 
 }  // namespace cellbridge

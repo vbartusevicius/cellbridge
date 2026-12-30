@@ -3,7 +3,7 @@
 Probes the real CadQuery solids (not formulas) to extract:
   - dock pin engagement and plastic gap
   - plunger-to-switch gap for all three buttons
-  - screw-hole axis offset to pilot bore for base, display, all 5 adapters
+  - screw-hole axis offset to pilot bore for base, display, all adapters
   - USB and DC plug face-to-connector distance
   - wire depth under the adapter PCBs
   - proof that no opening leads from dock bay into PCB cavity except dock aperture
@@ -100,7 +100,7 @@ def measure_plunger_gaps(base_parts):
 
 
 def measure_screw_axes(base_parts, envelopes):
-    """Screw-hole axis offset to pilot bore for base, display, and all 5 adapters."""
+    """Screw-hole axis offset to pilot bore for base, display, and all adapters."""
     results = {}
     # Display screws: 4x M2 posts at X=-46.8/+18.5, Y=+/-18.86
     # LCD_SCREW_PX = 65.30, LCD_SCREW_PY = 37.72
@@ -232,7 +232,7 @@ def measure_wire_depth(envelopes):
     """Wire depth under the adapter PCBs."""
     results = {}
     for brand in ("makita_lxt", "milwaukee_m18", "hikoki_multivolt",
-                   "dewalt_20v_60v", "dyson_v6_v15"):
+                   "dewalt_20v_60v"):
         board = envelopes["boards"][brand]
         # Find solder wire parts (P1, P2) on the bottom side
         wire_parts = [p for p in board["parts"] if "SolderWire" in p.get("footprint", "")]
