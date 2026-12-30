@@ -26,6 +26,7 @@ placement:
     - { part: R6, to: U1, max: 10.0 }
     - { part: R7, to: U1, max: 10.0 }
     - { part: D3, to: R8, max: 4.0 }
+    - { part: R9, to: Q1, max: 6.0 }
 
 wire_names:
   - { text: "B+", side: F, x: -18.5, y: 9.7, size: 1.4 }

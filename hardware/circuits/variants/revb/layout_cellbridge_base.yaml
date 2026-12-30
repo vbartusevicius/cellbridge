@@ -13,7 +13,7 @@ placement:
   front_max_height: 17.8   # top of the board Z = 10.0 mm, inside of the lid Z = 27.8 mm (mechanical/cad/enclosure.py)
   back_max_height: 8.5   # the dock header reaches the bottom plane of the case, 8.4 mm below the board
   keepouts:
-    - { name: antenna, x0: -34.0, y0: -27.0, x1: -9.0, y1: -20.2, side: both }
+    - { name: antenna, x0: -34.0, y0: -27.0, x1: -6.0, y1: -20.0, side: both }   # no copper either: rule area ANTENNA
     # Sockets of the adapter's three guide posts, on the walls of the dock bay
     - { name: post, x0: 26.5, y0: -24.1, x1: 34.1, y1: -16.5, side: back }
     - { name: post, x0: 26.5, y0: 16.5, x1: 34.1, y1: 24.1, side: back }
@@ -50,6 +50,8 @@ placement:
     - { part: C35, to: Q6, max: 6.0 }
     - { part: C15, to: U7, max: 2.5 }
     - { part: R39, to: U7, max: 6.0 }    # shunt sense lines
+    - { part: R72, to: U7, max: 8.0 }
+    - { part: R72, to: R39, max: 2.0, net: GND }    # INA228 datasheet: sense lines start at the shunt
     - { part: U8, to: J1, max: 8.0 }
     - { part: C14, to: J1, max: 8.0 }
     - { part: FB1, to: J2, max: 6.0 }

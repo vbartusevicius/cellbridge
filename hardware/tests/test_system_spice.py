@@ -94,7 +94,7 @@ def test_ina228_alert_cuts_an_overcurrent_pulse(delay):
 K_BUS = 0.50826            # INA228 VBUS pin / pack voltage, same constant as the firmware
 ADC_MULT = 31.48           # pack voltage / ESP32 ADC pin
 # mOhm the firmware subtracts per cartridge (wires, dock, fuse, copper, shunt); from fixture_mohm(), calibrate on the bench
-FIXTURE_MOHM = {"makita_lxt": 108, "milwaukee_m18": 108, "hikoki_multivolt": 122, "dewalt_20v_60v": 128, "dyson_v6_v15": 121}
+FIXTURE_MOHM = {"makita_lxt": 105, "milwaukee_m18": 105, "hikoki_multivolt": 120, "dewalt_20v_60v": 125, "dyson_v6_v15": 119}
 
 
 @pytest.mark.parametrize("brand", BRANDS)
@@ -104,10 +104,9 @@ def test_fixture_resistance_constant_matches_the_released_copper(brand):
 
 def test_shunt_is_sensed_at_its_own_pads():
     """The load current must not share copper with the INA228 sense lines: 1 mOhm would be a 10 % error on 10 mOhm."""
-    for net, start, pad, sense in (("PACK_NEG", ("J1", {"6", "7", "8"}), ("R39", {"1"}), ("U7", "9")),
-                                   ("GND", ("Q2", {"3"}), ("R39", {"2"}), ("U7", "10"))):
-        shared = copper_r(None, net, start, pad) - copper_r(None, net, start, pad, probe=sense)
-        assert shared < 0.2e-3, f"{net}: {shared * 1e3:.1f} mOhm of load copper in the shunt reading"
+    path = ("PACK_NEG", ("J1", {"6", "7", "8"}), ("R39", {"1"}))
+    shared = copper_r(None, *path) - copper_r(None, *path, probe=("U7", "9"))
+    assert shared < 0.2e-3, f"{shared * 1e3:.1f} mOhm of load copper in the shunt reading"
 
 
 @pytest.mark.parametrize("brand,volts", [("makita_lxt", 18), ("makita_lxt", 12.5), ("dewalt_20v_60v", 54)])

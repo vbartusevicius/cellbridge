@@ -20,6 +20,8 @@ def build() -> None:
     )
     fet_2n7002("Q1", gate="MAK_1W_TX", source="SGND", drain="MAK_1W")
     res("R1", "4.7k", "ADAPT_3V3", "MAK_1W")
+    # The ROM bootloader pulls PA2 up (AN2606) and a blank MCU leaves it open
+    res("R9", "10k", "MAK_1W_TX", "SGND")
     # A slipped wire puts 21 V on a contact: 4.7k then takes 60 mW and lets 3.6 mA into the clamp
     for series, clamp, contact in (("R4", "DZ1", "MAK_1W"), ("R6", "DZ2", "MAK_STAR"), ("R7", "DZ3", "MAK_CHG_EN")):
         pin = f"{contact}_RX" if contact == "MAK_1W" else f"{contact}_MCU"

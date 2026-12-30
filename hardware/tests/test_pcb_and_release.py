@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import itertools
 import json
 import math
 import subprocess
@@ -158,7 +159,9 @@ def test_fix1_pulse_fet_source_ina226_inputs_and_kelvin_shunt() -> None:
     assert p2n[("Q2", "3")] == "GND", f"Q2 source must be on GND, got {p2n[('Q2', '3')]}"
     assert p2n[("Q2", "2")] == "LOAD_SW_NODE"
     # INA228 (U7): IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads positive
-    assert p2n[("U7", "10")] == "GND", f"INA228 IN+ must be GND, got {p2n[('U7', '10')]}"
+    assert p2n[("U7", "10")] == "SHUNT_SENSE_P" and {p2n[("R72", "1")], p2n[("R72", "2")]} == {"GND", "SHUNT_SENSE_P"}
+    taps = [next(p for p in fps[ref].Pads() if p.GetNetname() == "GND").GetPosition() for ref in ("R39", "R72")]
+    assert pcbnew.ToMM((taps[0] - taps[1]).EuclideanNorm()) < 4.0, "the sense line must start at the shunt"
     assert p2n[("U7", "9")] == "PACK_NEG", f"INA228 IN- must be PACK_NEG, got {p2n[('U7', '9')]}"
     assert p2n[("U7", "8")] == "HV_DIV_MID" and fps["U7"].GetValue() == "INA228AIDGSR"  # 85 V bus input on the pack divider
     # R39 Kelvin shunt spans PACK_NEG <-> GND
@@ -380,6 +383,17 @@ def test_schematic_to_copper_pad_parity_zero_silent_drops() -> None:
                 continue
             assert p in fp_pads, f"SILENT PIN DROP on {ref} ({fp.GetFPIDAsString()}): pin '{p}' missing from footprint!"
             assert fp_pads[p] == expected_net, f"Copper net mismatch on {ref}.{p}: expected {expected_net}, got {fp_pads[p]}"
+
+
+def test_no_copper_around_the_antenna() -> None:
+    """The ground pour once filled three layers under the ESP32's antenna; DRC only knows the ban, not the antenna."""
+    board = pcbnew.LoadBoard(str(PCB_PATH))
+    centre = board.FindFootprintByReference("U1").GetPosition()
+    pours = [z for z in board.Zones() if not z.GetIsRuleArea()]
+    for layer in board.GetEnabledLayers().CuStack():
+        for dx, dy in itertools.product(range(-9, 10), range(-13, -6)):  # 18 x 6.6 mm, datasheet v1.8 p. 27
+            at = centre + pcbnew.VECTOR2I_MM(dx, dy)
+            assert not any(z.IsOnLayer(layer) and z.HitTestFilledArea(layer, at) for z in pours), (board.GetLayerName(layer), dx, dy)
 
 
 def test_makita_wire_names_stand_at_their_holes() -> None:

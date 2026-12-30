@@ -889,6 +889,46 @@
       },
       "has_board_cutout": false
     },
+    "C17477": {
+      "record": {
+        "componentModelEn": "0805W8F0000T5E",
+        "componentBrandEn": "UNI-ROYAL(Uniroyal Elec)",
+        "componentSpecificationEn": "0805",
+        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010216_UNI-ROYAL-Uniroyal-Elec-0805W8F0000T5E_C17477.pdf",
+        "componentLibraryType": "base",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Resistance",
+            "component_code": "C17477",
+            "attribute_value_name": "0Ω"
+          },
+          {
+            "attribute_name_en": "Operating Temperature",
+            "component_code": "C17477",
+            "attribute_value_name": "-55℃~+155℃"
+          }
+        ]
+      },
+      "footprint": "R0805",
+      "pads": [
+        [
+          "2",
+          0.9999979999999742,
+          -0.0
+        ],
+        [
+          "1",
+          -0.9999979999999742,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "2": "2",
+        "1": "1"
+      },
+      "has_board_cutout": false
+    },
     "C17513": {
       "record": {
         "componentModelEn": "0805W8F1001T5E",

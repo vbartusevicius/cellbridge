@@ -92,7 +92,7 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     assert comps["U4"].value in ("MD25Q128SIG", "W25Q128JVSIQ"), f"U4 must be 16MB JEDEC SPI NOR: {comps['U4'].value}"
     assert pin_to_net[("U4", "1")] == "FLASH_NCS"
     # INA228 swapped inputs: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge reads positive
-    assert pin_to_net[("U7", "10")] == "GND"
+    assert pin_to_net[("U7", "10")] == "SHUNT_SENSE_P"  # GND at the shunt, through R72
     assert pin_to_net[("U7", "8")] == "HV_DIV_MID"
     assert pin_to_net[("U7", "9")] == "PACK_NEG"
     # Pulse FET source on GND so pulse current traverses the R39 shunt
@@ -148,7 +148,7 @@ def test_ngspice_75v_front_end_ne555_25ms_guard_and_adc_ladder() -> None:
     # Q2 source on GND, drain on LOAD_SW_NODE (pulse current traverses the shunt)
     assert p2n[("Q2", "3")] == "GND" and p2n[("Q2", "2")] == "LOAD_SW_NODE"
     # INA228 orientation: IN+ on GND, IN- on PACK_NEG
-    assert p2n[("U7", "10")] == "GND" and p2n[("U7", "9")] == "PACK_NEG"
+    assert p2n[("U7", "10")] == "SHUNT_SENSE_P" and p2n[("U7", "9")] == "PACK_NEG"
     # Monostable RC from the netlist (R28, C20)
     r_t = _ohm(comps["R28"].value)
     c_t = _ohm(comps["C20"].value)

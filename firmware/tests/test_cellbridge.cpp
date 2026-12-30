@@ -669,13 +669,13 @@ void testPulseIrHealthGateAndCooldown() {
     primePackSample(svc, 500U);
 
     // First shot passes the health gate and fires the ~5.2 ms hardware-capped pulse.
-    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 121 mOhm).
-    // R_total = 50 + 121 = 171 mOhm. I = 18/37.737 = 0.4770 A. V_shunt = 4770 µV.
-    // dV_pack = 0.4770*0.171 = 81.57 mV = 81570 µV.
-    // dV_bus = 81570*0.50826 = 41459 µV. bus_during = 9148680-41459 = 9107221.
+    // Simulate a 50 mOhm Dyson pack at 18 V (fixture = 119 mOhm).
+    // R_total = 50 + 119 = 169 mOhm. I = 18/37.735 = 0.4770 A. V_shunt = 4770 µV.
+    // dV_pack = 0.4770*0.169 = 80.61 mV = 80613 µV.
+    // dV_bus = 80613*0.50826 = 40972 µV. bus_during = 9148680-40972 = 9107708.
     pwr.pulse_raw_set = true;
     pwr.pulse_raw.bus_before_uv = 9148680;
-    pwr.pulse_raw.bus_during_uv = 9107221;
+    pwr.pulse_raw.bus_during_uv = 9107708;
     pwr.pulse_raw.shunt_during_uv = 4770;
     pwr.pulse_raw.rail_drift_mv = 2;
     pwr.pulse_raw.alert_tripped = false;

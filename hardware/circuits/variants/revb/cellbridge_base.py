@@ -281,7 +281,7 @@ def _buck_5v() -> None:
         "TPS54360BDDAR",
         "U2",
         "TPS54360BDDAR",
-        "Package_SO:TI_SO-PowerPAD-8",
+        "Package_SO:TI_SO-PowerPAD-8_ThermalVias",
         [
             ("1", "BOOT"),
             ("2", "VIN"),
@@ -648,6 +648,8 @@ def _pack_front_end() -> None:
     )
     diode("D4", "SMCJ70CA", anode="GND", cathode="PACK_POS", lcsc="C438223", mfr="Shandong Jingdao", footprint="Diode_SMD:D_SMC")
     res("R39", "10m 1%", "PACK_NEG", "GND", pkg="2512")
+    # Beside R39.2: without its own line U7 would also read the drop in the ground plane, 7 % of the shunt's
+    res("R72", "0R", "GND", "SHUNT_SENSE_P")
 
     # U7 — INA228 on dedicated INTERNAL I2C0 (isolated from external 18P dock I2C1!)
     # INA228AIDGSR (SLYS021): INA228 pinout and address, 20-bit, 85 V bus input. It reads the pack drop during the
@@ -683,12 +685,12 @@ def _pack_front_end() -> None:
             "5": "I2C0_SCL",
             "6": "P3V3_MAIN",
             "7": "GND",
-            # Kelvin sense across R39: IN+ (10) = GND, IN- (9) = PACK_NEG -> discharge current reads
+            # Kelvin sense across R39: IN+ (10) = GND through R72, IN- (9) = PACK_NEG -> discharge current reads
             # POSITIVE (shunt current flows GND->PACK_NEG), charge/wake reads negative so the SOL alert
             # can kill the pulse. VBUS (8) sits on the pack divider tap: 38 V at 75 V pack, 85 V max.
             "8": "HV_DIV_MID",
             "9": "PACK_NEG",
-            "10": "GND",
+            "10": "SHUNT_SENSE_P",
         },
     )
     cap("C15", "100nF", "P3V3_MAIN", "GND")

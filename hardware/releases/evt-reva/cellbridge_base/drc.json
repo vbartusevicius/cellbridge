@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-30T08:52:23",
+    "date": "2026-12-30T10:42:18",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -62,21 +62,6 @@
             ],
             "severity": "warning",
             "type": "lib_footprint_issues"
-        },
-        {
-            "description": "Footprint 'TI_SO-PowerPAD-8' does not match copy in library 'Package_SO'",
-            "items": [
-                {
-                    "description": "Footprint U2",
-                    "pos": {
-                        "x": 11.6823,
-                        "y": 19.1684
-                    },
-                    "uuid": "061ba348-8158-4a7b-85b3-71cef9e16d18"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_mismatch"
         },
         {
             "description": "Footprint 'D_SMA' does not match copy in library 'Diode_SMD'",
@@ -219,10 +204,25 @@
                 {
                     "description": "Footprint R70",
                     "pos": {
-                        "x": 1.8177,
-                        "y": -22.66
+                        "x": 3.904999,
+                        "y": -22.675
                     },
                     "uuid": "345ecf0b-1abd-4884-8b1d-587519a9cd87"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'TI_SO-PowerPAD-8_ThermalVias' does not match copy in library 'Package_SO'",
+            "items": [
+                {
+                    "description": "Footprint U2",
+                    "pos": {
+                        "x": 11.6823,
+                        "y": 19.1684
+                    },
+                    "uuid": "3bf40548-52cb-4d47-8ea6-b8e3e6eaccb3"
                 }
             ],
             "severity": "warning",
@@ -399,8 +399,8 @@
                 {
                     "description": "Footprint R37",
                     "pos": {
-                        "x": -4.1482,
-                        "y": -24.5697
+                        "x": -4.015,
+                        "y": -22.675
                     },
                     "uuid": "5c421891-3e20-4dc1-a2f3-99d38cf0981a"
                 }
@@ -564,8 +564,8 @@
                 {
                     "description": "Footprint R68",
                     "pos": {
-                        "x": 11.7838,
-                        "y": -21.961
+                        "x": 13.745,
+                        "y": -21.965
                     },
                     "uuid": "95282f91-b9bb-4fed-9da9-3c9c441b5383"
                 }
@@ -594,8 +594,8 @@
                 {
                     "description": "Footprint R69",
                     "pos": {
-                        "x": 5.8726,
-                        "y": -22.67
+                        "x": 7.864999,
+                        "y": -22.675
                     },
                     "uuid": "9aab9e25-15ac-46e9-b43e-4d820f429bda"
                 }
@@ -759,8 +759,8 @@
                 {
                     "description": "Footprint R35",
                     "pos": {
-                        "x": -4.4486,
-                        "y": -20.559
+                        "x": -0.055,
+                        "y": -22.675
                     },
                     "uuid": "b8596fff-19d4-4e5a-a43d-54163a443d66"
                 }
@@ -1585,7 +1585,7 @@
                     "description": "Footprint C7",
                     "pos": {
                         "x": 10.6983,
-                        "y": 17.2515
+                        "y": 15.75
                     },
                     "uuid": "7cb3f2ad-7f51-47c9-a174-ad33eb89b0fe"
                 }
@@ -2229,10 +2229,25 @@
                 {
                     "description": "Footprint Q4",
                     "pos": {
-                        "x": -4.9364,
-                        "y": -20.7409
+                        "x": -3.975,
+                        "y": -20.745
                     },
                     "uuid": "edf00b2d-4ab0-45b6-865a-b4f716944cbd"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'R_0805_2012Metric' does not match copy in library 'Resistor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint R72",
+                    "pos": {
+                        "x": -4.3,
+                        "y": -12.7
+                    },
+                    "uuid": "f615f8cb-dd0e-469d-983c-3c837fdc5fb7"
                 }
             ],
             "severity": "warning",

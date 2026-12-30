@@ -37,6 +37,10 @@ MODEL_BY_FOOTPRINT = {
     "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "USB_C_TYPE-C-31-M-12",
     **{f"JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical": f"Wires_24AWG_x{n}" for n in (2, 3, 4, 6, 7)},
 }
+# KiCad's footprint names a file that its model library does not have
+STOCK_MODEL_BY_FOOTPRINT = {
+    "TI_SO-PowerPAD-8_ThermalVias": "${KICAD10_3DMODEL_DIR}/Package_SO.3dshapes/TI_SO-PowerPAD-8.step",
+}
 MODEL_BY_VALUE = {"B+_14AWG": "Wire_14AWG_red", "B-_14AWG": "Wire_14AWG_black"}
 
 
@@ -80,13 +84,19 @@ def circuit_board(name: str) -> pcbnew.BOARD:
     return pcbnew.LoadBoard(str(path))
 
 
-def attach_own_model(footprint: pcbnew.FOOTPRINT) -> None:
-    """KiCad has no model of these parts, or shows a connector housing where only wires are soldered."""
-    name = MODEL_BY_VALUE.get(footprint.GetValue()) or MODEL_BY_FOOTPRINT.get(str(footprint.GetFPID().GetLibItemName()))
-    if name is None:
+def model_path(value: str, footprint: str) -> str | None:
+    """The model that replaces the footprint's own: KiCad has none, or one of a connector where only wires are soldered."""
+    if name := MODEL_BY_VALUE.get(value) or MODEL_BY_FOOTPRINT.get(footprint):
+        return f"{OWN_MODELS}/{name}.step"
+    return STOCK_MODEL_BY_FOOTPRINT.get(footprint)
+
+
+def replace_model(footprint: pcbnew.FOOTPRINT) -> None:
+    path = model_path(footprint.GetValue(), str(footprint.GetFPID().GetLibItemName()))
+    if path is None:
         return
     model = pcbnew.FP_3DMODEL()
-    model.m_Filename = f"{OWN_MODELS}/{name}.step"
+    model.m_Filename = path
     footprint.Models().clear()
     footprint.Add3DModel(model)
 
@@ -101,7 +111,7 @@ def sync(name: str) -> None:
         footprint = board.FindFootprintByReference(part["ref"])
         footprint.SetFPIDAsString(part["footprint"])
         footprint.SetValue(part["value"])
-        attach_own_model(footprint)
+        replace_model(footprint)
     board.Save(str(path))
 
 

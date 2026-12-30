@@ -37,7 +37,7 @@ SOIC-8_3.9x4.9mm_P1.27mm: { body_max: 1.75, source: "JEDEC MS-012 (1.75 max)" }
 SOIC-8_5.3x5.3mm_P1.27mm: { body_max: 2.16, source: "GigaDevice SOP8 208 mil outline (2.16 max)" }
 SW_Push_1P1T_XKB_TS-1187A: { body_max: 1.55, source: "XKB TS-1187A-B-A-B (1.50 +/- 0.05)" }
 SolderWire-2.5sqmm_1x01_D2.4mm_OD3.6mm: { body_max: 3.00, source: "14 AWG wire bent flat, both sides" }
-TI_SO-PowerPAD-8: { body_max: 1.70, source: "TI DDA package (1.70 max)" }
+TI_SO-PowerPAD-8_ThermalVias: { body_max: 1.70, source: "TI DDA package (1.70 max)" }
 TSSOP-20_4.4x6.5mm_P0.65mm: { body_max: 1.20, source: "JEDEC MO-153 (1.20 max)" }
 TestPoint_Pad_D1.0mm: { body_max: 0.10, source: "bare pad with solder" }
 USB_C_Receptacle_HRO_TYPE-C-31-M-12: { body_max: 3.31, source: "HRO TYPE-C-31-M-12 drawing (3.31)" }
