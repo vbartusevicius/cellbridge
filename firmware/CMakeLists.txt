@@ -55,14 +55,15 @@ if(CELLBRIDGE_BUILD_TESTS)
     target_compile_options(test_adapter_core PRIVATE ${WARN_FLAGS} ${SAN_FLAGS})
     target_link_options(test_adapter_core PRIVATE -fsanitize=address,undefined)
 
-    # The chip's registers become host memory at their own 32-bit addresses.
+    # The chip's registers become host memory at their own 32-bit addresses. No ASan here: on x86-64 it reserves the
+    # range that holds the NVIC (0xE000E000).
     find_package(Threads REQUIRED)
     add_executable(test_stm32_hal tests/test_stm32_hal.cpp target/stm32g031/hal_stm32.cpp)
     target_link_libraries(test_stm32_hal PRIVATE cellbridge_adapter_core Threads::Threads)
     target_compile_definitions(test_stm32_hal PRIVATE STM32G031xx)
     target_include_directories(test_stm32_hal SYSTEM PRIVATE third_party/cmsis)
-    target_compile_options(test_stm32_hal PRIVATE ${WARN_FLAGS} ${SAN_FLAGS} -Wno-int-to-pointer-cast)
-    target_link_options(test_stm32_hal PRIVATE -fsanitize=address,undefined)
+    target_compile_options(test_stm32_hal PRIVATE ${WARN_FLAGS} -g -O1 -fsanitize=undefined -Wno-int-to-pointer-cast)
+    target_link_options(test_stm32_hal PRIVATE -fsanitize=undefined)
 
     add_executable(test_ina228 tests/test_ina228.cpp target/esp32s3/src/ina228.cpp)
     target_include_directories(test_ina228 PRIVATE target/esp32s3/src)
