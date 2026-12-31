@@ -13,14 +13,13 @@ STEP=${1:-all}
 PACKAGES=${PLATFORMIO_CORE_DIR:-/opt/platformio}/packages
 pio pkg install --global \
     --tool "platformio/toolchain-gccarmnoneeabi@1.120301.0" \
-    --tool "platformio/tool-cmake@3.30.2" \
-    --tool "platformio/tool-ninja@1.10.2" >/dev/null
-export PATH="$PACKAGES/toolchain-gccarmnoneeabi/bin:$PACKAGES/tool-cmake/bin:$PACKAGES/tool-ninja:$PATH"
+    --tool "platformio/tool-cmake@3.30.2" >/dev/null
+export PATH="$PACKAGES/toolchain-gccarmnoneeabi/bin:$PACKAGES/tool-cmake/bin:$PATH"
 
 host_tests() {
     echo "== host unit tests (ASan/UBSan) =="
-    cmake -S firmware -B "$B" -DCMAKE_BUILD_TYPE=Debug -G Ninja
-    cmake --build "$B"
+    cmake -S firmware -B "$B" -DCMAKE_BUILD_TYPE=Debug
+    cmake --build "$B" -j"$(nproc)"
     "$B"/cellbridge_tests
     for t in "$B"/test_*; do "$t"; done
 }
