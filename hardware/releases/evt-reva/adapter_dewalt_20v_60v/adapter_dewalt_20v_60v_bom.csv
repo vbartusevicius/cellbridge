@@ -1,5 +1,5 @@
 Line,Qty,Designators,Value,Package,Type,Manufacturer,MPN,LCSC,Assembly
-1,2,"C1,C3",100nF,C_0805_2012Metric,SMD,Samsung,CL21B104KBCNNNC,C1711,machine
+1,2,"C1,C3",100nF,C_0805_2012Metric,SMD,Samsung,CL21B104KCFNNNE,C28233,machine
 2,1,C2,1uF,C_0805_2012Metric,SMD,Samsung,CL21B105KBFNNNE,C28323,machine
 3,1,J1,DOCK_18P_SOCKET,PinSocket_2x09_P2.54mm_Vertical,THT,,HC-PM254-8.5H-2x9PZ,C22373914,hand-fit
 4,1,J2,SIGNAL_WIRES_5,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,THT,,24AWG-SILICONE-x5 (DeWalt),,hand-fit

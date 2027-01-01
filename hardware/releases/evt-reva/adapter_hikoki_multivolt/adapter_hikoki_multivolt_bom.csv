@@ -1,5 +1,5 @@
 Line,Qty,Designators,Value,Package,Type,Manufacturer,MPN,LCSC,Assembly
-1,2,"C1,C3",100nF,C_0805_2012Metric,SMD,Samsung,CL21B104KBCNNNC,C1711,machine
+1,2,"C1,C3",100nF,C_0805_2012Metric,SMD,Samsung,CL21B104KCFNNNE,C28233,machine
 2,1,C2,1uF,C_0805_2012Metric,SMD,Samsung,CL21B105KBFNNNE,C28323,machine
 3,4,"D1,D2,D3,D4",BAT46W,D_SOD-123,SMD,Diodes Incorporated,BAT46W,C83152,machine
 4,4,"D5,D6,D7,D8",BAT54S,SOT-23,SMD,,BAT54S,C7420333,machine

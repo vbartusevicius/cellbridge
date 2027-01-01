@@ -14,7 +14,7 @@ ON_THE_BOARDS = {"universal_base_dock"}
 PASSIVES = {
     ("C", "10nF", "0805"): ("C1710", "Samsung", "CL21B103KBANNNC"),
     ("C", "22nF", "0805"): ("C1729", "Samsung", "CL21B223KBANNNC"),
-    ("C", "100nF", "0805"): ("C1711", "Samsung", "CL21B104KBCNNNC"),
+    ("C", "100nF", "0805"): ("C28233", "Samsung", "CL21B104KCFNNNE"),
     ("C", "1uF", "0805"): ("C28323", "Samsung", "CL21B105KBFNNNE"),
     ("C", "10uF", "0805"): ("C15850", "Samsung", "CL21A106KAYNNNE"),
     ("C", "10uF 50V", "1206"): ("C13585", "Samsung", "CL31A106KBHNNNE"),
