@@ -21,8 +21,9 @@ REL = ROOT / "hardware/releases/evt-reva"
 STACKUP = yaml.safe_load((ROOT / "hardware/product/spec.yaml").read_text(encoding="utf-8"))["mechanical"]["pcb_mm"]
 BRANDS = ("makita_lxt", "milwaukee_m18", "hikoki_multivolt", "dewalt_20v_60v", "makita_xgt")
 
-# Capacitance left at the working DC bias (est., 1206/0805 X5R/X7R/X7S class II MLCC)
-BIAS = {"10uF 50V": 0.40, "22uF": 0.75, "10uF": 0.65}
+# Capacitance left at the working voltage, from the curves at product.samsungsem.com:
+# CL31Y106KBKVPNE at 24 V, CL31A226KAHNNNE and CL21A106KAYNNNE at 5 V
+BIAS = {"10uF 50V": 0.41, "22uF": 0.62, "10uF": 0.50}
 
 MODELS = """
 .model M_AO4421 VDMOS(pchan Vto=-2.1 Kp=28 Rd=18m Rs=8m Rg=3 Cgs=2.8n Cgdmax=900p Cgdmin=120p Cjo=600p Is=1e-10 Rb=20m)

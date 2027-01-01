@@ -126,46 +126,6 @@
       },
       "has_board_cutout": false
     },
-    "C13585": {
-      "record": {
-        "componentModelEn": "CL31A106KBHNNNE",
-        "componentBrandEn": "Samsung Electro-Mechanics",
-        "componentSpecificationEn": "1206",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL31A106KBHNNNE_C13585.pdf",
-        "componentLibraryType": "base",
-        "componentProductType": 0,
-        "attributes": [
-          {
-            "attribute_name_en": "Voltage Rating",
-            "component_code": "C13585",
-            "attribute_value_name": "50V"
-          },
-          {
-            "attribute_name_en": "Capacitance",
-            "component_code": "C13585",
-            "attribute_value_name": "10uF"
-          }
-        ]
-      },
-      "footprint": "C1206",
-      "pads": [
-        [
-          "2",
-          1.5925799999999954,
-          -0.0
-        ],
-        [
-          "1",
-          -1.5925799999999954,
-          -0.0
-        ]
-      ],
-      "pin_names": {
-        "1": "1",
-        "2": "2"
-      },
-      "has_board_cutout": false
-    },
     "C136382": {
       "record": {
         "componentModelEn": "JFC2410-1200TS",
@@ -1665,6 +1625,46 @@
       "pin_names": {
         "2": "2",
         "1": "1"
+      },
+      "has_board_cutout": false
+    },
+    "C2803389": {
+      "record": {
+        "componentModelEn": "CL31Y106KBKVPNE",
+        "componentBrandEn": "Samsung Electro-Mechanics",
+        "componentSpecificationEn": "1206",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2304140030_Samsung-Electro-Mechanics-CL31Y106KBKVPNE_C2803389.pdf",
+        "componentLibraryType": "expand",
+        "componentProductType": 0,
+        "attributes": [
+          {
+            "attribute_name_en": "Voltage Rating",
+            "component_code": "C2803389",
+            "attribute_value_name": "50V"
+          },
+          {
+            "attribute_name_en": "Capacitance",
+            "component_code": "C2803389",
+            "attribute_value_name": "10uF"
+          }
+        ]
+      },
+      "footprint": "C1206",
+      "pads": [
+        [
+          "2",
+          1.5925799999999954,
+          -0.0
+        ],
+        [
+          "1",
+          -1.5925799999999954,
+          -0.0
+        ]
+      ],
+      "pin_names": {
+        "1": "1",
+        "2": "2"
       },
       "has_board_cutout": false
     },

@@ -2,7 +2,6 @@ LCSC Part Number,Quantity,Manufacturer Part Number,Value,Footprint,Designators
 C10493,1,Si2309CDS,Si2309CDS,SOT-23,adapter_makita_xgt:Q2
 C113974,1,SMBJ5.0A,SMBJ5.0A,D_SMB,cellbridge_base:D12
 C12891,4,CL31A226KAHNNNE,22uF,C_1206_3216Metric,cellbridge_base:C1 cellbridge_base:C10 cellbridge_base:C12 cellbridge_base:C9
-C13585,1,CL31A106KBHNNNE,10uF 50V,C_1206_3216Metric,cellbridge_base:C5
 C136382,1,JFC2410-1200TS,2A_250V,Fuse_2512_6332Metric,cellbridge_base:F1
 C149504,9,0805W8F1003T5E,100k,R_0805_2012Metric,cellbridge_base:R11 cellbridge_base:R12 cellbridge_base:R24 cellbridge_base:R27 cellbridge_base:R3 cellbridge_base:R4 cellbridge_base:R56 cellbridge_base:R6 cellbridge_base:R67
 C15127,2,AO3401A,AO3401A,SOT-23,adapter_makita_lxt:Q2 cellbridge_base:Q8
@@ -38,6 +37,7 @@ C2117,1,BZT52C5V1,BZT52C5V1,D_SOD-123,cellbridge_base:DZ5
 C2145,3,MMBT5551,MMBT5551,SOT-23,cellbridge_base:Q12 cellbridge_base:Q4 cellbridge_base:Q7
 C22373914,5,HC-PM254-8.5H-2x9PZ,DOCK_18P_SOCKET,PinSocket_2x09_P2.54mm_Vertical,adapter_dewalt_20v_60v:J1 adapter_hikoki_multivolt:J1 adapter_makita_lxt:J1 adapter_makita_xgt:J1 adapter_milwaukee_m18:J1
 C27834,3,0805W8F5101T5E,5.1k,R_0805_2012Metric,cellbridge_base:R10 cellbridge_base:R14 cellbridge_base:R15
+C2803389,1,CL31Y106KBKVPNE,10uF 50V,C_1206_3216Metric,cellbridge_base:C5
 C28233,24,CL21B104KCFNNNE,100nF,C_0805_2012Metric,adapter_dewalt_20v_60v:C1 adapter_dewalt_20v_60v:C3 adapter_hikoki_multivolt:C1 adapter_hikoki_multivolt:C3 adapter_makita_lxt:C1 adapter_makita_lxt:C3 adapter_makita_xgt:C1 adapter_makita_xgt:C3 adapter_milwaukee_m18:C1 adapter_milwaukee_m18:C3 cellbridge_base:C13 cellbridge_base:C14 cellbridge_base:C15 cellbridge_base:C17 cellbridge_base:C2 cellbridge_base:C22 cellbridge_base:C30 cellbridge_base:C31 cellbridge_base:C32 cellbridge_base:C33 cellbridge_base:C36 cellbridge_base:C4 cellbridge_base:C6 cellbridge_base:C7
 C28323,9,CL21B105KBFNNNE,1uF,C_0805_2012Metric,adapter_dewalt_20v_60v:C2 adapter_hikoki_multivolt:C2 adapter_makita_lxt:C2 adapter_makita_xgt:C2 adapter_makita_xgt:C4 adapter_milwaukee_m18:C2 cellbridge_base:C20 cellbridge_base:C3 cellbridge_base:C35
 C2832662,1,MD25Q128SIG,MD25Q128SIG,SOIC-8_5.3x5.3mm_P1.27mm,cellbridge_base:U4

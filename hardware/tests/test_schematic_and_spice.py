@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import math
 import subprocess
 import tempfile
@@ -408,3 +409,13 @@ def test_pulse_repeat_rate_limiter() -> None:
     # energy bound: 18.75 W * 6 ms = 112.5 mJ/pulse; duty cap ~1% -> <0.2 W avg << 2 W rating
     duty = 6.0e-3 / (6.0e-3 + 1.1 * 100e3 * 10e-6 * math.log(5.0 / (5.0 - 2.1)))
     assert duty <= 0.012 and (18.75 * duty) <= 0.25
+
+
+def test_buck_input_capacitance_survives_the_dc_bias() -> None:
+    """TPS54360B datasheet 8.2.2.6: at least 3 uF effective at the input, losses under DC voltage included."""
+    left_at_24v = {"CL31Y106KBKVPNE": 0.41, "CL31A106KBHNNNE": 0.135}  # curves at product.samsungsem.com
+    tolerance = 0.9
+    with (ROOT / "hardware/releases/evt-reva/cellbridge_base/cellbridge_base_bom.csv").open(encoding="utf-8") as bom:
+        (part,) = (row for row in csv.reader(bom) if "C5" in row)
+    (mpn,) = left_at_24v.keys() & set(part)
+    assert 10.0 * left_at_24v[mpn] * tolerance >= 3.0, mpn

@@ -1593,7 +1593,7 @@
   "rot": -90.0,
   "side": "front",
   "tht": false,
-  "height": 1.8,
+  "height": 1.9,
   "pads": [
    [
     23.313,
@@ -1737,7 +1737,7 @@
   "rot": 180.0,
   "side": "front",
   "tht": false,
-  "height": 1.8,
+  "height": 1.9,
   "pads": [
    [
     -31.819,
@@ -1917,7 +1917,7 @@
   "rot": 90.0,
   "side": "front",
   "tht": false,
-  "height": 1.8,
+  "height": 1.9,
   "pads": [
    [
     22.752,
@@ -3467,7 +3467,7 @@
   "rot": 90.0,
   "side": "front",
   "tht": false,
-  "height": 1.8,
+  "height": 1.9,
   "pads": [
    [
     4.9,
@@ -3817,7 +3817,7 @@
   "rot": 180.0,
   "side": "front",
   "tht": false,
-  "height": 1.8,
+  "height": 1.9,
   "pads": [
    [
     19.179,
