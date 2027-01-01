@@ -205,7 +205,7 @@
         },
         {
           "ref": "U1",
-          "value": "ESP32-S3-WROOM-1-N16R2",
+          "value": "ESP32-S3-WROOM-1-N8R2",
           "footprint": "ESP32-S3-WROOM-1",
           "side": "top",
           "x0": -30.6,

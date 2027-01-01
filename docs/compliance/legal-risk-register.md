@@ -21,6 +21,6 @@
   - Powered externally via certified SELV USB-C (5 V) or 12–24 V DC PSU; battery port rated `0–70 V DC` continuous (`2 A` `250 V` fuse, `SMCJ70CA` `113 V` max clamp, `150 V` HV MOSFETs — below `75 V DC` LVD normal operating boundary, targeting full EN 61010-1 PD2 safety verification `LAB`).
   - **EMC 2014/30/EU:** EN 55032 / EN 55035 (radiated/conducted emissions, ESD, EFT, surge) (`LAB`).
   - **Safety / LVD 2014/35/EU:** EN 61010-1 (measurement/test equipment) + EN 60335-2-29 abnormal-operation & reverse-polarity checks for wake/balance path (`LAB`).
-  - **RED 2014/53/EU:** Pre-certified `ESP32-S3-WROOM-1-N16R2` module (FCC ID `2AC7Z-ESPS3WROOM1`, Quad PSRAM) + host RED Art. 3 EMC/safety assessment (`LAB`).
+  - **RED 2014/53/EU:** Pre-certified `ESP32-S3-WROOM-1-N8R2` module (FCC ID `2AC7Z-ESPS3WROOM1`, Quad PSRAM) + host RED Art. 3 EMC/safety assessment (`LAB`).
   - **RoHS 2011/65/EU (EN IEC 63000 TCF), WEEE 2012/19/EU, GPSR (EU 2023/988), FCC Part 15B SDoC.**
   - **Product Liability Insurance** (explicitly covering Li-ion fire / consequential property damage) required prior to first commercial shipment (`COUNSEL`).

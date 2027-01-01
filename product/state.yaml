@@ -8,7 +8,7 @@ physical_units_built: 0
 units_sold: 0
 
 positioning:
-  archetype: "Rev B Smart-Edge Architecture: Compact Single-MCU ESP32-S3-N16R2 Universal Base + 18P I2C Dock + STM32G031 Brand Cartridges (0-70V Continuous)"
+  archetype: "Rev B Smart-Edge Architecture: Compact Single-MCU ESP32-S3-N8R2 Universal Base + 18P I2C Dock + STM32G031 Brand Cartridges (0-70V Continuous)"
   form_factor: "Compact 105x66x30 mm IP54-hardened garage console (86x54 mm 4L Base PCB, 0805 SMDs) with 2.4-inch SPI IPS LCD (1.20 mm PC lens recess), 3x tightly grouped hidden 0.40 mm RGB LEDs, 3x spring-lever buttons on 1-pin ADC1 resistor ladder, USB-C + 5.5x2.1mm 5A DC jack, a dock that takes an adapter one way round only, two latches with squeeze buttons, a cover for the empty dock, and straight-down (-Z) 18P (2x9) blind-mate I2C dock"
   target_customers:
     - "Independent power-tool & cordless battery repair workshops"
@@ -28,7 +28,7 @@ binding_pain_pillars:
   - "TRANSACTIONAL_SNAPSHOT_VAULT: Mandatory CRC-32 verified pre-write EEPROM backup into onboard 16 MB SPI NOR (MD25Q128SIG) before any BMS mutation"
   - "TRUE_BRAND_ENCAPSULATION_18P_I2C_DOCK: Universal 18P (2x9) vertical blind-mate dock (header C42372517, socket C22373914) with dual 70V NC guards, I2C + NRST + BOOT0 + INT_N; each brand cartridge runs its own STM32G031F8P6 + M24C02 and auto-flashes unbrickably over I2C via ST AN4221 (<1.5s, zero ST-Link)"
   - "ACTIVE_LOAD_IR_AND_SAFE_WAKE: V_pack/37.7 Ohm load pulse (hardware cap ~5.2 ms) with INA228 resistance reading (2A 250V fuse + SMCJ70CA + 150V FETs) + <=85mA K1 safe-wake pre-charge + brand-encapsulated cell tap balancing"
-  - "COMPACT_GARAGE_READY_CONSOLE: 105x66x30 mm Exo-Armor console with 2.4-inch SPI IPS LCD, 1-pin ADC1 3-button ladder, hidden through-plastic RGB LEDs, IP54 workshop sealing kit, and zero-app ESP32-S3-N16R2 USB-C / Wi-Fi Web-UI"
+  - "COMPACT_GARAGE_READY_CONSOLE: 105x66x30 mm Exo-Armor console with 2.4-inch SPI IPS LCD, 1-pin ADC1 3-button ladder, hidden through-plastic RGB LEDs, IP54 workshop sealing kit, and zero-app ESP32-S3-N8R2 USB-C / Wi-Fi Web-UI"
   - "HONEST_LEGAL_AND_PROTOCOL_BOUNDARIES: Zero crypto-auth bypasses, zero OEM binary dumps, zero Hilti Fleet unlock, explicit read-only flags on Makita F0513 / blown pyro-fuses"
 
 stage_exit_criteria:
@@ -41,7 +41,7 @@ stage_exit_criteria:
     status: "PASS"
     evidence: "compose.yaml, scripts/drun.py, .gitignore, README.md (/tmp/fw-build)"
   - id: "S1-1"
-    description: "Rev B single-MCU ESP32-S3-N16R2 Base PCB (86x54mm, 4L, 149 parts, 0805 SMDs, TLC555+Q13 <=25ms pulse guard, 2A 250V fuse, SMCJ70CA+150V FETs, 1-pin ADC ladder, 18P I2C dock C22373914) + 5 Smart-Edge STM32G031F8P6 Adapter PCBs (60x38mm) all passing ERC=0, ngspice, DRC=0, 0 unrouted, 1:1 18P chirality & jlc_cpl_audit 0 FAILs"
+    description: "Rev B single-MCU ESP32-S3-N8R2 Base PCB (86x54mm, 4L, 149 parts, 0805 SMDs, TLC555+Q13 <=25ms pulse guard, 2A 250V fuse, SMCJ70CA+150V FETs, 1-pin ADC ladder, 18P I2C dock C22373914) + 5 Smart-Edge STM32G031F8P6 Adapter PCBs (60x38mm) all passing ERC=0, ngspice, DRC=0, 0 unrouted, 1:1 18P chirality & jlc_cpl_audit 0 FAILs"
     status: "PASS"
     evidence: "hardware/tests/ and software/tests/ (146 PASS), jlc_cpl_audit PASS (Base + all 5 Adapters 0 FAILs), hardware/releases/evt-reva/"
   - id: "S1-2"
@@ -64,12 +64,14 @@ open_blockers:
   - "DeWalt: the heights of the two contact rows come from a photo and a published connector; check them on a pack (docs/pack-measurements.md) before wiring TH and C1-C4"
   - "HiKOKI: board GO for a prototype order (independent review 2026-12-30); T, V and LS must be measured on a pack before its wires are soldered"
   - "Supply snapshot 2026-12-30 (base and five adapters): product/orders/stock-2026-12-30.csv, every line in stock at JLC for more than 100 sets"
+  - "ESP32-S3-WROOM-1-N16R2 C2913205 had no stock on 2027-01-01: the base now uses N8R2 C2913204 (8 MB flash, same pins and quad PSRAM; 6,234 in stock); independent audit GO, Gerbers unchanged"
+  - "Over-the-air update is not usable yet: partitions.csv has no otadata partition and nothing calls otaApplyFromUrl; flash by USB"
   - "INA228 kill behavior unproven on bench"
 next_action: "Order base and adapter boards (part rotations of all six checked in JLCPCB's preview on 2026-12-30: pin 1 and polarity marks match, every part found; base needs Standard assembly, or K1 is left out); bring up without a battery"
 
 manufacturing_finish:
   environment: "Garage & tool repair workshop (dusty, drop-prone, 0..+50 C, 0..70 V DC continuous packs, target IP54 w/ elastomer kit)"
-  pcb_finish: "ENIG-RoHS mandatory (ESP32-S3-WROOM-1-N16R2 LGA/castellated, 0.5 mm USB-C, VSSOP-10 INA228); 4L FR-4 1.6 mm, inner copper 1 oz (JLCPCB preselects 0.5 oz; the fixture resistances assume 1 oz)"
+  pcb_finish: "ENIG-RoHS mandatory (ESP32-S3-WROOM-1-N8R2 LGA/castellated, 0.5 mm USB-C, VSSOP-10 INA228); 4L FR-4 1.6 mm, inner copper 1 oz (JLCPCB preselects 0.5 oz; the fixture resistances assume 1 oz)"
   pcb_conformal_coat: "MANDATORY from EVT: Acrylic conformal coat (masked off 18P dock pins, USB-C, switches, Kelvin shunt)"
   enclosure_3dp: "Compact 105x66x30 mm rugged garage Exo-Armor Base (PA12-FR MJF Night Graphite; the printed-in-place latches rule out filament for the tray + Signal Orange TPU bumper + captive 18P blanking plug) + 2-piece bolted MJF/PETG-CF swappable brand adapter shells; EVT shells unbranded"
 

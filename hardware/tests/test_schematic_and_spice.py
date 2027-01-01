@@ -32,8 +32,8 @@ def test_esp32s3_pinout_18p_dock_and_all_base_features_wired() -> None:
     _, nets = netlist.read(BASE_NET)
     spec = yaml.safe_load(SPEC_YAML.read_text())
 
-    # 1. Single-MCU Rev B architecture: U1 is ESP32-S3-WROOM-1-N16R2 (Quad PSRAM -> IO35-37 FREE!), ZERO obsolete K2-K4!
-    assert comps["U1"].value == "ESP32-S3-WROOM-1-N16R2"
+    # 1. Single-MCU Rev B architecture: U1 is ESP32-S3-WROOM-1-N8R2 (Quad PSRAM -> IO35-37 FREE!), ZERO obsolete K2-K4!
+    assert comps["U1"].value == "ESP32-S3-WROOM-1-N8R2"
     for obsolete_k in ("K2", "K3", "K4"):
         assert obsolete_k not in comps, f"Obsolete vendor mux relay {obsolete_k} must stay removed from Base!"
 

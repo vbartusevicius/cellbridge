@@ -1949,18 +1949,18 @@
       },
       "has_board_cutout": false
     },
-    "C2913205": {
+    "C2913204": {
       "record": {
-        "componentModelEn": "ESP32-S3-WROOM-1-N16R2",
+        "componentModelEn": "ESP32-S3-WROOM-1-N8R2",
         "componentBrandEn": "Espressif Systems",
         "componentSpecificationEn": "SMD,25.5x18mm",
-        "dataManualUrl": "https://www.lcsc.com/datasheet/lcsc_datasheet_2206281845_Espressif-Systems-ESP32-S3-WROOM-1-N16R2_C2913205.pdf",
+        "dataManualUrl": "https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/2206281830_Espressif-Systems-ESP32-S3-WROOM-1-N8R2_C2913204.pdf",
         "componentLibraryType": "expand",
         "componentProductType": 2,
         "attributes": [
           {
             "attribute_name_en": "Operating Temperature",
-            "component_code": "C2913205",
+            "component_code": "C2913204",
             "attribute_value_name": "-40℃~+85℃"
           }
         ]

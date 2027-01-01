@@ -1,6 +1,6 @@
 # CellBridge Firmware
 
-Base: `ESP32-S3-WROOM-1-N16R2` · Adapters: `STM32G031F8P6` (Makita, Milwaukee,
+Base: `ESP32-S3-WROOM-1-N8R2` · Adapters: `STM32G031F8P6` (Makita, Milwaukee,
 HiKOKI, DeWalt, Makita XGT). One shared C++17 core (`src/`, `adapter/`) is used
 identically by host tests (ASan/UBSan) and both targets — thin HAL adapters
 live under `target/`.

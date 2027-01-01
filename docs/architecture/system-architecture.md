@@ -3,13 +3,13 @@
 ## 1. Architectural Partitioning: Single-MCU `0–70 V` Base + Brand-Encapsulated `STM32G031` Cartridges
 
 CellBridge Rev B enforces **100% hardware and firmware brand isolation**:
-- **Universal Base Console (`105 × 66 × 30 mm`, `86 × 54 mm` 4L PCB, `149` SMT parts, `0805` SMDs):** Owns *only* the universal `0–70 V DC` power path (`2 A` `250 V` fuse, `SMCJ70CA`, `10 mΩ` Kelvin `INA228`), `V_pack / 37.7 Ω` load pulse, hardware-capped at ~5.2 ms (`TLC555IDR` + `Q13` + `150 V` `AOD2544`), `<= 85 mA` `K1` safe-wake pre-charge, `2.4"` IPS LCD + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs, `16 MB` `MD25Q128SIG` Snapshot Vault, `ESP32-S3-WROOM-1-N16R2` Wi-Fi/USB-C Web-UI, and the universal **`18P` (`2×9`) vertical blind-mate I²C dock**. It knows **nothing** about DeWalt `C1–C4`, Makita 1-Wire timing, Milwaukee J2, or HiKOKI serial data.
+- **Universal Base Console (`105 × 66 × 30 mm`, `86 × 54 mm` 4L PCB, `149` SMT parts, `0805` SMDs):** Owns *only* the universal `0–70 V DC` power path (`2 A` `250 V` fuse, `SMCJ70CA`, `10 mΩ` Kelvin `INA228`), `V_pack / 37.7 Ω` load pulse, hardware-capped at ~5.2 ms (`TLC555IDR` + `Q13` + `150 V` `AOD2544`), `<= 85 mA` `K1` safe-wake pre-charge, `2.4"` IPS LCD + 1-pin `ADC1` 3-button ladder + hidden RGB LEDs, `16 MB` `MD25Q128SIG` Snapshot Vault, `ESP32-S3-WROOM-1-N8R2` Wi-Fi/USB-C Web-UI, and the universal **`18P` (`2×9`) vertical blind-mate I²C dock**. It knows **nothing** about DeWalt `C1–C4`, Makita 1-Wire timing, Milwaukee J2, or HiKOKI serial data.
 - **Swappable Brand Adapter Cartridge (`60 × 38 mm` 2L PCB inside 2-piece bolted shell, one outline for all):** Each brand cartridge runs its own **`STM32G031F8P6` (`C529334`) + `M24C02` (`C7562`)** acting as a standardized CRC-8 I²C slave to the Base and encapsulates 100% of that brand's contacts, data line drivers and cell-tap balancing.
 
 ```mermaid
 flowchart TB
   PWR["Dual SELV Power<br/>USB-C 5V + DC Jack 12-24V 5A<br/>(AO4421 -60V Ideal-OR)"] --> REG["Power Tree<br/>TPS54360B 5.035V · SY8089 3.33V"]
-  MCU["ESP32-S3-WROOM-1-N16R2 (Quad PSRAM)<br/>SafetyHealthGate · Wi-Fi / USB-C WebUI<br/>16MB MD25Q128 Snapshot Vault"] --> UI["2.4in SPI IPS LCD (GMT024-08)<br/>1-Pin ADC1 3-Button Ladder<br/>3x Hidden SK6805 LEDs"]
+  MCU["ESP32-S3-WROOM-1-N8R2 (Quad PSRAM)<br/>SafetyHealthGate · Wi-Fi / USB-C WebUI<br/>16MB MD25Q128 Snapshot Vault"] --> UI["2.4in SPI IPS LCD (GMT024-08)<br/>1-Pin ADC1 3-Button Ladder<br/>3x Hidden SK6805 LEDs"]
   MCU --> GUARD["Hardware Safety Guard<br/>TLC555IDR + Q13 5V Trigger (~5.2 ms Hard Cap)<br/>INA228 ALERT_N -> Pin 4 RESET"]
   GUARD --> LOAD["0-70V Power Front-End<br/>2A 250V Fuse · SMCJ70CA (113V Clamp)<br/>AOD2544 150V Load Pulse · K1 <=85 mA Wake<br/>10 mOhm Kelvin Shunt + INA228 (I2C0)"]
   MCU --> DOCK["Keyed 18P (2x9) Vertical Blind-Mate I2C Dock (J1, C42372517)<br/>PACK+/- + Dual 70V NC Guards + Switched VBUS/3V3<br/>I2C_DOCK + NRST + BOOT0 + INT_N"]

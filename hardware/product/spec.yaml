@@ -96,10 +96,10 @@ power_rails:
 
 critical_bom:
   U1:
-    role: "Single-MCU Universal Base Controller (240 MHz Dual-Core, Wi-Fi/BLE WebUI, Native USB-C, 16 MB Flash + 2 MB Quad PSRAM -> IO35-37 FREE!, Dual I2C, SPI LCD/Vault, AN4221 Adapter Flasher)"
-    mpn: "ESP32-S3-WROOM-1-N16R2"
+    role: "Single-MCU Universal Base Controller (240 MHz Dual-Core, Wi-Fi/BLE WebUI, Native USB-C, 8 MB Flash + 2 MB Quad PSRAM -> IO35-37 FREE!, Dual I2C, SPI LCD/Vault, AN4221 Adapter Flasher)"
+    mpn: "ESP32-S3-WROOM-1-N8R2"
     manufacturer: "Espressif Systems"
-    lcsc: "C2913205"
+    lcsc: "C2913204"
     jlc_class: "Extended"
     dual_source: "ESP32-S3-WROOM-1-N8R2 (C2913203) | Mouser 356-ESP32S3WROOM1162"
     package: "ESP32-S3-WROOM-1"
@@ -167,7 +167,7 @@ critical_bom:
     datasheet_ref: "ST DS12992 (PB6/PB7 I2C1 AN4221 Bootloader, PF2-NRST, PA14-BOOT0)"
 
 mcu:
-  family: "ESP32-S3-WROOM-1-N16R2"
+  family: "ESP32-S3-WROOM-1-N8R2"
   pins:
     4:  {gpio: 4,  net: "ADC_PACK_V",    role: "ADC1_CH3 High-Side 0-75V Pack Voltage Sense"}
     5:  {gpio: 5,  net: "ADC_VIN_BUS",   role: "ADC1_CH4 External 5-24V Input Voltage Sense"}

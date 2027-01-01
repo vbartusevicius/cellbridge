@@ -21,7 +21,7 @@ from parts import (
 
 @block("mcu")
 def _mcu() -> None:
-    # U1 — ESP32-S3-WROOM-1-N16R2, pinout from the module datasheet v1.8; analog inputs use ADC1 only
+    # U1 — ESP32-S3-WROOM-1-N8R2, pinout from the module datasheet v1.8; analog inputs use ADC1 only
     esp_pins = [
         ("1", "GND"),
         ("2", "3V3"),
@@ -66,13 +66,13 @@ def _mcu() -> None:
         ("41", "GND"),
     ]
     u1 = make_part(
-        "ESP32-S3-WROOM-1-N16R2",
+        "ESP32-S3-WROOM-1-N8R2",
         "U1",
-        "ESP32-S3-WROOM-1-N16R2",
+        "ESP32-S3-WROOM-1-N8R2",
         "RF_Module:ESP32-S3-WROOM-1",
         esp_pins,
-        mpn="ESP32-S3-WROOM-1-N16R2",
-        lcsc="C2913205",
+        mpn="ESP32-S3-WROOM-1-N8R2",
+        lcsc="C2913204",
         mfr="Espressif Systems",
     )
     connect(
