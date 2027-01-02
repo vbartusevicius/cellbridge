@@ -60,7 +60,7 @@ No published Nuron protocol, captured message or reset command; no GitHub reposi
 
 ## Archived copies
 
-Snapshots in the Internet Archive, in case a page changes or disappears. Each was checked on 2027-01-02 to contain the text we quote. A snapshot older than that date may differ from the page we read.
+Snapshots in the Internet Archive and on archive.ph, in case a page changes or disappears. Each was checked on 2027-01-02 to show the page we quote: the Internet Archive ones by searching for the quoted text, the archive.ph ones by the owner in a browser. A snapshot older than that date may differ from the page we read.
 
 | Page | Snapshot |
 | --- | --- |
@@ -73,5 +73,10 @@ Snapshots in the Internet Archive, in case a page changes or disappears. Each wa
 | EEVblog thread | [2027-01-02](https://web.archive.org/web/20270102133345/https://www.eevblog.com/forum/repair/hilti-nuron-battery-b22-red-light-blink-fix/) |
 | werkzeug-news.de thread | [2027-01-02](https://web.archive.org/web/20270102134101/https://www.werkzeug-news.de/threads/hilti-akku-reparieren-elektronik-problem.46297/) |
 | Tool Croze: B22 pinout | [2027-01-02](https://web.archive.org/web/20270102133812/https://toolcroze.com/hilti-b22-battery-pinout-wiring-diagram/) |
-
-Not archived, because the sites refused the archive on 2027-01-02 and no earlier snapshot exists: Hilti's return requirements and cost overview, the Badcaps and Endless-Sphere threads, the haller_ws note, laptopu.ro and b22-service.com.
+| Hilti: return requirements | [2027-01-02](https://archive.ph/OLgkS) |
+| Hilti: cost overview | [2027-01-02](https://archive.ph/MvG2L) |
+| Badcaps thread | [2027-01-02](https://archive.ph/G78Iz) |
+| Endless-Sphere thread | [2027-01-02](https://archive.ph/jpS3S) |
+| haller_ws power system note | [2027-01-02](https://archive.ph/blyzA) |
+| laptopu.ro Hilti forum | [2027-01-02](https://archive.ph/dHQce) |
+| b22-service.com rebuild steps | [2027-01-02](https://archive.ph/7IPJk) |
