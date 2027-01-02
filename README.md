@@ -77,7 +77,7 @@ What the hardware of each adapter is made for:
 | :--- | :--- |
 | Bosch 18V | its contacts give only pack voltage, temperature and two coding resistors |
 | Dyson | no useful data: no cell voltages on any model |
-| Hilti | nobody has published how its packs talk; CellBridge will never unlock fleet or stolen packs |
+| Hilti | nobody has published how its packs talk; CellBridge will never lift a theft, fleet or exchange lock ([what an owner may repair](docs/compliance/hilti-nuron-owner-repair.md)) |
 | EGO 56V, Festool, Metabo, Parkside, Ryobi | no adapter yet; the base is made for up to 70 V |
 
 The contacts, sources and reasons are in the [architecture document](docs/architecture/system-architecture.md#4-brand-encapsulated-cartridge-hardware-first-revision--future).
